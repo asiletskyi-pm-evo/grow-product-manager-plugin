@@ -12,6 +12,49 @@ When a skill changes, its version is bumped independently. The plugin version is
 
 ---
 
+## v4.19.0 «Ланцюжок епіка» (2026-12-01)
+
+**One owner for the chain «description of an epic → its page in Confluence → the Epic in Jira».** The first release of the programme «Ланцюжок поставки» (B-8). Until now the convention of an epic (`planning-core.md` §2: a page `Epic - {PROJ}-{epic} - {name}` with the labels `epic` and `q{N}-{year}`, and an Epic in Jira with the quarter's label) had no skill that wrote both: `write-concept` published a concept under any title, `roadmap-architect` `onboard` named and labelled, `task-creator` could create an Epic of its own, and nothing linked the two sides or noticed that one of them already existed. By the maintainer's choice (Р42) no new skill: the existing ones get one role each.
+
+### What changes
+
+- **`references/epic-chain-protocol.md`** (new) — who does what (§1), the epic's description (§2), finding what exists in Jira and Confluence (§3), six states and twelve findings (§4), one preview and one «так» for every write (§5), the writes in order — the Epic first, because its key goes into the page's title (§6) — and a chain broken halfway, the second run (§7), work without a connector (§8), the next step (§9).
+- **`scripts/epic_chain.py`** (new) — `plan` reads what was found from a JSON state file (never from the command line) and returns the state and only the missing writes: the Epic's labels as the whole list (v2 replaces it), the page's missing labels only (v2 adds), a rename to the convention, the Jira line on the page, the remote link. Two Epics or two pages of one epic, or a recorded one that is gone, plan nothing. `record` keeps `epic_chain` (key, page id, version, the draft's fingerprint) in the note's frontmatter, every other byte kept; the same fingerprint → no new version of the page, a page edited by hand since → `page_edited`, the update held.
+- **`write-concept` 0.17.0** — subtype `epic` («опиши епік»): the template `artifact_type: epic`; its publication is the epic chain, not a page of its own.
+- **`roadmap-architect` 0.9.0** — `onboard` Step 4c: the epic chain; routing phrases «заведи епік», «зв'яжи сторінку епіка з Jira».
+- **`task-creator` 0.17.0** — never creates an Epic: a missing one goes to `onboard`; the template step T-B and the footer on an Epic are gone.
+- **`templates/built-in/epic/default-v1.md` 1.1.0** — a Problem section first and a Jira line in Links.
+- **`validate-consistency.sh` check 33** — the protocol's states, operations, findings, record fields and commands equal the script's, and the four files that hand off to the chain cite it.
+
+### Files
+
+| File | Change |
+|---|---|
+| `references/epic-chain-protocol.md` | new |
+| `scripts/epic_chain.py` | new: `plan`, `record`, `schema` |
+| `testing/epic_chain_test.py`, `testing/fixtures/epic-chain/` | new: the five states, ambiguity, the second run, a broken chain, links by URL or id, findings, the note kept byte for byte (LF, CRLF), refused input, the protocol check |
+| `skills/write-concept/SKILL.md` | 0.16.3 → 0.17.0 |
+| `skills/roadmap-architect/SKILL.md` | 0.8.1 → 0.9.0 |
+| `skills/task-creator/SKILL.md` | 0.16.0 → 0.17.0 |
+| `templates/built-in/epic/default-v1.md` | 1.0.0 → 1.1.0 |
+| `references/planning-core.md`, `references/template-protocol.md` | who writes an epic; the footer goes on the epic's page |
+| `testing/validate-consistency.sh` | check 33 |
+| `testing/trigger-evals.md` | Group AD — the epic chain vs neighbours |
+| `testing/test-cases.md`, `AGENTS.md` | `TC-epic-4190-*`; a row in «Where things live» |
+| `README.md`, `.claude-plugin/*.json`, `.codex-plugin/plugin.json`, `.ai-registry/` | «New in v4.19.0», the version, the registry copy |
+
+### Known limits
+
+- Reading an Epic's remote links on Atlassian MCP v2 is not measured yet; when they cannot be read, a link this chain recorded counts as written and any other is planned, and the preview says so.
+- The «Epic Name» field of older company-managed Jira projects is not measured: a project that requires it answers the create with `allowedValues` and a `repairHint`, and the field is corrected once.
+- The chain does not follow changes of features and tasks after the write — that is the next release (B-9).
+
+### Backwards compatibility
+
+An epic described or registered before keeps working: the chain finds it by name and key and adds only what is missing. `task-creator` no longer creates an Epic; a run that would have done so now names `roadmap-architect` `onboard`. A team's own `epic` template is used by `write-concept` too.
+
+---
+
 ## v4.18.0 «Вимір відповідей» (2026-12-01)
 
 **A measure of the answer itself: is it right, and what did it cost — from the base against from the raw documents.** The last of three releases taken from Anthropic's `managed-agents/knowledge-wiki` example, which compares its wiki against the raw corpus on accuracy and token cost. Our checks so far measured the route to an answer: the skill that fired (`trigger-evals.md`), the note the search took (`search_agent_eval.py`), the artifact against its rubric (`output-evals.md`). This one measures what a PM gets: the points a right answer must say, a cited source, a disagreement kept as both values, an honest «нічого» where nothing answers, and the characters, calls and tokens it took. It is a maintainer's harness, run in a Claude Code session on files; nothing of it ships to users and no skill changes.

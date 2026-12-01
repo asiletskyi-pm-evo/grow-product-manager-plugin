@@ -718,6 +718,20 @@ else
   ok "core paths: every path a core names stays inside it, every write of the bundle builder inside --out (§3a of context-provider-protocol.md)"
 fi
 
+# --- 33. The epic chain is one schema (v4.19.0) ----------------------------------
+# roadmap-architect `onboard` writes an epic by references/epic-chain-protocol.md, and scripts/epic_chain.py plans it.
+# A state, an operation, a finding, a field of the note's record or a command added to one of them alone would have the
+# skill act on a plan the protocol never names, or record a field the planner never reads back — and a second run would
+# create a second Epic. Also: planning-core.md, roadmap-architect, write-concept and task-creator cite the protocol.
+EPIC_ERRS=$(python3 -c "import sys; sys.path.insert(0, 'scripts'); import epic_chain; print('\n'.join(epic_chain.check_protocol('.')))" 2>&1)
+if [ -n "$EPIC_ERRS" ]; then
+  while IFS= read -r line; do err "epic chain: $line"; done <<EOF
+$EPIC_ERRS
+EOF
+else
+  ok "epic chain: epic-chain-protocol.md, epic_chain.py, planning-core.md and the three skills agree"
+fi
+
 # --- 10. Component counts in README ------------------------------------------
 # "33 skills, 3 agents, …" lives in README alone since v3.20.0: the manifests'
 # description is one sentence with no counts (check 1). Grep every count.

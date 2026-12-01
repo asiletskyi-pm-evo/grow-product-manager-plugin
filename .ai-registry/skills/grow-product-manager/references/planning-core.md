@@ -28,6 +28,7 @@ Story/Task-level issues are **out of roadmap scope** (they are the sprint-planni
 **Epic (Confluence page + Jira issue):**
 - Confluence name: `Epic - {PROJ}-{epic} - {name}`; labels `epic`, `q{N}-{year}`.
 - Jira: label `q{N}-{year}` on the epic (for quarter readability from Jira).
+- Who writes it (since v4.19.0): `write-concept` subtype `epic` describes it, `roadmap-architect` `onboard` creates the Epic and the page in this order and links them both ways, `task-creator` only finds it — `references/epic-chain-protocol.md`.
 
 **Parsing the code from the feature name:** `^(?:Epic - )?{PROJ}-(\d+)((?:\.\d+)*)\s*-\s*(.+)$` → `epicKey`, `featureCode`, `name`.
 

@@ -460,6 +460,20 @@ Collisions: since v3.17.0 context-navigator is the one entry for searching and a
 | AC6 | досліди, як конкуренти роблять оформлення замовлення | product-research — NOT knowledge-library |
 | AC7 | розбери ці 300 скарг на оформлення по темах | feedback-triage — NOT knowledge-library |
 
+### Group AD — The epic chain vs neighbours (added 2026-12-01, v4.19.0)
+
+The epic chain (`references/epic-chain-protocol.md`): the description of an epic is `write-concept` subtype `epic`, the Epic in Jira, its page by the convention and the links are `roadmap-architect` `onboard`; tasks inside an Epic stay `task-creator`, a feature's requirements stay `requirements-creator`, the map of an epic's slices stays `roadmap-architect` `story-map`.
+
+| # | Prompt | Expected skill |
+|---|---|---|
+| AD1 | опиши епік «Оплата для Zorg» і заведи його в Jira | write-concept |
+| AD2 | describe the epic for Zorg payments | write-concept |
+| AD3 | заведи епік у Jira зі сторінки епіка в Confluence | roadmap-architect |
+| AD4 | зв'яжи сторінку епіка з Epic у Jira і постав мітку кварталу | roadmap-architect |
+| AD5 | створи задачі FE і BE в епіку PROJ-1234 з вимог фічі | task-creator — NOT roadmap-architect |
+| AD6 | напиши вимоги до фічі PROJ-1234.2 з епіка | requirements-creator — NOT write-concept |
+| AD7 | побудуй мапу історій для епіка «Оплата для Zorg» | roadmap-architect — NOT write-concept |
+
 ## Results log
 
 | Date | Runner | Group accuracies | Failures → action |

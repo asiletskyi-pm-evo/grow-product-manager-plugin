@@ -8,15 +8,19 @@ scope: built-in
 products: []
 default_language: en
 available_languages: [en]
-version: "1.0.0"
+version: "1.1.0"
 author: "grow-pm"
 created: 2026-04-17
-updated: 2026-04-17
+updated: 2026-12-01
 tags: [epic, jira, planning]
 description: "Standard Epic template for Jira / Confluence"
 status: active
 min_plugin_version: "1.9.0"
 variables:
+  - name: problem
+    type: text
+    required: false
+    label: "Problem"
   - name: epic_name
     type: string
     required: true
@@ -50,21 +54,29 @@ variables:
 <!-- lang:en -->
 # Epic: {{epic_name}}
 
-## 1. Goal
+## 1. Problem
+
+{{#if problem}}
+{{problem}}
+{{else}}
+- TBD
+{{/if}}
+
+## 2. Goal
 
 {{goal}}
 
-## 2. Business Value
+## 3. Business Value
 
 {{business_value}}
 
-## 3. Success Metrics
+## 4. Success Metrics
 
 {{#each success_metrics}}
 - {{this}}
 {{/each}}
 
-## 4. Scope
+## 5. Scope
 
 ### In scope
 - TBD
@@ -72,7 +84,7 @@ variables:
 ### Out of scope
 - TBD
 
-## 5. Features in this Epic
+## 6. Features in this Epic
 
 {{#if child_features}}
 {{#each child_features}}
@@ -82,7 +94,7 @@ variables:
 - TBD
 {{/if}}
 
-## 6. Milestones
+## 7. Milestones
 
 {{#if milestones}}
 {{#each milestones}}
@@ -92,7 +104,7 @@ variables:
 - TBD
 {{/if}}
 
-## 7. Stakeholders
+## 8. Stakeholders
 
 {{#if stakeholders}}
 {{#each stakeholders}}
@@ -102,12 +114,13 @@ variables:
 - TBD
 {{/if}}
 
-## 8. Risks & Dependencies
+## 9. Risks & Dependencies
 
 - TBD
 
-## 9. Links
+## 10. Links
 
+- Jira: TBD
 - Concept: TBD
 - Requirements: TBD
 - Research: TBD
