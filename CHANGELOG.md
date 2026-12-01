@@ -35,6 +35,7 @@ When a skill changes, its version is bumped independently. The plugin version is
 | `references/context-protocol.md`, `references/vault-schema.md`, `AGENTS.md` | the command, the region `ctx:wiki`, the map row |
 | `testing/ctx_wiki_test.py` | new: dry run, the write, conflicts, superseded values, the picture, the index, a rerun keeping your text, `ctx undo`, your note of the same name, every refusal |
 | `testing/trigger-evals.md` | Group AC — Distill vs context-navigator, product-research, feedback-triage |
+| `references/integration-strategy.md` | §1c: a label in the multi-value example is a neutral placeholder (the organisation denylist caught it in v4.15.0's text on the release machine) |
 | `README.md`, `.claude-plugin/*.json`, `.codex-plugin/plugin.json`, `.ai-registry/` | «New in v4.17.0», the version, the registry copy |
 
 ### Backwards compatibility
