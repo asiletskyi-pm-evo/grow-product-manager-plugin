@@ -1,7 +1,7 @@
 ---
 name: roadmap-architect
 version: 0.9.0
-description: Own the work structure — missions → initiatives → epics → features, labeling, roadmap tree, user story map with release slices — no dates, no capacity. Not quarter plans (quarterly-planning), not forecasts (project-planning), not a strategy memo (write-concept). UA — «наведи лад у структурі», «розміть епіки/фічі», «дерево roadmap», «мапа історій».
+description: Own the work structure — missions → initiatives → epics → features, labeling, roadmap tree, user story map with release slices — no dates, no capacity. Not quarter plans (quarterly-planning), not forecasts (project-planning), not a strategy memo (write-concept). UA — «наведи лад у структурі», «розміть епіки/фічі», «дерево roadmap», «мапа історій», «заведи епік».
 ---
 
 # Roadmap Architect

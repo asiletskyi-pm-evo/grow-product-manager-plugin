@@ -1,7 +1,7 @@
 ---
 name: task-creator
 version: 0.17.0
-description: Jira tasks inside an existing Epic, from requirements — FE/BE/iOS/Android. Not «опиши епік» (write-concept), not «заведи епік у Jira» (roadmap-architect), not requirements (requirements-creator). UA — «створи задачі для фічі», «розбий вимоги на задачі». EN — "break this spec into Jira tasks".
+description: Create Jira tasks from requirements (usually a Confluence page) — FE/BE/Android/iOS/Design/Analytics breakdown inside an Epic. Not writing the requirements (requirements-creator). UA — «створи задачі для фічі», «розбий вимоги на задачі». EN — "break this spec into Jira tasks".
 ---
 
 # Task Creator
