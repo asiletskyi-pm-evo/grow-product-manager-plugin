@@ -1,0 +1,64 @@
+{
+ "schema": "wiki-rows/1",
+ "name": "Zorg checkout",
+ "folder": "Wiki/Zorg checkout",
+ "sources": [
+  {"id": "S1", "title": "Огляд воронки Q3", "ref": "raw/Огляд воронки Q3.md", "as_of": "2026-10-05"},
+  {"id": "S2", "title": "Звіт продукту — жовтень", "ref": "raw/Звіт продукту — жовтень.md", "as_of": "2026-11-03"},
+  {"id": "S3", "title": "Платежі — нотатки команди", "ref": "raw/Платежі — нотатки команди.md", "as_of": "2026-11-10"},
+  {"id": "S4", "title": "Рішення — гостьовий чекаут", "ref": "raw/Рішення — гостьовий чекаут.md", "as_of": "2026-07-20"},
+  {"id": "S5", "title": "Глосарій", "ref": "raw/Глосарій.md", "as_of": "2026-09-01"},
+  {"id": "S6", "title": "Ретро спринту 14", "ref": "raw/Ретро спринту 14.md", "as_of": "2026-10-24"}
+ ],
+ "read": {"planned": 6, "read": 6, "not_read": []},
+ "entities": [
+  {"key": "checkout-cr", "title": "Конверсія чекауту", "kind": "metric", "aliases": ["CR чекауту"],
+   "facts": [
+    {"attribute": "actual", "value": "3.4%", "period": "Q3 2026", "basis": "сесії з кошиком", "source": "S1"},
+    {"attribute": "actual", "value": "2.9%", "period": "Q3 2026", "basis": "сесії з кошиком", "source": "S2"},
+    {"attribute": "target", "value": "5%", "period": "Q4 2026", "source": "S1", "valid_to": "2026-11-02"},
+    {"attribute": "target", "value": "4%", "period": "Q4 2026", "source": "S2", "valid_from": "2026-11-03"}],
+   "claims": [
+    {"text": "У Q2 2026 конверсія чекауту була 3.1%.", "source": "S1"},
+    {"text": "Ціль на Q4 знизили з 5% до 4% через сезонний спад у листопаді й грудні.", "source": "S2"},
+    {"text": "Мобільні сесії рахуються разом із десктопом; окремої мобільної конверсії немає.", "source": "S1"}],
+   "links": ["guest-checkout", "checkout-team"]},
+  {"key": "guest-checkout", "title": "Гостьовий чекаут", "kind": "feature", "aliases": [],
+   "claims": [
+    {"text": "Запущено в серпні 2026.", "source": "S1"},
+    {"text": "Після запуску частка покупців, які кидають оформлення на кроці реєстрації, помітно впала.", "source": "S1"},
+    {"text": "Замовлення гостя не потрапляє в історію покупок, поки він не створить акаунт.", "source": "S4"}],
+   "links": ["guest-checkout-decision", "checkout-team"]},
+  {"key": "guest-checkout-decision", "title": "Рішення — гостьовий чекаут", "kind": "decision", "aliases": [],
+   "claims": [
+    {"text": "Прийнято 2026-07-20: оформлення без реєстрації, з пропозицією створити акаунт після замовлення.", "source": "S4"},
+    {"text": "Причина: 22% покупців кидали оформлення на кроці реєстрації (червень 2026).", "source": "S4"}],
+   "links": ["guest-checkout"]},
+  {"key": "wallet", "title": "Гаманець", "kind": "module", "aliases": [],
+   "facts": [
+    {"attribute": "payment_share", "value": "18%", "period": "2026-10", "basis": "замовлення", "source": "S3"}],
+   "claims": [
+    {"text": "Модуль веде команда Payments.", "source": "S3"},
+    {"text": "У вересні 2026 частка оплат гаманцем була 16%.", "source": "S3"}],
+   "links": ["payments-team"]},
+  {"key": "payments-team", "title": "Команда Payments", "kind": "team", "aliases": ["Payments"],
+   "claims": [
+    {"text": "Веде модуль «Гаманець» і платіжний крок оформлення.", "source": "S3"},
+    {"text": "Готує план відкату на час оновлення платіжного шлюзу в грудні.", "source": "S2"}],
+   "links": ["wallet"]},
+  {"key": "checkout-team", "title": "Команда Checkout", "kind": "team", "aliases": [],
+   "claims": [
+    {"text": "Власник рішення про гостьовий чекаут.", "source": "S4"},
+    {"text": "Налаштувала алерти на падіння конверсії.", "source": "S6"}],
+   "links": ["guest-checkout", "checkout-cr"]},
+  {"key": "checkout-cr-term", "title": "CR чекауту", "kind": "term", "aliases": [],
+   "claims": [
+    {"text": "Частка сесій з кошиком, які закінчились замовленням: замовлення / сесії з кошиком.", "source": "S5"}],
+   "links": ["checkout-cr"]}
+ ],
+ "questions": [
+  {"text": "Чому огляд воронки і звіт BI дають різну конверсію чекауту за Q3 на тій самій базі?", "entity": "checkout-cr",
+   "searched": ["S1", "S2"], "unresolvable": false},
+  {"text": "Хто з дизайнерів підхопить екрани гаманця?", "entity": "wallet", "searched": ["S3"], "unresolvable": false}
+ ]
+}

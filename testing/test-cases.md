@@ -4,6 +4,11 @@
 >
 > **This registry is not exhaustive** — see "Coverage gaps" at the bottom. A defect class belongs in `skill_lint.py` as a check, not here as a case: a hand-run case can report "pass" while the defect is live (that is how `TC-reg-rename-02` missed a stale name). Add cases only for what a static check genuinely cannot see.
 
+## Release v4.18.0 — «Вимір відповідей»: the answer evals (added 2026-12-01)
+
+- **TC-eval-4180-harness** | `env -u GROW_PM_CONTEXT_PATH -u GROW_PM_PROVIDER_PATHS python3 testing/answer_eval_test.py` | expected: the golden set loads, its sources equal the wiki rows' and name the raw documents; a golden set with another schema, an unlisted source, an empty row with a point or a row with none is refused; a point matches across a decimal comma, case and spelling, and a number never inside a longer one; `build` writes 6 raw documents and 8 wiki notes, the metric note with its CONFLICT line and its replaced target; `prepare` gives the questions alone; `score` gives the exact numbers of the two arms, counts a judge's `judge_ok`, measures the cost from the files read (each once, a path outside the root unknown) and refuses answers it does not take with exit 3 | **pass** (2026-12-01)
+- **TC-eval-4180-run** | the answer evals on the fixture (`testing/answer-evals.md` → How to run): both arms, the same model, two runs | expected: the numbers and the range in the results log; the base arm keeps the disagreement as both values and answers the replaced target with the later value | **manual** — a model run, not a gate of the release (as `TC-acc-4130-*`); run on the maintainer's word, its numbers in the results log
+
 ## Release v4.14.0 — «PM OS, фаза 1»: the profile of the pult (added 2026-11-27)
 
 `references/pm-os-protocol.md` and the profile `pm-os` of `references/app-profiles.yaml`. The fictional products Zorg and Zorg Pay (`testing/fixtures/app/pm-os/`); a fake `window.claude` and a fixed clock in the browser pass; no real product, person or source.
