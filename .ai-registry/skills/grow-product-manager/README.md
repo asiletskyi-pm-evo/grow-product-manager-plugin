@@ -2,13 +2,15 @@
 
 # Grow Product Manager
 
-**Version:** 4.17.0
+**Version:** 4.18.0
 
 AI assistant plugin for Product Managers. Integrates with Jira, Confluence, Figma, Tableau, and other tools to streamline product management workflows. Includes a Design Bridge that turns concepts, requirements, research, and hypotheses into brand-themed decks, prototypes, and handoffs with WCAG 2.1 AA a11y gates. All brand specifics (Design System, fonts, tokens, pptx templates) are read from your own `local-context.md` — the plugin ships no hardcoded brand assets.
 
 ---
 
 ## Overview
+
+**New in v4.18.0** — **«Вимір відповідей»: how right and how dear an answer is, from the base against from the raw documents** (33 skills, 3 agents, 7 commands, 12 connectors, 5 hooks). A harness for the maintainers, not a step of any skill: `testing/answer_eval.py` builds both arms on a fictional corpus (the raw documents and the wiki Distill writes from them), gives answering agents the questions alone, and scores what they answered against a golden set — every point said, a source cited, a disagreement kept as both values, an honest «нічого» where the base holds nothing — and what each answer cost, measured from the files it read. The third of three releases inspired by Anthropic's `knowledge-wiki` example (`testing/answer-evals.md`).
 
 **New in v4.17.0** — **«Вікі з джерел»: Distill turns a set of your sources into a wiki in your vault** (33 skills, 3 agents, 7 commands, 12 connectors, 5 hooks). `knowledge-library` 0.11.0 reads a Confluence space, a Drive folder or a folder of notes with the `extractor` subagents and writes one note per entity — a metric, a team, a module, a decision, a term — through one writer, `ctx vault wiki`, after one «так»: every claim with its source and day, two values that disagree kept as a `CONFLICT:` line, a long note opening with «Поточна картина», the open questions, and an index that starts with «З чого почати». A rerun rewrites only the generated region and keeps your text; `ctx undo` takes a write back. The second of three releases inspired by Anthropic's `knowledge-wiki` example, all in the session and on your own files (`references/distill-protocol.md`).
 
@@ -1160,5 +1162,5 @@ The Grow Product Manager plugin integrates with:
 For questions, issues, or feature requests, please refer to the plugin documentation or contact the plugin author.
 
 **Plugin Author:** Andrii Siletskyi  
-**Version:** 4.17.0  
-**Last Updated:** November 2026
+**Version:** 4.18.0  
+**Last Updated:** December 2026

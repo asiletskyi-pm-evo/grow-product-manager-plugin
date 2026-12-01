@@ -12,6 +12,34 @@ When a skill changes, its version is bumped independently. The plugin version is
 
 ---
 
+## v4.18.0 «Вимір відповідей» (2026-12-01)
+
+**A measure of the answer itself: is it right, and what did it cost — from the base against from the raw documents.** The last of three releases taken from Anthropic's `managed-agents/knowledge-wiki` example, which compares its wiki against the raw corpus on accuracy and token cost. Our checks so far measured the route to an answer: the skill that fired (`trigger-evals.md`), the note the search took (`search_agent_eval.py`), the artifact against its rubric (`output-evals.md`). This one measures what a PM gets: the points a right answer must say, a cited source, a disagreement kept as both values, an honest «нічого» where nothing answers, and the characters, calls and tokens it took. It is a maintainer's harness, run in a Claude Code session on files; nothing of it ships to users and no skill changes.
+
+### What changes
+
+- **`testing/answer_eval.py`** — `build` writes both arms on the fictional corpus: the raw documents, and a scratch vault with the wiki `ctx vault wiki` writes from them. `prepare` gives the questions alone, never the answers. `score` reads each arm's answers: `correct`, `correct_cited`, `judged` (after an LM judge's verdict on a paraphrase), `points`, `empty_clean`, `wrong`, `gave_up`, by class, and the cost. The cost is measured from the files an answer read: each file once, cut at 20 000 as `ctx search --get` cuts it, never from the agent's own count. Two arms print side by side with the cost ratio.
+- **The golden set `answer-golden/1`** — a question, its class, the points a right answer must say (spellings split by `|`; a number never matches inside a longer one), what makes it wrong, and the sources it cites. A row of class `порожній` expects «нічого».
+- **`testing/fixtures/answers/`** — a fictional Zorg corpus of 6 documents, the rows file that distils them, and 9 questions. Two sources disagree on one value on the same basis, a target is replaced by a later one, and two questions have no answer.
+- **`testing/answer-evals.md`** — the method, the briefs of both arms, the answer file, what is and is not measured, and the results log. A real corpus is measured only on a scratch copy, with its golden set kept out of the repository. Only numbers go into the log.
+
+### Files
+
+| File | Change |
+|---|---|
+| `testing/answer_eval.py` | new: `build`, `prepare`, `score` |
+| `testing/answer_eval_test.py` | new: the golden set and its refusals, the matching, both arms built, the questions alone, exact scores for two arms, the measured cost, refused answers |
+| `testing/answer-evals.md` | new |
+| `testing/fixtures/answers/` | new: `raw/` (6 documents), `wiki-rows.json`, `golden.yaml` |
+| `testing/Testing-process.md`, `testing/test-cases.md` | the test in the Definition of Done; `TC-eval-4180-*` |
+| `README.md`, `.claude-plugin/*.json`, `.codex-plugin/plugin.json`, `.ai-registry/` | «New in v4.18.0», the version, the registry copy |
+
+### Backwards compatibility
+
+Nothing a user runs changes: `testing/` stays out of the registry copy, and no skill, protocol or script of the plugin is touched.
+
+---
+
 ## v4.17.0 «Вікі з джерел» (2026-12-01)
 
 **Distill: a wiki of your sources in your vault, read by our extractors and written by one writer.** The second of three releases taken from Anthropic's `managed-agents/knowledge-wiki` example. The example builds its wiki with Managed Agents in the cloud, at about $16 a build, and loses lines on its busiest shared page when several workers write at once. Here the same four stages — extract, resolve, analyse, organise — run in the session: the `extractor` subagents read, the main agent folds their rows, and one deterministic script writes every note in one pass, after one «так», with `ctx undo` behind it. Search answers a question from the living context; Distill reads a fixed set of sources once, so a later question starts from a page that already holds the answer with its sources.

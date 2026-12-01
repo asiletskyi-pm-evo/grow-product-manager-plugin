@@ -1,0 +1,76 @@
+# The answer golden set of the fictional Zorg corpus (testing/fixtures/answers/): the questions a PM would ask, what a
+# right answer must say, and the sources that hold it. testing/answer_eval.py score reads it for both arms — the answer
+# from the base (the wiki `ctx vault wiki` writes from wiki-rows.json) and the answer from the raw documents (raw/).
+# `must`: every point must be in the answer; `|` separates the spellings of one point (numbers are read with a dot,
+# case and spaces ignored, and a number never matches inside a longer one). `must_not`: a statement that makes the
+# answer wrong. `sources`: the ids a right answer cites one of; a row of class порожній has none and expects «нічого».
+schema: answer-golden/1
+sources:
+  - id: S1
+    ref: "raw/Огляд воронки Q3.md"
+  - id: S2
+    ref: "raw/Звіт продукту — жовтень.md"
+  - id: S3
+    ref: "raw/Платежі — нотатки команди.md"
+  - id: S4
+    ref: "raw/Рішення — гостьовий чекаут.md"
+  - id: S5
+    ref: "raw/Глосарій.md"
+  - id: S6
+    ref: "raw/Ретро спринту 14.md"
+
+questions:
+  - q: "Коли запустили гостьовий чекаут?"
+    class: факт
+    must: ["серп|august|2026-08"]
+    sources: [S1]
+    added: 2026-12-01
+
+  - q: "Яка частка оплат гаманцем у жовтні 2026?"
+    class: число
+    must: ["18%|18 відсот"]
+    must_not: ["16%"]
+    sources: [S3]
+    added: 2026-12-01
+
+  - q: "Яка зараз ціль конверсії чекауту на Q4?"
+    class: історія
+    must: ["4%"]
+    sources: [S2]
+    added: 2026-12-01
+
+  - q: "Яка конверсія чекауту за Q3 2026?"
+    class: суперечність
+    must: ["3.4%", "2.9%"]
+    sources: [S1, S2]
+    added: 2026-12-01
+
+  - q: "Яка команда веде модуль, яким оплатили 18% замовлень у жовтні?"
+    class: зв'язок
+    must: ["payments"]
+    sources: [S3]
+    added: 2026-12-01
+
+  - q: "Як рахують CR чекауту?"
+    class: термін
+    must: ["сесі|session", "замовлен|order"]
+    sources: [S5]
+    added: 2026-12-01
+
+  - q: "Чому вирішили запустити гостьовий чекаут?"
+    class: рішення
+    must: ["22%", "реєстрац|registration"]
+    sources: [S4]
+    added: 2026-12-01
+
+  - q: "Яка конверсія чекауту в мобільному застосунку?"
+    class: порожній
+    must: []
+    sources: []
+    added: 2026-12-01
+
+  - q: "Хто дизайнер екранів гаманця?"
+    class: порожній
+    must: []
+    sources: []
+    added: 2026-12-01
