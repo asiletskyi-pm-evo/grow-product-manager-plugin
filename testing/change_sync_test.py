@@ -140,6 +140,14 @@ st["tasks"].append({"key": "PROJ-1306", "summary": "[BE] Прибрати гал
 rc, r2, _ = plan(st=write(json.dumps(st, ensure_ascii=False), ".json"))
 check("an item an open task carries: no follow-up of the closed one", not ops(r2, key="PROJ-1303")
       and [a["op"] for a in ops(r2, key="PROJ-1306")] == ["edit_task"] and not findings(r2, "removed_shipped"))
+# a concept page linked elsewhere in the task: not the trace's page
+st = json.loads(json.dumps(STATE))
+st["tasks"][0]["description"] = ("Concept: https://zorg.example/wiki/spaces/SPACE/pages/900050/Concept\n\n"
+                                 "## Requirements\n\n[PROJ-1234.2](https://zorg.example/wiki/x/AbCd) — FR 1, 2")
+rc, r1b, _ = plan(st=write(json.dumps(st, ensure_ascii=False), ".json"))
+check("a concept page linked outside the trace line: still this page's task",
+      [a["op"] for a in ops(r1b, key="PROJ-1301")] == ["edit_task"]
+      and "PROJ-1301" not in [f["key"] for f in findings(r1b, "other_page")])
 # a task that already names the added FR: no new task
 st = json.loads(json.dumps(STATE))
 st["tasks"][0]["description"] += "\nFR 5"

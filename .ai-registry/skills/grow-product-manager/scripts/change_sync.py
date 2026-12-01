@@ -272,14 +272,17 @@ def load_state(path):
 
 
 def trace(desc):
-    """(the item ids a task's description names, the page ids it links) — `FR 3`, `FR-3, 5`, `AC-2`."""
+    """(the item ids a task's description names, the page ids its trace lines link) — `FR 3`, `FR-3, 5`, `AC-2`."""
     ids = set()
     for m in FR_REF.finditer(desc or ""):
         for n in re.findall(r"\d+(?:\.\d+)*", m.group(1)):
             ids.add("FR-" + n)
     for n in AC_REF.findall(desc or ""):
         ids.add("AC-" + n)
-    pages = {a or b for a, b in PAGE_REF.findall(desc or "")}
+    pages = set()                                         # only the trace line's link says whose numbers these are:
+    for line in (desc or "").split("\n"):                # a concept or a design page linked elsewhere is not it
+        if FR_REF.search(line):
+            pages |= {a or b for a, b in PAGE_REF.findall(line)}
     return ids, pages
 
 
