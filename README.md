@@ -2,13 +2,15 @@
 
 # Grow Product Manager
 
-**Version:** 4.19.0
+**Version:** 4.20.0
 
 AI assistant plugin for Product Managers. Integrates with Jira, Confluence, Figma, Tableau, and other tools to streamline product management workflows. Includes a Design Bridge that turns concepts, requirements, research, and hypotheses into brand-themed decks, prototypes, and handoffs with WCAG 2.1 AA a11y gates. All brand specifics (Design System, fonts, tokens, pptx templates) are read from your own `local-context.md` — the plugin ships no hardcoded brand assets.
 
 ---
 
 ## Overview
+
+**New in v4.20.0** — **«Синхронізація змін»: after a grooming or a design change, the requirements page and the feature's Jira tasks move together, in one «так»** (33 skills, 3 agents, 7 commands, 12 connectors, 5 hooks). The second release of the programme «Ланцюжок поставки». `requirements-creator` 0.18.0 gets the mode Sync: it reads the page, the source of the change (a processed meeting, the frames named, the page's comments, your words) and the feature's tasks, drafts the page with the change — numbers kept, a removed item struck through, never deleted — and shows one preview: the delta of the numbered requirements and acceptance criteria, each with its source, and what every task gets by its status. A task not started is edited; one in progress gets a comment and its edit waits for your word; a closed task is never edited — it gets a follow-up task linked to it. A new requirement gets a new task drafted by `task-creator`'s rules. `task-creator` 0.18.0 writes the numbers a task implements on its Requirements line, so the sync finds the tasks by that trace, never by their words; `meeting-processor` 0.20.0 and `design-bridge` 0.11.0 offer the sync in one line. The planner `scripts/change_sync.py` computes the delta and the writes; a second run with nothing new writes nothing, and a write that failed is kept in the note and done next time (`references/change-sync-protocol.md`).
 
 **New in v4.19.0** — **«Ланцюжок епіка»: from a description of an epic to the Epic in Jira and its page in Confluence, linked, in one «так»** (33 skills, 3 agents, 7 commands, 12 connectors, 5 hooks). The first release of the programme «Ланцюжок поставки». `write-concept` 0.17.0 describes an epic (subtype `epic`, the one epic template), `roadmap-architect` 0.9.0 `onboard` writes the Epic first and its page `Epic - PROJ-1234 - …` second, labelled and linked both ways, after one preview; `task-creator` 0.17.0 only finds the Epic. The planner `scripts/epic_chain.py` finds what already exists — nothing, only one side, both unlinked, both linked — and plans only what is missing; two candidates are a question, never a guess, and the note's record makes a second run update the page instead of creating a second Epic (`references/epic-chain-protocol.md`).
 
@@ -340,9 +342,9 @@ The plugin is used by more than IC Product Managers. A **role changes defaults, 
 
 ---
 
-### 6. Requirements Creator (v0.17.4)
+### 6. Requirements Creator (v0.18.0)
 
-**Description:** Create structured feature requirements or analyze and improve existing requirement documents using business analyst expertise.
+**Description:** Create structured feature requirements or analyze and improve existing requirement documents using business analyst expertise. Since v4.20.0 the mode Sync carries a change from a grooming, a discussion or a design into the published page and the feature's Jira tasks in one preview: the delta of the numbered items with their sources, each task's write by its status, a closed task never edited.
 
 **Capabilities:**
 - Generate detailed requirements from concepts
@@ -354,7 +356,7 @@ The plugin is used by more than IC Product Managers. A **role changes defaults, 
 
 ---
 
-### 7. Task Creator (v0.17.0)
+### 7. Task Creator (v0.18.0)
 
 **Description:** Automatically create Jira tasks and issues from requirements, breaking down work into actionable engineering tasks.
 
@@ -399,7 +401,7 @@ The plugin is used by more than IC Product Managers. A **role changes defaults, 
 
 ---
 
-### 9. Meeting Processor (v0.19.2)
+### 9. Meeting Processor (v0.20.0)
 
 **Description:** Process meetings from any source to extract action items, decisions, and structured meeting reports with calendar context.
 
@@ -490,7 +492,7 @@ The plugin is used by more than IC Product Managers. A **role changes defaults, 
 
 ---
 
-### 13. Design Bridge (v0.10.2) — brand-agnostic since v1.11.0
+### 13. Design Bridge (v0.11.0) — brand-agnostic since v1.11.0
 
 **Description:** Orchestrator skill that turns concepts, requirements, research, and hypotheses into brand-themed design deliverables (decks, prototypes, handoffs, research enrichment). Invoked either directly ("create deck from concept", "build prototype", "run design handoff") or as an optional **Step D** hook from other skills (write-concept, requirements-creator, brainstorm-features, product-research).
 
@@ -716,16 +718,16 @@ The second contour of the plugin: **manager → people → goals → communicati
 | Product Research | v0.17.2 | Competitive analysis, user research, market trends, UX benchmarking |
 | Brainstorm Features | v0.15.3 | Interactive feature ideation with ICE scoring + Debate mode (role-based adversarial discussion) |
 | Write Concept | v0.17.0 | Write product concept documents (PRDs) |
-| Requirements Creator | v0.17.4 | Create and analyze feature requirements |
-| Task Creator | v0.17.0 | Create Jira tasks from requirements |
+| Requirements Creator | v0.18.0 | Create and analyze feature requirements |
+| Task Creator | v0.18.0 | Create Jira tasks from requirements |
 | Diagram & Prototype Creator | v0.16.1 | Visualize concepts with diagrams, prototypes, infographics |
 | Flow Walkthrough | v0.6.2 | Walk a customer flow in the real product (web / desktop / iPhone-on-Mac / Android adb): evidence pack + report |
 | Product Landscape | v0.5.2 | Registry and map of competitor / adjacent / benchmark products: scan, discover, characterize, map, cross-product research |
-| Meeting Processor | v0.19.2 | Process meetings and extract action items |
+| Meeting Processor | v0.20.0 | Process meetings and extract action items |
 | Plugin Configurator | v2.17.4 | Configure plugin for your organization |
 | Knowledge Library | v0.11.0 | Manage curated knowledge sources and the tools registry |
 | Template Library | v0.3.4 | Manage multilingual artifact templates with per-product scope |
-| Design Bridge | v0.10.2 | Orchestrate brand-themed decks, prototypes, handoffs, and research enrichment (brand config in `local-context.md`) |
+| Design Bridge | v0.11.0 | Orchestrate brand-themed decks, prototypes, handoffs, and research enrichment (brand config in `local-context.md`) |
 | Product Reporter | v0.12.3 | Operational Jira reports (sprint plan/review, quarter review, initiative status, member review) + goal-report (3T5F) mode — renamed from team-ops-reporter |
 | Roadmap Architect | v0.9.0 | Canonical work structure: goal → initiative → epic → feature, labeling, gaps, roadmap tree, user story map with release slices |
 | Project Planning | v0.7.0 | Multi-quarter delivery forecast: scope, dependencies, critical path, rolling-reforecast; a story map's slices as milestones |
@@ -1164,5 +1166,5 @@ The Grow Product Manager plugin integrates with:
 For questions, issues, or feature requests, please refer to the plugin documentation or contact the plugin author.
 
 **Plugin Author:** Andrii Siletskyi  
-**Version:** 4.19.0  
+**Version:** 4.20.0  
 **Last Updated:** December 2026

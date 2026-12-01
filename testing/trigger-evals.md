@@ -474,6 +474,20 @@ The epic chain (`references/epic-chain-protocol.md`): the description of an epic
 | AD6 | напиши вимоги до фічі PROJ-1234.2 з епіка | requirements-creator — NOT write-concept |
 | AD7 | побудуй мапу історій для епіка «Оплата для Zorg» | roadmap-architect — NOT write-concept |
 
+### Group AE — The change sync vs neighbours (added 2026-12-01, v4.20.0)
+
+The change sync (`references/change-sync-protocol.md`): carrying a change from a grooming, a discussion or a design into the requirements page and the feature's tasks is `requirements-creator` mode Sync; the first tasks of a feature stay `task-creator`, a quality review of the text stays `requirements-creator` Analyze & Improve, processing the meeting itself stays `meeting-processor`, a design review stays `design-bridge`.
+
+| # | Prompt | Expected skill |
+|---|---|---|
+| AE1 | синхронізуй вимоги PROJ-1234.2 з підсумком грумінгу | requirements-creator |
+| AE2 | після обговорення змінились FR 2 і FR 4 — онови вимоги і задачі | requirements-creator — NOT task-creator |
+| AE3 | sync the spec and the Jira tasks with yesterday's design review | requirements-creator — NOT design-bridge |
+| AE4 | створи задачі FE і BE з вимог фічі PROJ-1234.2 | task-creator — NOT requirements-creator |
+| AE5 | перевір мою специфікацію на повноту | requirements-creator |
+| AE6 | обробі запис грумінгу і витягни рішення | meeting-processor — NOT requirements-creator |
+| AE7 | зроби дизайн-рев'ю макета картки товару у Figma | design-bridge — NOT requirements-creator |
+
 ## Results log
 
 | Date | Runner | Group accuracies | Failures → action |

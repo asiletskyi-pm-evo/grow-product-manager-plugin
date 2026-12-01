@@ -12,6 +12,49 @@ When a skill changes, its version is bumped independently. The plugin version is
 
 ---
 
+## v4.20.0 «Синхронізація змін» (2026-12-01)
+
+**After a grooming, a discussion or a design change, the requirements page and the feature's Jira tasks move together.** The second release of the programme «Ланцюжок поставки» (B-9). Until now a change decided at a grooming lived in the meeting notes: `meeting-processor` offered only new tasks, `requirements-creator` Analyze & Improve checked the quality of the text but did not carry a change from elsewhere, `task-creator` only created, and nothing knew which task implements which requirement — a task named its page, not the numbers in it. One owner: `requirements-creator` mode Sync, one preview and one «так» for the page and the tasks.
+
+### What changes
+
+- **`references/change-sync-protocol.md`** (new) — who does what (§1), the sources of a change and the numbering rules of the draft — a changed item keeps its number, a new one takes the next, a removed one stays struck through (§2), the delta and the trace (§3), four states and ten findings (§4), one preview and the writes by a task's status (§5), the writes in order (§6), the second run and a sync broken halfway (§7), work without a connector (§8), the next step (§9).
+- **`scripts/change_sync.py`** (new) — `plan` compares the page and the draft (markdown, or the HTML a page read returns) by the numbered FR rows and the `AC-N` rows — changed, added, removed, renumbered — finds the tasks by the numbers their description names, and plans by status: a task not started is edited; one in progress gets a comment and its edit is held for the PM's word; a closed one is never edited — a follow-up task and its `Relates` link, none when an open task already carries the item; an added requirement gets one new task. A task that names no number, or links another page, is never touched. `record` keeps `change_sync` (page id, version, the items' fingerprint, the writes left undone) in the note, every other byte kept; the next run plans only what was left. A page with no numbered FR table, or a number twice, plans nothing.
+- **`requirements-creator` 0.18.0** — mode Sync (S1–S5): read, draft, plan, one preview, write and record; routing «синхронізуй вимоги з грумінгом», "sync the spec with the tasks".
+- **`task-creator` 0.18.0** — the trace: the `## Requirements` line names the FR numbers the task implements (`— FR 3, 5`), the Definition of Done its `AC-N`, the same numbers as the screenshot markers.
+- **`meeting-processor` 0.20.0** — M9: a grooming or a planning that changes a feature with a requirements page offers the sync.
+- **`design-bridge` 0.11.0** — Step 7: a design review that changes a feature's behaviour offers the sync.
+- **`templates/built-in/task/default-v1.md` 1.1.0** — the Requirements line asks for the numbers.
+- **`validate-consistency.sh` check 34** — the protocol's kinds, states, operations, findings, record fields and commands equal the script's, and the three skills that hand off to the sync cite it.
+
+### Files
+
+| File | Change |
+|---|---|
+| `references/change-sync-protocol.md` | new |
+| `scripts/change_sync.py` | new: `plan`, `record`, `schema` |
+| `testing/change_sync_test.py`, `testing/fixtures/change-sync/` | new: the delta (changed, struck, added, renumbered, markup is no change, a block change is), the tasks by status, follow-ups, untraced and other-page tasks, the second run and `pending`, markdown and HTML, blocked pages, the note kept byte for byte (LF, CRLF), refused input, the protocol check |
+| `skills/requirements-creator/SKILL.md` | 0.17.4 → 0.18.0 |
+| `skills/task-creator/SKILL.md` | 0.17.0 → 0.18.0 |
+| `skills/meeting-processor/SKILL.md` | 0.19.2 → 0.20.0 |
+| `skills/design-bridge/SKILL.md` | 0.10.2 → 0.11.0 |
+| `templates/built-in/task/default-v1.md` | 1.0.0 → 1.1.0 |
+| `testing/validate-consistency.sh` | check 34 |
+| `testing/trigger-evals.md`, `testing/test-cases.md` | Group AE; TC-sync-4200-planner, -triggers, -live |
+| `AGENTS.md`, `README.md` | the new row; «New in v4.20.0» |
+
+### Known limits
+
+- **A design change is the words that name it.** What a comparison of two frames can show on its own is not measured; until it is, the sync takes the change from the PM or the designer, with the frame's link as its source.
+- **Old tasks have no trace.** A task created before v4.20.0 names its page, not the numbers in it: the sync lists it as `untraced` and asks which items it implements; it never matches a task by its words.
+- **Not run on a live site yet.** The writes are the v2 operations measured in v4.15.0 (`integration-strategy.md` 1c); a live run of the sync waits for the maintainer's word (TC-sync-4200-live).
+
+### Backwards compatibility
+
+Nothing changes for a run that does not ask for a sync. A task description without FR numbers still works everywhere; the requirements note gets the field `change_sync` only after a sync.
+
+---
+
 ## v4.19.0 «Ланцюжок епіка» (2026-12-01)
 
 **One owner for the chain «description of an epic → its page in Confluence → the Epic in Jira».** The first release of the programme «Ланцюжок поставки» (B-8). Until now the convention of an epic (`planning-core.md` §2: a page `Epic - {PROJ}-{epic} - {name}` with the labels `epic` and `q{N}-{year}`, and an Epic in Jira with the quarter's label) had no skill that wrote both: `write-concept` published a concept under any title, `roadmap-architect` `onboard` named and labelled, `task-creator` could create an Epic of its own, and nothing linked the two sides or noticed that one of them already existed. By the maintainer's choice (Р42) no new skill: the existing ones get one role each.

@@ -8,10 +8,10 @@ scope: built-in
 products: []
 default_language: en
 available_languages: [en]
-version: "1.0.0"
+version: "1.1.0"
 author: "grow-pm"
 created: 2026-04-17
-updated: 2026-04-17
+updated: 2026-12-01
 tags: [task, jira]
 description: "Standard Jira task template (FE / BE / Mobile / Design / Analytics)"
 status: active
@@ -58,7 +58,7 @@ variables:
 ## Context / Links
 
 - Concept: TBD
-- Requirements: TBD
+- Requirements: TBD (the page — FR n, m: the numbers this task implements)
 - Design: TBD
 - Analytics (events): TBD
 

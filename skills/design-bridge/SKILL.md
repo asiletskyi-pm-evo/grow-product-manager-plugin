@@ -1,6 +1,6 @@
 ---
 name: design-bridge
-version: 0.10.2
+version: 0.11.0
 description: Decks, hi-fi prototypes and design handoffs on your Design System or external design toolkit (Claude Design skills + Figma). Not quick diagrams, Mermaid or wireframes (diagram-prototyper). UA — «створи деку», «опублікуй деку», «hi-fi прототип/екран», «через мій дизайн-тулкіт», «дизайн-рев'ю макета у Figma». EN — "create a deck", "design review".
 ---
 
@@ -312,6 +312,7 @@ Then:
 - Update the Obsidian Vault MOC: `Presentations/{product}/` or `Prototypes/{product}/` or `Handoffs/{product}/` (if `vault_level > L0`)
 - Add `design_sources` to the artifact frontmatter (Figma URLs, screenshot paths)
 - Return a user-friendly summary with computer:// links
+- A design review that changes a feature's behaviour, and the feature has a requirements page (since v4.20.0): one line «синхронізувати вимоги {feature} і задачі?» → `requirements-creator` mode Sync with the frames and the review's findings as its source (`references/change-sync-protocol.md` §2)
 
 ## Step 8 — Vault save (optional)
 
@@ -322,7 +323,7 @@ vault_save({
   type: "presentation" | "prototype" | "handoff",
   product: active_product,
   skill: "design-bridge",
-  skill_version: "0.10.2",
+  skill_version: "0.11.0",
   tags: [subtype, audience, language, figma_embeds?],
   content: artifact_content,
   related: [upstream_artifact_id, figma_urls],

@@ -1,0 +1,16 @@
+{
+  "page": {"id": "900100", "url": "https://zorg.example/wiki/spaces/SPACE/pages/900100/PROJ-1234.2", "title": "PROJ-1234.2 - Zorg: збережені картки", "version": 7},
+  "feature_code": "PROJ-1234.2",
+  "tasks": [
+    {"key": "PROJ-1301", "summary": "[FE] Список збережених карток", "status": "To Do", "status_category": "new",
+     "description": "## Requirements\n\n[PROJ-1234.2](https://zorg.example/wiki/spaces/SPACE/pages/900100/PROJ-1234.2) — FR 1, 2\n\nAC-1"},
+    {"key": "PROJ-1302", "summary": "[FE] Видалення картки", "status": "In Progress", "status_category": "indeterminate",
+     "description": "## Requirements\n\n[PROJ-1234.2](https://zorg.example/wiki/spaces/SPACE/pages/900100/PROJ-1234.2) — FR-4\n\nDoD: AC-2"},
+    {"key": "PROJ-1303", "summary": "[BE] Збереження картки", "status": "Done", "status_category": "done",
+     "description": "## Requirements\n\n[PROJ-1234.2](https://zorg.example/wiki/spaces/SPACE/pages/900100/PROJ-1234.2) — FR 3"},
+    {"key": "PROJ-1304", "summary": "[Analytics] Події карток", "status": "To Do", "status_category": "new",
+     "description": "Події для екрана карток."},
+    {"key": "PROJ-1305", "summary": "[BE] Ліміти іншої фічі", "status": "To Do", "status_category": "new",
+     "description": "[PROJ-1234.3](https://zorg.example/wiki/spaces/SPACE/pages/900200/PROJ-1234.3) — FR 2"}
+  ]
+}

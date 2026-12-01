@@ -1,7 +1,7 @@
 ---
 name: requirements-creator
-version: 0.17.4
-description: Write or review a requirements document with numbered functional requirements, incl. A/B test and AI-feature specs. Not a high-level concept/PRD (write-concept), not Jira tasks (task-creator). UA — «напиши вимоги», «вимоги до A/B-тесту», «перевір мою специфікацію». EN — "check my spec".
+version: 0.18.0
+description: Write, review or sync a requirements document with numbered functional requirements, incl. A/B test and AI-feature specs. Not a high-level concept/PRD (write-concept), not Jira tasks (task-creator). UA — «напиши вимоги», «вимоги до A/B-тесту», «синхронізуй вимоги». EN — "check my spec".
 ---
 
 # Feature and Hypothesis Requirements Creator
@@ -51,8 +51,9 @@ At the start of execution, determine which mode to use — ask via AskUserQuesti
 |------|------------|----------------|
 | **Create** | Writing new requirements from scratch or based on a concept/research | "write requirements", "create spec", "describe a feature", "A/B test requirements" |
 | **Analyze & Improve** | Reviewing and improving existing requirements | "review requirements", "analyze spec", "improve requirements", "check my spec", user provides a link to existing requirements |
+| **Sync** (since v4.20.0) | Bringing a published page and the feature's Jira tasks to a change from a grooming, a discussion or a design | «синхронізуй вимоги з грумінгом», «онови вимоги й задачі після обговорення», "sync the spec with the tasks" |
 
-If the user provides a Confluence link, file, or pastes existing requirements text — automatically enter **Analyze & Improve** mode.
+If the user provides a Confluence link, file, or pastes existing requirements text — automatically enter **Analyze & Improve** mode, unless the request names a change to carry (a meeting, a design, «після грумінгу») — then **Sync**.
 
 If the user describes a new feature idea with no existing document — automatically enter **Create** mode.
 
@@ -320,7 +321,7 @@ The full procedure — the offer wording, the exact `design-bridge` parameters p
 
 IF vault_level > L0 AND vault sync_mode != "off":
 
-1. `vault_save({ type: "requirements", product: active_product, skill: "requirements-creator", skill_version: "0.17.4", tags: [feature area, platforms, subtype (default/ab-test/ai-feature)], content: final requirements document, related: [[source concept]], extra_frontmatter: { confluence_url (if published), subtype } })`
+1. `vault_save({ type: "requirements", product: active_product, skill: "requirements-creator", skill_version: "0.18.0", tags: [feature area, platforms, subtype (default/ab-test/ai-feature)], content: final requirements document, related: [[source concept]], extra_frontmatter: { confluence_url (if published), subtype } })`
 2. IF the source concept came from Vault — update it: add this artifact as `children` link.
 3. Display: "Saved to Vault: Requirements/{product}/…"
 
@@ -335,6 +336,16 @@ Review and improve **already written requirements** as an experienced BA: read t
 The full A1–A9 workflow lives in the skill-local `references/analyze-improve-mode.md` — read it ONLY when this mode is active.
 
 ---
+
+## Mode: Sync — Workflow (since v4.20.0)
+
+Carry a change from a grooming, a discussion, a design or the PM's words into the published page **and** the feature's Jira tasks, in one preview and one «так». Analyze & Improve checks the quality of the text; Sync applies a change that came from elsewhere. Read `references/change-sync-protocol.md` before the first step — it is the procedure; this section only orders it.
+
+1. **S1 — Read.** The page (`getConfluenceContent`, `detail: "full"`), the sources of the change (§2: the processed meeting, the frames named, the page's comments, the chat), the feature's tasks by its label with their status category and description, and the note's field `change_sync` when the note exists.
+2. **S2 — Draft.** The page with the changes applied by the numbering rules of §2; each changed row with its source. A change the sources do not support is not made.
+3. **S3 — Plan.** `scripts/change_sync.py plan` with the page, the draft and the state file (§10); `blocked` → name the finding and offer Analyze & Improve.
+4. **S4 — Preview** (§5): one message, the findings as questions, new tasks drafted by `task-creator`'s rules, the decision-log offer when a change is a decision. The gate of Step 4.5 runs on the changed rows only.
+5. **S5 — Write and record** (§6–§7): in the plan's order after «так»; then `change_sync.py record`, with the `pending` lines of what failed. One next step in a line (§9).
 
 ## Quality standards
 
@@ -369,4 +380,6 @@ The full A1–A9 workflow lives in the skill-local `references/analyze-improve-m
 
 The `description` above is short on purpose: a host with many skills shows only part of the skill listing, or skill names alone (`references/host-profiles.md` §7). The full set of phrases and boundaries that route here, as the description carried them up to v3.10.0:
 
-> Write or review a requirements document with numbered functional requirements, incl. A/B test and AI-feature specs. Not a high-level concept/PRD (write-concept), not Jira tasks (task-creator). UA — «напиши вимоги», «вимоги до A/B-тесту», «перевір мою специфікацію», «опиши фічу як вимоги». EN — "write requirements", "create feature spec", "write A/B test requirements", "review / analyze / improve requirements", "check my spec". Also UA — «створи специфікацію фічі», «переглянь вимоги», «покращ вимоги». A concept from write-concept is the input; task-creator consumes the output.
+> Write, review or sync a requirements document with numbered functional requirements, incl. A/B test and AI-feature specs. Not a high-level concept/PRD (write-concept), not Jira tasks (task-creator). UA — «напиши вимоги», «вимоги до A/B-тесту», «перевір мою специфікацію», «опиши фічу як вимоги». EN — "write requirements", "create feature spec", "write A/B test requirements", "review / analyze / improve requirements", "check my spec". Also UA — «створи специфікацію фічі», «переглянь вимоги», «покращ вимоги». A concept from write-concept is the input; task-creator consumes the output.
+
+Sync (since v4.20.0): UA — «синхронізуй вимоги з грумінгом», «онови вимоги й задачі після обговорення», «внеси зміни з дизайну у вимоги і задачі», «що змінилось після грумінгу — онови специфікацію»; EN — "sync the spec with the grooming", "update the requirements and the tasks after the design review". The procedure is `references/change-sync-protocol.md`; not creating the first tasks of a feature (`task-creator`), not a quality review of the text (Analyze & Improve).
