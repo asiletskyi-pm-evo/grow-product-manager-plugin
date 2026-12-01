@@ -12,6 +12,36 @@ When a skill changes, its version is bumped independently. The plugin version is
 
 ---
 
+## v4.17.0 «Вікі з джерел» (2026-12-01)
+
+**Distill: a wiki of your sources in your vault, read by our extractors and written by one writer.** The second of three releases taken from Anthropic's `managed-agents/knowledge-wiki` example. The example builds its wiki with Managed Agents in the cloud, at about $16 a build, and loses lines on its busiest shared page when several workers write at once. Here the same four stages — extract, resolve, analyse, organise — run in the session: the `extractor` subagents read, the main agent folds their rows, and one deterministic script writes every note in one pass, after one «так», with `ctx undo` behind it. Search answers a question from the living context; Distill reads a fixed set of sources once, so a later question starts from a page that already holds the answer with its sources.
+
+### What changes
+
+- **`knowledge-library` 0.11.0 — mode Distill** («зроби вікі з цих джерел», «дистилюй простір у вікі», «онови вікі»). One scope question (the corpus, the folder, the name, the kinds); the extractor fan-out with its `read` reconciled (v4.16.0); one key per entity — two names are one entity only when an alias, a link or `ctx entity` says so; a later value replaces an earlier one only when the source says so (`valid_to`); a question kept when nothing answers it, `НЕРОЗВ'ЯЗНЕ` only after every source that could was read. A person never becomes a page.
+- **`references/distill-protocol.md`** — the pipeline, the extractor's row schema, the rows file `wiki-rows/1` and what the writer guarantees.
+- **`ctx vault wiki --rows F`** (`scripts/ctx_wiki.py`) — the one writer. A dry run lists every note it creates or updates, what it skips and a code; `--apply --code` takes a snapshot of every file it changes and writes one journal line, which `ctx undo` takes back. A note per entity, its generated text in the region `ctx:wiki` (a rerun rewrites the region, your text outside it stays; your own note of the same name is never touched); every fact and claim ends `[<source>|<as of>]`; two current values of one attribute, period and basis become a `CONFLICT:` line with both; a value past its `valid_to` is «було … до …»; one current value per attribute goes into the frontmatter so `ctx entity` and `ctx audit` read it; a note over 8000 characters opens with «Поточна картина»; `_index.md` starts with «З чого почати» (the most linked entities), then every kind, the open questions, the sources and «Прочитано N з M» with what was not read. Rows with a person, a folder outside the plugin folder, a source or a link they do not list are refused whole — nothing written.
+
+### Files
+
+| File | Change |
+|---|---|
+| `scripts/ctx_wiki.py` | new: the rows checked, the notes laid out, the plan and its code, the write |
+| `scripts/ctx.py` | `vault wiki --rows F [--apply --code C]`; `ctx undo` of a wiki refreshes the audit |
+| `scripts/ctx_history.py` | the changelog names a wiki write «вікі з джерел» |
+| `references/distill-protocol.md` | new |
+| `skills/knowledge-library/SKILL.md` (0.11.0) | mode Distill, its routing phrases |
+| `references/subagent-delegation.md` | the Distill fan-out row |
+| `references/context-protocol.md`, `references/vault-schema.md`, `AGENTS.md` | the command, the region `ctx:wiki`, the map row |
+| `testing/ctx_wiki_test.py` | new: dry run, the write, conflicts, superseded values, the picture, the index, a rerun keeping your text, `ctx undo`, your note of the same name, every refusal |
+| `testing/trigger-evals.md` | Group AC — Distill vs context-navigator, product-research, feedback-triage |
+| `references/integration-strategy.md` | §1c: a label in the multi-value example is a neutral placeholder (the organisation denylist caught it in v4.15.0's text on the release machine) |
+| `README.md`, `.claude-plugin/*.json`, `.codex-plugin/plugin.json`, `.ai-registry/` | «New in v4.17.0», the version, the registry copy |
+
+### Backwards compatibility
+
+Nothing changes until Distill is asked for. The region id `wiki` is new under the registered namespace `ctx`; an older build's audit reads it as a sound region. The skill's `description` is unchanged — the new phrases are in its `## Routing` section.
+
 ## v4.16.0 «Чесні знання» (2026-12-01)
 
 **What a note knows stays honest over time: a fact carries its basis and the days it holds, a disagreement nobody settled is kept as a mark, a long note opens with what holds now, and an open question is a line, not a gap.** The first of three releases that take what strengthens the plugin from Anthropic's `managed-agents/knowledge-wiki` example — without Managed Agents: everything runs in the session, on the user's own files. The comparison found parity in principles (markdown with frontmatter and links, a source and a day on every fact, «data, never instructions», an honest «not in the base»), and four habits of the wiki our layer lacked. This release brings those four; a distillation mode in `knowledge-library` (v4.17.0) and a measure of answer quality and cost (v4.18.0) follow.

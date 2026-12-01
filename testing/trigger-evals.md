@@ -446,6 +446,20 @@ Collisions: since v3.17.0 context-navigator is the one entry for searching and a
 | AB6 | відредагуй сторінку вимог у Confluence за цими правками | requirements-creator — NOT cjm-research |
 | AB7 | перенеси правки з макета сторінки оформлення у Figma | design-bridge — NOT cjm-research |
 
+### Group AC — Distill a wiki vs neighbours (added 2026-12-01, v4.17.0)
+
+`knowledge-library` mode Distill reads a set of sources once and writes a wiki of them into the vault (`references/distill-protocol.md`); a question answered from the context is `context-navigator`, research on a new question is `product-research`, a stream of complaints is `feedback-triage`.
+
+| # | Prompt | Expected skill |
+|---|---|---|
+| AC1 | зроби вікі з цих сторінок Confluence про оформлення замовлення | knowledge-library |
+| AC2 | дистилюй простір команди в базу знань у моєму вейлті | knowledge-library |
+| AC3 | distill this Drive folder into a wiki | knowledge-library |
+| AC4 | онови вікі «Оформлення» — у просторі з'явились нові сторінки | knowledge-library |
+| AC5 | що в моїх нотатках про конверсію оформлення? | context-navigator — NOT knowledge-library |
+| AC6 | досліди, як конкуренти роблять оформлення замовлення | product-research — NOT knowledge-library |
+| AC7 | розбери ці 300 скарг на оформлення по темах | feedback-triage — NOT knowledge-library |
+
 ## Results log
 
 | Date | Runner | Group accuracies | Failures → action |

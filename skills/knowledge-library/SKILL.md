@@ -1,6 +1,6 @@
 ---
 name: knowledge-library
-version: 0.10.3
+version: 0.11.0
 description: Curated source library and tools registry — «які джерела маємо», «які інструменти в мене є» — trust scores, glossary, style. Not templates (template-library), competitor research (product-research), competitor apps (product-landscape). UA — «додай у бібліотеку», «знайди інструмент для…», «збери глосарій», «як ми називаємо…».
 ---
 
@@ -146,6 +146,7 @@ Optional — created for sources with rich insights:
 | **Glossary Build** (+ Style Build) | User: "збери глосарій", "build a glossary", "навчись нашого стилю"; Gate 3 first-run opt-in | Mine term candidates from Confluence/Jira/Fireflies/documents, confirm in batches, build the style profile from reference texts |
 | **Glossary Manage** | User: "додай термін", "як ми називаємо…", "покажи глосарій", "add a term" | CRUD terms, phrases, and style rules; answer "how do we call X" |
 | **Glossary Lint** | Service call from `artifact-style-gate.md` Gate 3; user: "перевір термінологію" | Scan a draft: avoid→canonical replacements, style deviations, glossary candidates |
+| **Distill** (since v0.11.0) | User: «зроби вікі з цих джерел», «дистилюй простір у вікі», «збери базу знань з теки» | A wiki of the user's sources in their vault: one note per entity, every claim with its source and day, conflicts kept, open questions, «З чого почати» — extractors read, `ctx vault wiki` writes after one «так» |
 | **Tools Scan** | User: «які інструменти в мене є», «проскануй мої інструменти» | Names of what is installed — host files, the session, the account, known apps — merged into the registry, no question |
 | **Tools Add / Manage** | User: «додай інструмент», «покажи інструменти», «познач X як рекомендований» | A record by hand; the user's verdict, sharing, a «ні» taken back |
 | **Tools Search** | User: «знайди інструмент для …» (on request only) | MCP registry and the organisation's catalogue with public keywords; only picked results are kept |
@@ -160,6 +161,8 @@ If the user says "template" or asks about generated artifact structure — deleg
 The eight mode workflows — Add (A-1..A-6), Search local (S-1..S-3), Search Confluence (SC-1..SC-5), Search Google Drive (GD-1..GD-3), Search Baymard (B-1..B-4), Manage (M-1..M-3), Import (I-1..I-4), Verify (V-1..V-4) — live in `references/library-workflows.md` (skill-local). Read ONLY the workflow for the active mode.
 
 Trust score calculation (formula, type base scores, freshness, citation bonus, user override, monthly re-evaluation), the evidence class per source type (since v3.8.0), the default category taxonomy, and the Configurator-invoked onboarding (KL-1..KL-6) live in `references/trust-and-categories.md` (skill-local). Add/Import/Verify workflows require the trust section; Add, Import and the Search modes read its Evidence class table.
+
+**Distill** (since v0.11.0) follows the shared `references/distill-protocol.md` end to end: the scope in one question, the extractor fan-out with its `read` reconciled, one key per entity, the rows file `wiki-rows/1`, and the one writer `ctx vault wiki` — a report and its code, the write only on the user's «так», `ctx undo` after it. Without SHELL the wiki is one document in the chat; the vault is not written. A person never becomes a page.
 
 The **tools contour** (since v0.10.0) — Tools Scan (TS-1..TS-6), Add, Search, Manage, Export, Team — lives in `references/tools-workflows.md` (skill-local); the record, the scan's limits, the suggestion and the team's list in the shared `references/tool-registry.md`. Read ONLY for the tools modes.
 
@@ -287,6 +290,7 @@ At the beginning of Knowledge Library skill execution (after Step 0 context load
 - **`references/trust-and-categories.md`** (skill-local) — trust formula, evidence class per type, category taxonomy, KL onboarding
 - **`references/glossary-workflows.md`** (skill-local) — team-language contour: glossary + style profile workflows (GB/SB/GM/GL), schemas, config
 - **`references/tools-workflows.md`** (skill-local) — tools contour: Scan, Add, Search, Manage, Export, Team (since v0.10.0)
+- **`references/distill-protocol.md`** (shared) — Distill: a wiki of the user's sources, the rows schema and its one writer `ctx vault wiki` (since v0.11.0)
 - **`references/tool-registry.md`** (shared) — the tools registry: record, scan limits, suggestion, team list (since v4.2.0)
 - **`references/vocabulary-sets.md`** (shared) — read-only role vocabulary sets, lowest precedence below the glossary (since v3.6.0)
 
@@ -305,4 +309,4 @@ At the beginning of Knowledge Library skill execution (after Step 0 context load
 
 The `description` above is short on purpose: a host with many skills shows only part of the skill listing, or skill names alone (`references/host-profiles.md` §7). The full set of phrases and boundaries that route here, as the description carried them up to v3.10.0:
 
-> Curated knowledge library with trust scores, plus the team glossary and writing-style profile. Not artifact templates (template-library), not competitor research (product-research). UA — «додай у бібліотеку», «які джерела маємо», «збери глосарій», «додай термін», «перевір термінологію», «навчись нашого стилю». EN — "add to library", "search knowledge", "what sources do we have on [topic]", "import sources", "build a glossary", "how do we call X", "check terminology", "learn our writing style". Also UA — «пошук у знаннях», «як ми називаємо…», «покажи бібліотеку». Also called by other skills for enrichment search or a terminology lint. Since v0.10.0 the tools registry: UA — «які інструменти в мене є», «проскануй мої інструменти» (also «просканируй мої інструменти»), «знайди інструмент для …», «додай інструмент», «покажи мої інструменти», «поділитися інструментами з командою», «що використовує команда»; EN — "what tools do I have", "scan my tools", "find a tool for …", "share my tools with the team". Not the competitor products of the user's market (product-landscape).
+> Curated knowledge library with trust scores, plus the team glossary and writing-style profile. Not artifact templates (template-library), not competitor research (product-research). UA — «додай у бібліотеку», «які джерела маємо», «збери глосарій», «додай термін», «перевір термінологію», «навчись нашого стилю». EN — "add to library", "search knowledge", "what sources do we have on [topic]", "import sources", "build a glossary", "how do we call X", "check terminology", "learn our writing style". Also UA — «пошук у знаннях», «як ми називаємо…», «покажи бібліотеку». Also called by other skills for enrichment search or a terminology lint. Since v0.10.0 the tools registry: UA — «які інструменти в мене є», «проскануй мої інструменти» (also «просканируй мої інструменти»), «знайди інструмент для …», «додай інструмент», «покажи мої інструменти», «поділитися інструментами з командою», «що використовує команда»; EN — "what tools do I have", "scan my tools", "find a tool for …", "share my tools with the team". Not the competitor products of the user's market (product-landscape). Since v0.11.0 Distill: UA — «зроби вікі з цих джерел», «дистилюй простір у вікі», «збери базу знань з теки», «онови вікі»; EN — "distill these sources into a wiki", "build a wiki from this space". Not a one-off answer from the context (context-navigator), not research on a new question (product-research).
