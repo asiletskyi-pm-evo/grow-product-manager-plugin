@@ -2,13 +2,15 @@
 
 # Grow Product Manager
 
-**Version:** 4.16.0
+**Version:** 4.17.0
 
 AI assistant plugin for Product Managers. Integrates with Jira, Confluence, Figma, Tableau, and other tools to streamline product management workflows. Includes a Design Bridge that turns concepts, requirements, research, and hypotheses into brand-themed decks, prototypes, and handoffs with WCAG 2.1 AA a11y gates. All brand specifics (Design System, fonts, tokens, pptx templates) are read from your own `local-context.md` — the plugin ships no hardcoded brand assets.
 
 ---
 
 ## Overview
+
+**New in v4.17.0** — **«Вікі з джерел»: Distill turns a set of your sources into a wiki in your vault** (33 skills, 3 agents, 7 commands, 12 connectors, 5 hooks). `knowledge-library` 0.11.0 reads a Confluence space, a Drive folder or a folder of notes with the `extractor` subagents and writes one note per entity — a metric, a team, a module, a decision, a term — through one writer, `ctx vault wiki`, after one «так»: every claim with its source and day, two values that disagree kept as a `CONFLICT:` line, a long note opening with «Поточна картина», the open questions, and an index that starts with «З чого почати». A rerun rewrites only the generated region and keeps your text; `ctx undo` takes a write back. The second of three releases inspired by Anthropic's `knowledge-wiki` example, all in the session and on your own files (`references/distill-protocol.md`).
 
 **New in v4.16.0** — **«Чесні знання»: what a note knows stays honest over time** (33 skills, 3 agents, 7 commands, 12 connectors, 5 hooks). A card's fact carries its basis and the days it holds — two values on different bases are two facts, a value past its `valid_to` is shown as history, never a disagreement. A disagreement nobody settled is kept as a `CONFLICT:` line with both sources; `ctx audit` names the notes that keep one, `ctx health` and the morning brief count them, and `ctx search` marks such a section so the answer gives both sides. A long note opens with «Поточна картина», open questions are kept as lines (`НЕРОЗВ'ЯЗНЕ` when every source was searched), and an extractor says what it actually read, so a skipped item is never counted as «nothing found». The first of three releases inspired by Anthropic's `knowledge-wiki` example, all on the user's own files (`references/vault-schema.md` → Knowledge marks).
 
@@ -445,7 +447,7 @@ The plugin is used by more than IC Product Managers. A **role changes defaults, 
 
 ---
 
-### 11. Knowledge Library (v0.10.3)
+### 11. Knowledge Library (v0.11.0)
 
 **Description:** Manage a local, curated library of knowledge sources including articles, benchmarks, research, and competitive intelligence with trust scoring and categorization.
 
@@ -717,7 +719,7 @@ The second contour of the plugin: **manager → people → goals → communicati
 | Product Landscape | v0.5.2 | Registry and map of competitor / adjacent / benchmark products: scan, discover, characterize, map, cross-product research |
 | Meeting Processor | v0.19.2 | Process meetings and extract action items |
 | Plugin Configurator | v2.17.4 | Configure plugin for your organization |
-| Knowledge Library | v0.10.3 | Manage curated knowledge sources and the tools registry |
+| Knowledge Library | v0.11.0 | Manage curated knowledge sources and the tools registry |
 | Template Library | v0.3.4 | Manage multilingual artifact templates with per-product scope |
 | Design Bridge | v0.10.2 | Orchestrate brand-themed decks, prototypes, handoffs, and research enrichment (brand config in `local-context.md`) |
 | Product Reporter | v0.12.3 | Operational Jira reports (sprint plan/review, quarter review, initiative status, member review) + goal-report (3T5F) mode — renamed from team-ops-reporter |
@@ -1158,5 +1160,5 @@ The Grow Product Manager plugin integrates with:
 For questions, issues, or feature requests, please refer to the plugin documentation or contact the plugin author.
 
 **Plugin Author:** Andrii Siletskyi  
-**Version:** 4.16.0  
+**Version:** 4.17.0  
 **Last Updated:** November 2026

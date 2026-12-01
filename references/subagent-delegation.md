@@ -46,6 +46,7 @@ Do NOT delegate trivial single reads, or work that needs tight back-and-forth wi
 |---|---|---|---|
 | `meeting-processor` | Search mode (query across many meetings) | meeting | per-meeting: decisions, action items, relevant quotes (`quote_verbatim`, `speaker`, `timestamp`) + link |
 | `knowledge-library` | Search (multi-mode / many sources) | source group / mode | per-source: title, key insight, trust score, source type (the library's), link |
+| `knowledge-library` | Distill (`distill-protocol.md` §2, since v4.17.0) | page tree / folder / ~10 items | per item: `source`, `title`, `as_of`, entities (name, kind, aliases), facts (entity, attribute, value, period, basis, `quote_verbatim`), claims, links, questions — never a person as an entity |
 | `product-reporter` | Jira fetch for member-review / quarter-review (paginated, per period) | page / month / member | extracted rows (status, SP, transitions) per the data protocol |
 | `product-research` | Gather data (competitive / market / web / library) | competitor / source group | per source: key finding, source type, trust/recency, `origin` (uploads and user research) + link; quotes as `quote_verbatim`, `speaker`, `timestamp` |
 | `cjm-research` | Enrich (world Step 5 + internal Step 6) | anomaly / stage / mode | per source: key insight, source type, trust score, `origin` (feedback items) + link |

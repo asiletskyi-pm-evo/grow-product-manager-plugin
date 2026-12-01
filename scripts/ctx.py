@@ -368,6 +368,7 @@ import ctx_entity as ce  # noqa: E402
 import ctx_graph as cg  # noqa: E402
 import ctx_audit as ca  # noqa: E402
 import ctx_normalize as cnz  # noqa: E402
+import ctx_wiki as cwk  # noqa: E402
 import ctx_trust as ctt  # noqa: E402
 import ctx_eslots as es  # noqa: E402
 import ctx_hints as ch  # noqa: E402
@@ -1086,7 +1087,7 @@ def cmd_undo(a, c):
                     print("бекап не повернуто: %s — %s" % (path, why))
         for rel, why in notes_kept:
             print("не повернуто: %s — %s" % (rel, why))
-        if any(m.get("op") == "vault-normalize" for m in marks[-a.steps:]):    # since v4.0.0: ctx health tells the truth
+        if any(m.get("op") in ("vault-normalize", cwk.OP) for m in marks[-a.steps:]):    # since v4.0.0: ctx health tells the truth
             try:
                 ca.run(sctx or cs_.context_for(c.home, c.text, store_root=c.store.root), c.context, store=c.store, now=now())
             except Exception:  # noqa: BLE001 — a cache never changes the undo's result
@@ -2537,10 +2538,59 @@ def cmd_serve(a, c):
 NO_STORE_NORMALIZE = "немає сховища — нормалізатор не пише: `ctx undo` живе у сховищі (ctx migrate --apply)"
 
 
+def cmd_vault_wiki(a, c):
+    """`vault wiki --rows FILE` (since v4.17.0, ctx_wiki): the notes a distill run's rows make — a report and its code;
+    `--apply --code <code>` writes them (a snapshot of the files changed, one journal line, `ctx undo`). Rows that do not
+    pass: exit 3, nothing written; no store: the report only (exit 3 on --apply)."""
+    if a.apply and not a.code:
+        raise Usage("vault wiki --apply takes --code <the report's code>: run `ctx vault wiki --rows <file>` first")
+    if a.code and not a.apply:
+        raise Usage("--code goes with --apply: `ctx vault wiki --rows <file> --apply --code <code>`")
+    sctx = cs_.context_for(c.home, c.text, store_root=c.store.root)
+    doc, errs = cwk.load(a.rows)
+    res = cwk.plan(sctx, doc, now()) if not errs else {"rows": [], "files": {}, "skipped": {}, "errors": errs,
+                                                         "code": None, "stats": {}, "texts": {}}
+    shown = {k: v for k, v in res.items() if k != "texts"}
+    if res["errors"]:
+        if not a.json:
+            sys.stdout.write(cwk.render(res))
+        return 3, dict(shown, command="vault", action="wiki", error="rows refused")
+    if not a.apply:
+        if not a.json:
+            sys.stdout.write(cwk.render(res))
+            if not c.store.exists() and res["rows"]:
+                print(NO_STORE_NORMALIZE)
+        return 0, dict(shown, command="vault", action="wiki")
+    if not c.store.exists():
+        print(NO_STORE_NORMALIZE)
+        return 3, {"command": "vault", "action": "wiki", "error": NO_STORE_NORMALIZE}
+    with co.lock(c.home):
+        c.guard()
+        res = cwk.plan(sctx, doc, now())
+        if res["code"] != a.code.strip().lower():
+            raise co.Refused("звіт змінився — переглянь ще раз: ctx vault wiki --rows <файл>")
+        if res["rows"]:
+            c.import_first()
+        done = cwk.apply(sctx, res, lambda notes: co.snapshot(c.store, c.copies, c.home, cwk.OP, notes=notes),
+                         c.store.journal, now())
+    skipped = {k: list(v) for k, v in res["skipped"].items()}
+    for k, v in done["skipped"].items():
+        skipped[k] = list(dict.fromkeys(skipped.get(k, []) + v))
+    out = dict({k: v for k, v in res.items() if k != "texts"}, rows=done["written"], planned=res["rows"],
+               written=done["written"], skipped=skipped, snapshot=done["snapshot"], command="vault", action="wiki")
+    if not a.json:
+        sys.stdout.write(cwk.render(out, written=True))
+        if done["written"]:
+            print("скасувати: ctx undo")
+    return 0, out
+
+
 def cmd_vault(a, c):
     """`vault normalize [--only OPS] [--skip N,…]` (since v4.0.0, ctx_normalize): what the audit finds and a machine can
     fix in your layer — a report and its code; `--apply --code <code>` writes it (a snapshot of the files changed, one
     journal line, `ctx undo`). No store: the report only (exit 3 on --apply); an index that did not answer: exit 5."""
+    if a.action == "wiki":
+        return cmd_vault_wiki(a, c)
     only = [o.strip() for o in (a.only or "").split(",") if o.strip()] or list(cnz.OPS)
     for o in only:
         if o not in cnz.OPS:
@@ -4208,6 +4258,8 @@ def build_parser():
     sp.add_argument("--apply", action="store_true"); sp.add_argument("--code")
     vp = sub.add_parser("vault").add_subparsers(dest="action", required=True, parser_class=Parser)
     sp = vp.add_parser("normalize", parents=[common]); sp.add_argument("--only"); sp.add_argument("--skip")
+    sp.add_argument("--apply", action="store_true"); sp.add_argument("--code"); sp.add_argument("--json", action="store_true")
+    sp = vp.add_parser("wiki", parents=[common]); sp.add_argument("--rows", required=True)
     sp.add_argument("--apply", action="store_true"); sp.add_argument("--code"); sp.add_argument("--json", action="store_true")
     sp = sub.add_parser("serve", parents=[common]); sp.add_argument("--install", action="store_true")
     sp = sub.add_parser("audit", parents=[common]); sp.add_argument("--all", dest="all_", action="store_true")
