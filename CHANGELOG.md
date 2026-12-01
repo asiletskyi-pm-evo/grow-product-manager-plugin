@@ -14,7 +14,7 @@ When a skill changes, its version is bumped independently. The plugin version is
 
 ## v4.20.0 «Синхронізація змін» (2026-12-01)
 
-**After a grooming, a discussion or a design change, the requirements page and the feature's Jira tasks move together.** The second release of the programme «Ланцюжок поставки» (B-9). Until now a change decided at a grooming lived in the meeting notes: `meeting-processor` offered only new tasks, `requirements-creator` Analyze & Improve checked the quality of the text but did not carry a change from elsewhere, `task-creator` only created, and nothing knew which task implements which requirement — a task named its page, not the numbers in it. One owner: `requirements-creator` mode Sync, one preview and one «так» for the page and the tasks.
+**After a grooming, a discussion or a design change, the requirements page and the feature's Jira tasks move together.** The second release of the programme «Ланцюжок поставки» (B-9). Until now a change decided at a grooming lived in the meeting notes: `meeting-processor` offered only new tasks, `requirements-creator` Analyze & Improve checked the quality of the text but did not carry a change from elsewhere, `task-creator` only created, and nothing knew which task implements which requirement — a task named its page, not the numbers in it. By the maintainer's choice (Р43) one owner: `requirements-creator` mode Sync, one preview and one «так» for the page and the tasks.
 
 ### What changes
 
