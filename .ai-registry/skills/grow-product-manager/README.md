@@ -2,13 +2,15 @@
 
 # Grow Product Manager
 
-**Version:** 4.18.0
+**Version:** 4.19.0
 
 AI assistant plugin for Product Managers. Integrates with Jira, Confluence, Figma, Tableau, and other tools to streamline product management workflows. Includes a Design Bridge that turns concepts, requirements, research, and hypotheses into brand-themed decks, prototypes, and handoffs with WCAG 2.1 AA a11y gates. All brand specifics (Design System, fonts, tokens, pptx templates) are read from your own `local-context.md` — the plugin ships no hardcoded brand assets.
 
 ---
 
 ## Overview
+
+**New in v4.19.0** — **«Ланцюжок епіка»: from a description of an epic to the Epic in Jira and its page in Confluence, linked, in one «так»** (33 skills, 3 agents, 7 commands, 12 connectors, 5 hooks). The first release of the programme «Ланцюжок поставки». `write-concept` 0.17.0 describes an epic (subtype `epic`, the one epic template), `roadmap-architect` 0.9.0 `onboard` writes the Epic first and its page `Epic - PROJ-1234 - …` second, labelled and linked both ways, after one preview; `task-creator` 0.17.0 only finds the Epic. The planner `scripts/epic_chain.py` finds what already exists — nothing, only one side, both unlinked, both linked — and plans only what is missing; two candidates are a question, never a guess, and the note's record makes a second run update the page instead of creating a second Epic (`references/epic-chain-protocol.md`).
 
 **New in v4.18.0** — **«Вимір відповідей»: how right and how dear an answer is, from the base against from the raw documents** (33 skills, 3 agents, 7 commands, 12 connectors, 5 hooks). A harness for the maintainers, not a step of any skill: `testing/answer_eval.py` builds both arms on a fictional corpus (the raw documents and the wiki Distill writes from them), gives answering agents the questions alone, and scores what they answered against a golden set — every point said, a source cited, a disagreement kept as both values, an honest «нічого» where the base holds nothing — and what each answer cost, measured from the files it read. The third of three releases inspired by Anthropic's `knowledge-wiki` example (`testing/answer-evals.md`).
 
@@ -328,13 +330,13 @@ The plugin is used by more than IC Product Managers. A **role changes defaults, 
 
 ---
 
-### 5. Write Concept (v0.16.3)
+### 5. Write Concept (v0.17.0)
 
 **Description:** Write detailed product concept documents (PRDs) from ideas, problem statements, or research findings.
 
 **Outputs:** Full PRD with objectives, user stories, success metrics, and implementation notes
 
-**Trigger phrases:** "write a concept", "create a PRD"
+**Trigger phrases:** "write a concept", "create a PRD", «опиши епік» (since v0.17.0 the epic's description, handed to `roadmap-architect` `onboard` for the Epic in Jira and its page)
 
 ---
 
@@ -352,7 +354,7 @@ The plugin is used by more than IC Product Managers. A **role changes defaults, 
 
 ---
 
-### 7. Task Creator (v0.16.0)
+### 7. Task Creator (v0.17.0)
 
 **Description:** Automatically create Jira tasks and issues from requirements, breaking down work into actionable engineering tasks.
 
@@ -362,7 +364,7 @@ The plugin is used by more than IC Product Managers. A **role changes defaults, 
 - Estimate complexity and effort
 - Set up dependencies and sprint planning
 
-**Trigger phrases:** "create tasks for a feature", "create Jira issues"
+**Trigger phrases:** "create tasks for a feature", "create Jira issues" (inside an existing Epic; since v0.17.0 a missing Epic goes to `roadmap-architect` `onboard`, never created here)
 
 ---
 
@@ -531,9 +533,9 @@ The plugin is used by more than IC Product Managers. A **role changes defaults, 
 
 ---
 
-### 15. Roadmap Architect (v0.8.1) — Planning Suite
+### 15. Roadmap Architect (v0.9.0) — Planning Suite
 
-**Description:** Maintains the canonical structure of work — maps missions/goals → initiatives → epics → features, enforces labeling (labels, names, links), finds gaps, and generates the roadmap tree. Since v4.6.0 it also builds the user story map: a backbone of activities and steps, cards of value under it, release slices with an outcome and no date; a slice goes into the feature structure in one «так», and the map is published as a board the team edits and a progress dashboard (the vault note stays the source of truth). Since v4.11.2 the board is the host's own board type first — no Miro account needed — and Miro only when its tools are in the session; one team board per map.
+**Description:** Maintains the canonical structure of work — maps missions/goals → initiatives → epics → features, enforces labeling (labels, names, links), finds gaps, and generates the roadmap tree. Since v4.6.0 it also builds the user story map: a backbone of activities and steps, cards of value under it, release slices with an outcome and no date; a slice goes into the feature structure in one «так», and the map is published as a board the team edits and a progress dashboard (the vault note stays the source of truth). Since v4.11.2 the board is the host's own board type first — no Miro account needed — and Miro only when its tools are in the session; one team board per map. Since v4.19.0 `onboard` runs the epic chain: the Epic in Jira and its page `Epic - PROJ-1234 - …` written in order, linked both ways and labelled after one «так»; a second run updates instead of duplicating, and two candidates are a question, never a guess.
 
 **Modes:** audit / map / tree / onboard / story-map
 
@@ -713,9 +715,9 @@ The second contour of the plugin: **manager → people → goals → communicati
 | Product Analysis | v0.19.1 | Analyze metrics, dashboards, and A/B test results |
 | Product Research | v0.17.2 | Competitive analysis, user research, market trends, UX benchmarking |
 | Brainstorm Features | v0.15.3 | Interactive feature ideation with ICE scoring + Debate mode (role-based adversarial discussion) |
-| Write Concept | v0.16.3 | Write product concept documents (PRDs) |
+| Write Concept | v0.17.0 | Write product concept documents (PRDs) |
 | Requirements Creator | v0.17.4 | Create and analyze feature requirements |
-| Task Creator | v0.16.0 | Create Jira tasks from requirements |
+| Task Creator | v0.17.0 | Create Jira tasks from requirements |
 | Diagram & Prototype Creator | v0.16.1 | Visualize concepts with diagrams, prototypes, infographics |
 | Flow Walkthrough | v0.6.2 | Walk a customer flow in the real product (web / desktop / iPhone-on-Mac / Android adb): evidence pack + report |
 | Product Landscape | v0.5.2 | Registry and map of competitor / adjacent / benchmark products: scan, discover, characterize, map, cross-product research |
@@ -725,7 +727,7 @@ The second contour of the plugin: **manager → people → goals → communicati
 | Template Library | v0.3.4 | Manage multilingual artifact templates with per-product scope |
 | Design Bridge | v0.10.2 | Orchestrate brand-themed decks, prototypes, handoffs, and research enrichment (brand config in `local-context.md`) |
 | Product Reporter | v0.12.3 | Operational Jira reports (sprint plan/review, quarter review, initiative status, member review) + goal-report (3T5F) mode — renamed from team-ops-reporter |
-| Roadmap Architect | v0.8.1 | Canonical work structure: goal → initiative → epic → feature, labeling, gaps, roadmap tree, user story map with release slices |
+| Roadmap Architect | v0.9.0 | Canonical work structure: goal → initiative → epic → feature, labeling, gaps, roadmap tree, user story map with release slices |
 | Project Planning | v0.7.0 | Multi-quarter delivery forecast: scope, dependencies, critical path, rolling-reforecast; a story map's slices as milestones |
 | Quarterly Planning | v0.8.3 | Quarterly roadmap with capacity gate and plan-vs-actual retro |
 | Sprint Planning | v0.6.4 | Sprint pre-planning: readiness, sequence violations, carryover risk, assignees |
@@ -1162,5 +1164,5 @@ The Grow Product Manager plugin integrates with:
 For questions, issues, or feature requests, please refer to the plugin documentation or contact the plugin author.
 
 **Plugin Author:** Andrii Siletskyi  
-**Version:** 4.18.0  
+**Version:** 4.19.0  
 **Last Updated:** December 2026

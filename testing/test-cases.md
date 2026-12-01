@@ -4,6 +4,12 @@
 >
 > **This registry is not exhaustive** — see "Coverage gaps" at the bottom. A defect class belongs in `skill_lint.py` as a check, not here as a case: a hand-run case can report "pass" while the defect is live (that is how `TC-reg-rename-02` missed a stale name). Add cases only for what a static check genuinely cannot see.
 
+## Release v4.19.0 — «Ланцюжок епіка»: the epic chain (added 2026-12-01)
+
+- **TC-epic-4190-planner** | `env -u GROW_PM_CONTEXT_PATH -u GROW_PM_PROVIDER_PATHS python3 testing/epic_chain_test.py` | expected: the five states plan only the missing writes in the order Epic → page → labels → link; two candidates or a recorded one gone plan nothing; the same draft plans no page update, another plans `content`, a page edited since is held; a link by URL or by page id counts; `record` changes only `epic_chain` (LF and CRLF); bad input exits 2; the protocol check is clean and names a drift | **pass** (2026-12-01)
+- **TC-epic-4190-triggers** | Group AD of `testing/trigger-evals.md` | expected: AD1–AD2 → write-concept, AD3–AD4 → roadmap-architect, AD5 task-creator, AD6 requirements-creator, AD7 roadmap-architect | **pass** visible 7/7; **known gap** as listed 9/21 over three runs, the same on v4.18.0 (2026-12-01, Mac, claude-fable-5-2) — routing under the skill-listing budget is a separate task
+- **TC-epic-4190-live** | «опиши епік … і заведи в Jira» on a real Jira and Confluence | expected: one preview, after «так» the Epic and the page linked and labelled; the same phrase again writes nothing new | **manual** — only on the maintainer's word
+
 ## Release v4.18.0 — «Вимір відповідей»: the answer evals (added 2026-12-01)
 
 - **TC-eval-4180-harness** | `env -u GROW_PM_CONTEXT_PATH -u GROW_PM_PROVIDER_PATHS python3 testing/answer_eval_test.py` | expected: the golden set loads, its sources equal the wiki rows' and name the raw documents; a golden set with another schema, an unlisted source, an empty row with a point or a row with none is refused; a point matches across a decimal comma, case and spelling, and a number never inside a longer one; `build` writes 6 raw documents and 8 wiki notes, the metric note with its CONFLICT line and its replaced target; `prepare` gives the questions alone; `score` gives the exact numbers of the two arms, counts a judge's `judge_ok`, measures the cost from the files read (each once, a path outside the root unknown) and refuses answers it does not take with exit 3 | **pass** (2026-12-01)

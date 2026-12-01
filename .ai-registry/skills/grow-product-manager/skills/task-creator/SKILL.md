@@ -1,6 +1,6 @@
 ---
 name: task-creator
-version: 0.16.0
+version: 0.17.0
 description: Create Jira tasks from requirements (usually a Confluence page) — FE/BE/Android/iOS/Design/Analytics breakdown inside an Epic. Not writing the requirements (requirements-creator). UA — «створи задачі для фічі», «розбий вимоги на задачі». EN — "break this spec into Jira tasks".
 ---
 
@@ -39,9 +39,7 @@ Key context used by this skill:
 
 ## Step T — Template Resolution
 
-This skill creates Jira tasks (and sometimes Epics). When generating the task **description / body** and when filling Epic fields, resolve templates for each artifact.
-
-Follow `references/template-protocol.md`. Run Step T twice:
+This skill creates Jira tasks, never an Epic (since v4.19.0 the Epic, its fields and its template are the epic chain's — `references/epic-chain-protocol.md`, `roadmap-architect` `onboard`). Resolve the template of each task's **description / body** per `references/template-protocol.md`:
 
 **T-A. For each task being created:**
 - `artifact_type: task`
@@ -49,21 +47,15 @@ Follow `references/template-protocol.md`. Run Step T twice:
 - `product_id: {from local-context.md active product}`
 - `language: {from local-context.md}`
 
-**T-B. If the Epic is being created or modified:**
-- `artifact_type: epic`
-- `subtype: null`
-- `product_id: {from local-context.md active product}`
-- `language: {from local-context.md}`
-
 In batch mode (creating many tasks at once), resolve templates ONCE per subtype at the start of the run and reuse — do not re-ask the user per task. Use `templates.preference=auto` semantics for batch runs regardless of the global setting.
 
 Append `<!-- template: {template_id} version: {version} -->` at the end of each generated description.
 
-Fall back to built-in `task-builtin-default` and `epic-builtin-default` when no user template applies.
+Fall back to built-in `task-builtin-default` when no user template applies.
 
 If the user says "do not use a template" → skip Step T and use the skill's internal fallback structure.
 
-**Judgment footer (since v3.5.0).** The artifact closes with the altitude line from `templates/built-in/partial/judgment-footer-v1.md` (`references/template-protocol.md` T-5 step 3a; checked by `references/artifact-style-gate.md` Gate 4a) — on the epic only when this run creates it (T-B; an existing epic is never edited to add it) and on the Step 11 report; never on each task.
+**Judgment footer (since v3.5.0).** The artifact closes with the altitude line from `templates/built-in/partial/judgment-footer-v1.md` (`references/template-protocol.md` T-5 step 3a; checked by `references/artifact-style-gate.md` Gate 4a) — on the Step 11 report only; never on each task, never on the Epic.
 
 ## Workflow
 
@@ -91,6 +83,7 @@ If Confluence MCP is unavailable — follow integration fallback chain.
    - Epic key and title
    - Project key (e.g. PROJ)
    - Epic status
+3. No Epic key on the page, or no such Epic → stop before Step 3: the Epic is created by the epic chain (`roadmap-architect` `onboard`, `references/epic-chain-protocol.md`), never here; resume with its key.
 
 If Jira MCP is unavailable — follow integration fallback chain.
 
@@ -354,7 +347,7 @@ After presenting the results, proactively ask:
 
 IF vault_level > L0 AND vault sync_mode != "off":
 
-1. `vault_save({ type: "task-breakdown", product: active_product, skill: "task-creator", skill_version: "0.16.0", tags: [feature area, platforms], content: created task list (keys, titles, work types, assignees) + epic link + requirements source, related: [[requirements artifact]], extra_frontmatter: { epic_key, jira_keys: [...] } })`
+1. `vault_save({ type: "task-breakdown", product: active_product, skill: "task-creator", skill_version: "0.17.0", tags: [feature area, platforms], content: created task list (keys, titles, work types, assignees) + epic link + requirements source, related: [[requirements artifact]], extra_frontmatter: { epic_key, jira_keys: [...] } })`
 2. Display: "Saved to Vault: Projects/task-breakdowns/{product}/…"
 
 ## Dry Run Mode
@@ -396,4 +389,4 @@ This skill can work together with **Write Concept / PRD** — if a PRD was just 
 
 The `description` above is short on purpose: a host with many skills shows only part of the skill listing, or skill names alone (`references/host-profiles.md` §7). The full set of phrases and boundaries that route here, as the description carried them up to v3.10.0:
 
-> Create Jira tasks from requirements (usually a Confluence page) — FE/BE/Android/iOS/Design/Analytics breakdown inside an Epic. Not writing the requirements (requirements-creator). UA — «створи задачі для фічі», «Jira-задачі з вимог у Confluence», «розбий фічу на задачі», «заведи задачі в Epic». EN — "create tasks from requirements", "create Jira issues from Confluence requirements", "break down a feature into development tasks", or a shared Confluence link with a request for Jira tasks.
+> Create Jira tasks from requirements (usually a Confluence page) — FE/BE/Android/iOS/Design/Analytics breakdown inside an Epic. Not writing the requirements (requirements-creator). UA — «створи задачі для фічі», «Jira-задачі з вимог у Confluence», «розбий фічу на задачі», «заведи задачі в Epic». EN — "create tasks from requirements", "create Jira issues from Confluence requirements", "break down a feature into development tasks", or a shared Confluence link with a request for Jira tasks. Not creating the Epic itself — `roadmap-architect` `onboard`, the epic chain (since v4.19.0).

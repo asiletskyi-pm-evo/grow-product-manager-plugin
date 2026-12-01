@@ -1,7 +1,7 @@
 ---
 name: write-concept
-version: 0.16.3
-description: Write a product concept (PRD) from an idea, problem statement or research — the document that precedes requirements. Not numbered functional requirements (requirements-creator). UA — «напиши концепт», «опиши фічу», «дизайн-бриф», «стратегічний меморандум», «бізнес-кейс». EN — "design brief", "strategy memo".
+version: 0.17.0
+description: Write a product concept (PRD) from an idea, problem statement or research — the document that precedes requirements. Not numbered functional requirements (requirements-creator). UA — «напиши концепт», «опиши фічу», «опиши епік», «дизайн-бриф», «стратегічний меморандум», «бізнес-кейс». EN — "design brief", "strategy memo".
 ---
 
 # Write Concept (PRD)
@@ -62,6 +62,7 @@ Follow `references/template-protocol.md`.
 Declare:
 - `artifact_type: concept`
 - `subtype`: inferred from the request — "design brief" / «дизайн-бриф» → `design-brief`, "strategy memo" / «стратегічне мемо» → `strategy-memo`, "decision memo" / «мемо рішення» → `decision-memo`, "business case" / «бізнес-кейс» → `business-case` (these four since v3.6.0), or a user subtype such as `lightweight`, `technical-spec`; none inferred → `role_defaults.template_defaults.concept` (T-0, since v3.6.0; a hat overlays it; its value `default` keeps the subtype `null`), else `null`
+  - Epic (since v4.19.0): «опиши епік», «опис епіка», "describe the epic" → `subtype: epic`, which declares `artifact_type: epic` (subtype `null`) instead of `concept` — the one epic template, a team's own first (`references/epic-chain-protocol.md` §2); its publication is the epic chain (Step 6).
   - Boundary (since v3.6.0): this strategy memo is the concept-level memo of bets; the quarterly attention memo is `focus-advisor` `strategy` mode; a decision memo asks for a decision — the record once it is taken is `decision-log`.
 - `product_id: {from local-context.md active product}`
 - `language: {from local-context.md → `user.language`; fallback `templates.default_language`}`
@@ -212,6 +213,8 @@ Present the full draft to the user before publishing. Iterate until confirmed:
 
 ### 6. Confirm Confluence location and publish
 
+**An epic (subtype `epic`, since v4.19.0)** skips this step's own publication: after the review of Step 5 the description, its vault note (Step 7.5, saved first when the vault is on) and the draft file go to `roadmap-architect` `onboard` Step 4c — the epic chain (`references/epic-chain-protocol.md`) finds what exists, shows one preview and writes the Epic and its page in order after one «так». Step 7's options follow the chain's end (§9).
+
 If the user has not already specified where to publish — use AskUserQuestion:
 
 - Which Confluence **space** to use?
@@ -288,7 +291,7 @@ IF vault_level > L0 AND vault sync_mode != "off":
      type: "concept",
      product: active_product,
      skill: "write-concept",
-     skill_version: "0.16.3",
+     skill_version: "0.17.0",
      tags: [feature area keywords, affected platforms, goal keywords],
      content: full_prd_markdown,
      related: [source research from Step 0.5, source hypotheses, related decisions],
@@ -372,3 +375,5 @@ Detailed templates for each standard block are in `references/prd-structure.md`.
 The `description` above is short on purpose: a host with many skills shows only part of the skill listing, or skill names alone (`references/host-profiles.md` §7). The full set of phrases and boundaries that route here, as the description carried them up to v3.10.0:
 
 > Write a product concept (PRD) from an idea, problem statement or research — the document that precedes requirements. Not numbered functional requirements (requirements-creator). UA — «напиши концепт», «оформи ідею в концепт», «опиши фічу», «створи PRD». EN — "write a concept", "create a PRD", "describe a feature", "write a spec" (high-level), or turning a vague idea into a structured product document. Also UA — «написати специфікацію» (high-level), «оформити ідею в документ», «дизайн-бриф», «стратегічний меморандум», «мемо рішення», «бізнес-кейс»; EN — "design brief", "strategy memo", "decision memo", "business case". A concept is the input to requirements-creator.
+
+Epic description (subtype `epic`, since v4.19.0): UA — «опиши епік», «опиши епік і заведи в Jira», «опис епіка в Confluence». EN — "describe the epic", "write the epic page", "describe the epic and create it in Jira". The Epic in Jira, its page and the links are written by `roadmap-architect` `onboard` (the epic chain), never here; tasks inside the Epic — `task-creator`.
