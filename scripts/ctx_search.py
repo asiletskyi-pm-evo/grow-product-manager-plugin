@@ -86,6 +86,7 @@ PENDING_NOTE = "індекс оновлюється: %d файлів ще не �
 GLOSSARY_NOTE = "глосарій прочитано не весь: %s"
 HUB, STALE, SNAPSHOT, GLOSSARY_ONLY, ONE_WORD = "хаб", "застаріле", "знімок від %s", "лише глосарій", "одне слово"
 TWIN, OLDER, NEWER_EXISTS, SENSITIVE = "двійник %s", "є старіші версії: %d", "старіша версія %s", "sensitive"
+CONFLICT_FLAG = "суперечність"  # a section that keeps an open CONFLICT: mark (v4.16.0, ctx_index.conflict_marks)
 AS_OF = "станом на %s"           # a note older than its class's ttl_days: its own day — cited with it, never devalued
 REBUILT_NOTE = "індекс пошуку був зіпсований або старий — збудовано наново"
 REFRESH_NOTE = "індекс пошуку не оновлено (%s) — пошук по тому, що є"
@@ -793,7 +794,8 @@ def priors(cands, skill_types, product, now, ttl, snaps=None):
     (`ttl`: class_ttl's {prefix: days}) — the day is that date: such a note may be taken, and is cited with it;
     `знімок від <день>` for a note under a repository of `snaps` (snapshots' {prefix: day}); `лише глосарій` when every
     hit came from a glossary list; `одне слово` when the variants' hits held one term at best of an expression of two
-    or more (hits whose `terms` is not known do not count). A mark is never added twice."""
+    or more (hits whose `terms` is not known do not count); `суперечність` when its text keeps an open `CONFLICT:` /
+    `СУПЕРЕЧНІСТЬ:` mark (v4.16.0 — the answer names both sides, never picks one). A mark is never added twice."""
     types = {str(t).lower() for t in skill_types or ()}
     asked = _product_names(product)
     today = _today(now)
@@ -825,6 +827,8 @@ def priors(cands, skill_types, product, now, ttl, snaps=None):
             _flag(c, SNAPSHOT % snap)
         for mark in _hit_marks(c.get("hits") or []):
             _flag(c, mark)
+        if ci.conflict_marks(c.get("text") or ""):
+            _flag(c, CONFLICT_FLAG)
         c["score"] = score
 
 

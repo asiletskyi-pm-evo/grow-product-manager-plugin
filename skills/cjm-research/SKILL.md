@@ -1,6 +1,6 @@
 ---
 name: cjm-research
-version: 0.21.0
+version: 0.21.1
 description: CJM funnel research — anomalies → enrichment → hypothesis backlog — and the journey map (stages × evidence lanes). Not data-only dashboards (product-analysis), not ideation alone (brainstorm-features). UA — «CJM-дослідження», «знайди аномалії у воронці», «карта шляху», «health-check воронки з гіпотезами».
 ---
 
@@ -279,7 +279,7 @@ Assemble the final report based on the selected mode. Use the user's preferred l
 ---
 
 
-Report formats per mode (anomalies / health-check / hypotheses / full / comparison), the Publishing procedure, and the Automated Health-Check Protocol live in `references/cjm-reports.md` (skill-local). Read only the format for the active mode.
+**What stays open (since v0.21.1, `references/vault-schema.md` → Knowledge marks).** Every report mode ends with `## Відкриті питання`: an anomaly whose cause the enrichment did not find, a hypothesis whose data is missing — one unticked task each, with where it looked; `НЕРОЗВ'ЯЗНЕ` when every source named was searched. A metric whose two sources stay apart after Step 3.5 (Gate Check 3) keeps a `CONFLICT:` line with both values and their sources, never one picked; two values on different bases are reported each with its basis. A report over 8000 characters opens with `## Поточна картина`. Report formats per mode (anomalies / health-check / hypotheses / full / comparison), the Publishing procedure, and the Automated Health-Check Protocol live in `references/cjm-reports.md` (skill-local). Read only the format for the active mode.
 
 ### Step 12.5: Save to Vault (Optional)
 
@@ -301,7 +301,7 @@ IF vault_level > L0 AND vault sync_mode != "off":
      type: determined_type,
      product: active_product,
      skill: "cjm-research",
-     skill_version: "0.21.0",
+     skill_version: "0.21.1",
      tags: [detected funnel stages, anomaly types, platforms analyzed],
      content: full_report_markdown,
      related: [previous health checks used, related hypotheses, source data references],

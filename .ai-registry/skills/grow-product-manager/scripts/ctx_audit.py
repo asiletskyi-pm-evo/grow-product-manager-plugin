@@ -15,9 +15,14 @@ fixable, sig}:
               (TYPE_FOLDER_MAP) or a date (the note's `date`, `created_at`, its file name) says it
 - backup      a `_backup_*` folder of a vault, a `.bak` file of your layer — named, never touched
 - facts       two cards of one entity that disagree on a fact (since task 7, ctx_facts)
+- conflict    a note that keeps an open `CONFLICT:` / `СУПЕРЕЧНІСТЬ:` mark — two sources it could not reconcile, left
+              for you (since v4.16.0, ctx_index.conflict_marks) — never fixed: which source is right is yours to say
+- picture     a long note (body over ctx_index.PICTURE_CHARS) whose first `## ` section is not «Поточна картина» — never
+              fixed: what is current now is a judgement (since v4.16.0)
 
 Information, never a finding: the notes no link reaches, the names your layer shares with another layer or repeats, the
-types outside the taxonomy, the evicted notes (`unchecked`). `_System/` and `Templates/` of the plugin folder are the
+types outside the taxonomy, the evicted notes (`unchecked`), the open questions of your notes (`questions`: the
+unticked tasks under «Відкриті питання», and of them those marked НЕРОЗВ'ЯЗНЕ — since v4.16.0). `_System/` and `Templates/` of the plugin folder are the
 plugin's own: not checked.
 
 - run(sctx, context, store, all_, save)   the audit: {command, scope, findings, counts, info, cores, new, at, notes,
@@ -45,9 +50,11 @@ import ctx_store as cs  # noqa: E402
 
 N = cc.N
 SCHEMA = "context-audit/1"
-KINDS = ("orphan", "dead", "ambiguous", "region", "schema", "backup", "facts")
+KINDS = ("orphan", "dead", "ambiguous", "region", "schema", "backup", "facts", "conflict", "picture")
 TITLES = {"orphan": "орфани", "dead": "мертві лінки", "ambiguous": "неоднозначні лінки", "region": "регіони",
-          "schema": "поля frontmatter", "backup": "бекапи у вейлті", "facts": "розбіжні факти"}
+          "schema": "поля frontmatter", "backup": "бекапи у вейлті", "facts": "розбіжні факти",
+          "conflict": "незакриті суперечності", "picture": "довгі нотатки без «Поточна картина»"}
+MARK_CHARS = 120                           # the text of a conflict mark the detail keeps
 SKIP = ("_System/", "Templates/")          # the plugin folder's own: not checked
 LINK_KINDS = "kind != 'mention'"          # an edge Obsidian draws
 SHOWN = 5                                  # the examples of a kind the lines show
@@ -185,6 +192,7 @@ def run(sctx, context, store=None, all_=False, budget=None, now=None, save=True)
     vault = vault_of(sctx)
     findings, types, no_inbound = [], collections.Counter(), 0
     checked, outside = 0, {}                     # outside: {path: the link targets outside every region and code}
+    questions = {"notes": 0, "open": 0, "unresolvable": 0}
     broken = set()                               # the notes normalize never writes: regions not sound, an open fence,
     not_utf8 = []                                # a text that is not UTF-8
     for nid, path, title, typ, source in rows:
@@ -220,7 +228,19 @@ def run(sctx, context, store=None, all_=False, budget=None, now=None, save=True)
             findings.append({"kind": "region", "path": path, "detail": {"why": p["why"], "ns": p["ns"],
                                                                         "id": None if path in sens else p["id"]},
                              "fixable": False})
-        fm, _ = ci._frontmatter(text)
+        marks = ci.conflict_marks(text)          # v4.16.0: never a sensitive note's words (final review B1)
+        if marks:
+            findings.append({"kind": "conflict", "path": path,
+                             "detail": {"count": len(marks), "first": "" if path in sens else marks[0][:MARK_CHARS]},
+                             "fixable": False})
+        fm, body = ci._frontmatter(text)
+        if ci.picture_missing(body):
+            findings.append({"kind": "picture", "path": path, "detail": {"chars": len(body)}, "fixable": False})
+        opened, unres = ci.open_questions(text)
+        if opened:
+            questions["notes"] += 1
+            questions["open"] += opened
+            questions["unresolvable"] += unres
         block = cbr.frontmatter(text) is not None
         if block and fm is None:                 # a frontmatter the reader does not trust: never written into
             findings.append({"kind": "schema", "path": path, "detail": {"missing": [], "derived": {},
@@ -275,7 +295,7 @@ def run(sctx, context, store=None, all_=False, budget=None, now=None, save=True)
                              "size": b["size"]}, "fixable": False})
     try:
         import ctx_facts as cf                    # task 7: the facts two cards of one entity disagree on
-        findings.extend(cf.audit_findings(idx, reg, roots))
+        findings.extend(cf.audit_findings(idx, reg, roots, today=now[:10]))
     except ImportError:
         pass
     order = {k: i for i, k in enumerate(KINDS)}
@@ -291,7 +311,7 @@ def run(sctx, context, store=None, all_=False, budget=None, now=None, save=True)
                   unchecked=sum(1 for p, dl, md in own_names if md and dl))
     res.update(findings=findings, counts=counts,
                info={"no_inbound": no_inbound, "shared_names": shared, "repeated_names": repeated, "not_utf8": not_utf8,
-                     "types": dict(types.most_common())})
+                     "types": dict(types.most_common()), "questions": questions})
     if all_:
         res["cores"] = _cores(rows, out_ids, in_paths, dead)
     if not save:
@@ -367,6 +387,9 @@ def health(home, has_vault, today):
                     "ctx vault normalize"))
     if counts.get("region"):
         out.append((csh.ACT, "регіони зламані: %d (аудит від %s)" % (counts["region"], day), "ctx audit"))
+    if counts.get("conflict"):
+        out.append((csh.WARN, "аудит вейлта: незакриті суперечності в %d нотатках (від %s)" % (counts["conflict"], day),
+                    "ctx audit"))
     if not out:
         out.append((csh.OK, "аудит вейлта: виправних немає (від %s)" % day, None))
     return out
@@ -381,6 +404,10 @@ def _example(f):
         return "%s → «%s»%s" % (f["path"], d["target"], (" (є: %s)" % ", ".join(d["candidates"][:3])) if d["candidates"] else "")
     if f["kind"] == "region":
         return "%s: %s%s" % (f["path"], d["why"], (" %s" % d["ns"]) if d.get("ns") else "")
+    if f["kind"] == "conflict":
+        return "%s: %d%s" % (f["path"], d["count"], (" — «%s»" % d["first"]) if d.get("first") else "")
+    if f["kind"] == "picture":
+        return "%s: %d знаків" % (f["path"], d["chars"])
     if f["kind"] == "schema":
         return "%s: немає %s%s" % (f["path"], ", ".join(d["missing"]),
                                   (" — буде %s" % ", ".join("%s %s" % kv for kv in d["derived"].items())) if d["derived"] else "")
@@ -407,6 +434,10 @@ def render(res):
         bits.append("назви, повторені у твоєму шарі: %s" % ", ".join(info["repeated_names"][:SHOWN]))
     if info.get("not_utf8"):
         bits.append("не UTF-8 (не правлю): %s" % ", ".join(info["not_utf8"][:SHOWN]))
+    q = info.get("questions") or {}
+    if q.get("open"):
+        bits.append("відкриті питання: %d у %d нотатках%s" % (q["open"], q["notes"], (", з них нерозв'язних %d"
+                                                                                   % q["unresolvable"]) if q.get("unresolvable") else ""))
     if info.get("types"):
         bits.append("типи поза таксономією: %s" % ", ".join("%s %d" % kv for kv in list(info["types"].items())[:SHOWN]))
     out.append("  інформація: %s\n" % "; ".join(bits))

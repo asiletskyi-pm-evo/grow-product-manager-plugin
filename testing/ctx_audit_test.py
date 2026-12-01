@@ -163,6 +163,57 @@ with tempfile.TemporaryDirectory() as d:                 # final review B1: a se
           and "Severance" not in out + text and "Layoff" not in out + text and "concern_owner" not in out + text
           and "Notes/Meetings/1-1 Bea 2026-10-20.md · sensitive" in text, (mine, text[-600:]))
 
+with tempfile.TemporaryDirectory() as d:                 # v4.16.0: conflict marks, the picture, open questions
+    env = VaultEnv(d)
+    long_body = "\n".join("Рядок %d про конверсію каталогу, джерела й дати." % i for i in range(260))
+    write(env.note("Notes/Conversion.md"), "---\ntype: metric\ncreated: 2026-11-01\n---\n# Conversion\n\n"
+                   "Дивись [[Roadmap]].\n\n- CONFLICT: Tableau каже 3,4%, звіт Q3 — 2,1% [tableau|2026-11-20]\n"
+                   "> **СУПЕРЕЧНІСТЬ:** база сесій чи відвідувачів\n\nУ тексті CONFLICT: не на початку рядка.\n\n"
+                   "```\nCONFLICT: у коді не рахується\n```\n\n## Відкриті питання\n\n- [ ] Хто рахує базу?\n"
+                   "- [ ] Чому впало в жовтні? НЕРОЗВ'ЯЗНЕ — джерела мовчать\n- [x] Чи є Q2? Так\n\n## Далі\n\n"
+                   "- [ ] не питання, бо поза розділом\n")
+    write(env.note("Notes/Meetings/1-1 Bea 2026-10-21.md"), "---\ntype: meeting-notes\ncreated: 2026-10-21\n---\n"
+                   "# 1-1 Bea\n\nДив. [[Roadmap]].\n\nCONFLICT: Severance terms differ\n")
+    write(env.note("Notes/Long story.md"), "---\ntype: research\ncreated: 2026-11-02\n---\n# Long\n\n[[Roadmap]]\n\n"
+                   "## Контекст\n\n" + long_body + "\n")
+    write(env.note("Notes/Long with picture.md"), "---\ntype: research\ncreated: 2026-11-02\n---\n# Long\n\n"
+                   "[[Roadmap]]\n\n## Поточна картина\n\nКоротко.\n\n## Контекст\n\n" + long_body + "\n")
+    before = env.tree()
+    rc, out, res = env.run("audit", "--json")
+    con = {x["path"]: x for x in by_kind(res, "conflict")}
+    check("v4.16.0 conflict: a note's open marks — a bullet, a quote, bold, any language; never mid-line, never in code "
+          "— counted, the first one's text kept; not fixable",
+          rc == 0 and con.get("Notes/Conversion.md", {}).get("detail") == {
+              "count": 2, "first": "Tableau каже 3,4%, звіт Q3 — 2,1% [tableau|2026-11-20]"}
+          and not con["Notes/Conversion.md"]["fixable"], (rc, con, out[-600:]))
+    check("…a sensitive note's mark is counted, its words never said",
+          con.get("Notes/Meetings/1-1 Bea 2026-10-21.md", {}).get("detail") == {"count": 1, "first": ""}
+          and "Severance" not in out + env.run("audit")[1], con)
+    pic = [x["path"] for x in by_kind(res, "picture")]
+    check("v4.16.0 picture: a long note whose first `##` is not «Поточна картина» — named; one that opens with it, or a "
+          "short one, never; not fixable",
+          pic == ["Notes/Long story.md"] and all(not x["fixable"] for x in by_kind(res, "picture"))
+          and by_kind(res, "picture")[0]["detail"]["chars"] > 8000, by_kind(res, "picture"))
+    check("v4.16.0 open questions are information, never a finding: the unticked tasks under «Відкриті питання», and of "
+          "them НЕРОЗВ'ЯЗНЕ — a ticked one and one under another heading never count",
+          res["info"]["questions"] == {"notes": 1, "open": 2, "unresolvable": 1}, res["info"].get("questions"))
+    text = env.run("audit")[1]
+    check("…the lines: «незакриті суперечності», «довгі нотатки без «Поточна картина»», «відкриті питання: 2 у 1 "
+          "нотатках, з них нерозв'язних 1»",
+          "незакриті суперечності: 2" in text and "Notes/Conversion.md: 2 — «Tableau каже" in text
+          and "довгі нотатки без «Поточна картина»: 1" in text
+          and "відкриті питання: 2 у 1 нотатках, з них нерозв'язних 1" in text, text[-1200:])
+    check("…the audit still reads only: the vault is the same after it",
+          {k: v for k, v in env.tree().items() if "/.grow-pm/" not in k} == {k: v for k, v in before.items()
+                                                                          if "/.grow-pm/" not in k})
+    env.run("migrate", "--apply")                        # `ctx health` reads a store
+    env.run("audit")
+    rc, out, hres = env.run("health", "--json")
+    lines = [l for l in (hres or {}).get("lines", []) if "суперечності" in l["text"]]
+    check("v4.16.0 health: «аудит вейлта: незакриті суперечності в 2 нотатках» ⚠ → ctx audit (the brief's prefix)",
+          len(lines) == 1 and lines[0]["level"] == "warn" and lines[0]["text"].startswith("аудит вейлта: незакриті")
+          and lines[0]["fix"] == "ctx audit", lines)
+
 with tempfile.TemporaryDirectory() as d:                 # the line in `ctx health`
     env = VaultEnv(d)
     rc, out, _ = env.run("migrate", "--apply")

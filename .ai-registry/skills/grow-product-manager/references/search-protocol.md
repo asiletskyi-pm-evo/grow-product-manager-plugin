@@ -95,6 +95,7 @@ The marks (`flags`) say what the search knows about a candidate:
 | `хаб` | a glossary, a map of contents, a people list, a focus brief, a daily summary, a style guide | never taken silently; it may point the way — a note it links to is read with `ctx search --get '<назва або шлях>' --json` (the link as the hub writes it, `[[Назва\|alias]]` included) and rated like a candidate |
 | `лише глосарій` | found only through the glossary's other names for a word of the request | if it is the best you have — a doubt |
 | `одне слово` | matched at best one word of a variant of several | if it is the best you have — a doubt; when the request itself is one word the mark says nothing, and is ignored |
+| `суперечність` | its text keeps an open `CONFLICT:` / `СУПЕРЕЧНІСТЬ:` mark — two sources someone could not reconcile (since v4.16.0, `vault-schema.md` → Knowledge marks) | may be taken; when the fact you take is the one the mark names, it is a conflict (below): both sides with their sources, never one of them picked |
 | `твій вибір від <день>` | the user picked it for a similar request (§10); it weighs × 1.5 | rate it as any other — the mark is evidence, not a pass |
 | `ти казав «не те»` | the user said it was not it for a similar request | never taken silently; in the block it keeps the mark |
 
@@ -144,7 +145,7 @@ Each of them is a doubt (§7); level 2 may start (§8).
 - a `--get` of a «прямо» failed (§4);
 - the model itself is not sure of a rating — say of what.
 
-**A conflict**: two pieces found say different things about one fact — a number, a decision, an owner, a date — or a copy lags behind its live page (§8). Two «прямо» from different documents that disagree are both a conflict and a doubt.
+**A conflict**: two pieces found say different things about one fact — a number, a decision, an owner, a date — or a copy lags behind its live page (§8), or a piece marked `суперечність` keeps one about the fact taken (since v4.16.0). Two values counted on different bases (`basis`), or one whose `valid_to` has passed and the value that replaced it, are not a conflict: say the basis, or «було … до <день>» (`data-integrity-protocol.md` Gate Check 3). Two «прямо» from different documents that disagree are both a conflict and a doubt.
 
 A doubt or a conflict ends the answer with the block of variants (§9) and may start level 2 (§8, which names every case that may). Neither stops the work or asks in the middle of it. A doubt that level 2 settled — a live piece rated «прямо» was taken for what the base lacked — raises no block; a conflict always does.
 
