@@ -15,7 +15,7 @@ Stdlib only; run from the repo root:
 
   env -u GROW_PM_CONTEXT_PATH -u GROW_PM_PROVIDER_PATHS python3 testing/ctx_search_test.py
 """
-import datetime, hashlib, inspect, json, os, shutil, sqlite3, subprocess, sys, tempfile, time, unicodedata
+import datetime, hashlib, inspect, json, os, re, shutil, sqlite3, subprocess, sys, tempfile, time, unicodedata
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "scripts"))
@@ -501,6 +501,16 @@ unknown = cand("u.md", hits=[hit("u.md", lst="zorg-growth|v0", terms=None, asked
 cs_.priors([one, two, solo, unknown], [], None, NOW, {})
 check("one word: the best match held one term of several", one["flags"] == ["одне слово"] and two["flags"] == []
       and solo["flags"] == [] and unknown["flags"] == [], (one, two, solo, unknown))
+x = cand("x.md")
+x["text"] = "## Конверсія\n\n- CONFLICT: Tableau 3,4%, звіт 2,1%\n"
+y = cand("y.md")
+y["text"] = "Слово CONFLICT: посеред рядка.\n\n```\nСУПЕРЕЧНІСТЬ: у коді\n```\n"
+z = cand("z.md")
+z["text"] = None
+cs_.priors([x, y, z], [], None, NOW, {})
+check("v4.16.0 a section that keeps an open CONFLICT: mark is marked «суперечність», the score as it is; mid-line, in "
+      "code or no text — never", x["flags"] == ["суперечність"] and x["score"] == 1.0 and y["flags"] == []
+      and z["flags"] == [], (x, y, z))
 
 with tempfile.TemporaryDirectory() as d:
     env = Env(d)
@@ -2585,7 +2595,7 @@ NAV = read(ROOT, "skills", "context-navigator", "SKILL.md")
 NAV_FM = NAV.split("\n---", 1)[0]
 check("v3.17.0: context-navigator 0.3.0 searches your whole context — the description says so, a missing shared core is "
       "one line and the search goes on, §13 and the «Де шукав» line are named",
-      ("version: 0.3.0" in NAV_FM or "version: 0.3.1" in NAV_FM or "version: 0.3.2" in NAV_FM or "version: 0.4.0" in NAV_FM or "version: 0.4.1" in NAV_FM or "version: 0.4.2" in NAV_FM or "version: 0.4.3" in NAV_FM or "version: 0.4.4" in NAV_FM or "version: 0.5.0" in NAV_FM or "version: 0.5.1" in NAV_FM or "version: 0.5.2" in NAV_FM) and "знайди в моєму контексті" in NAV_FM and len(NAV_FM.split("description: ", 1)[-1].split("\n")[0]) <= 400
+      (tuple(int(x) for x in re.search(r"^version: (\d+)\.(\d+)\.(\d+)", NAV_FM, re.M).groups()) >= (0, 3, 0)) and "знайди в моєму контексті" in NAV_FM and len(NAV_FM.split("description: ", 1)[-1].split("\n")[0]) <= 400
       and "`Спільне ядро не підключене — шукаю у твоїй базі`" in NAV and "§13" in NAV and "`Де шукав: …`" in NAV
       and "None → say that no shared context is connected and offer `context-connect`; never invent" not in NAV)
 

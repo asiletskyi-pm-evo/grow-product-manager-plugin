@@ -470,6 +470,42 @@ When `design-bridge` delegates hi-fi work to an external design toolkit (Step 0.
 
 ---
 
+## Knowledge marks (since v4.16.0)
+
+Four marks that keep what a note knows honest over time. Each is optional, never backfilled into older notes, and read by the plugin's scripts as written here.
+
+**The basis and the days of a fact.** A card's fact (`actual`, `target`, `value`, `baseline`, `current` — `context-protocol.md` §5s) may carry three more fields, each either for one fact (`actual_basis`) or for all of the card's (`basis`):
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `<field>_basis` · `basis` | string | What the number is counted on: `sessions`, `visitors`, `orders`, `GMV net` — two values on different bases are two facts, never a disagreement (any case) |
+| `<field>_valid_from` · `valid_from` | date | The first day the value holds — before it the value is pending: «буде … з <день>», no disagreement is counted |
+| `<field>_valid_to` · `valid_to` | date | The last day it holds — once passed, the value is history: `ctx entity` shows «було … до <день>», no disagreement is counted |
+
+A value replaced keeps its card: set `valid_to` on the old and write the new beside it — never overwrite a number another note cited.
+
+**`CONFLICT:`** (or `СУПЕРЕЧНІСТЬ:`) — a line of the body that starts with it (after a bullet, a task box, a quote or `**`; never inside code, never mid-line): two sources that disagree on one fact and could not be reconciled (`data-integrity-protocol.md` Gate Check 3). Both sides with their source and day, then what would settle it:
+
+```
+- CONFLICT: Q3 conversion 3.4% [the funnel dashboard|2026-11-20] vs 2.1% [Q3 report|2026-10-05] — a different basis? ask the analyst
+```
+
+A skill writes it instead of picking a side; only the PM's decision removes it (the line becomes that decision with its source). `ctx audit` names the notes that keep one (`conflict`), `ctx health` counts them, `ctx search` marks the section `суперечність`.
+
+**«Поточна картина».** A note whose body runs over 8000 characters opens with `## Поточна картина` (or `## Current picture`) — 3–7 lines of what holds now, each fact with its source and day — and the history below it. A skill that grows a note past that size writes or refreshes the section in the same write; `ctx audit` names a long note without it (`picture`), never writes it — what is current is a judgement.
+
+**«Відкриті питання».** A section `## Відкриті питання` (or `## Open questions`), any level: one unticked task per question the work could not answer, with where it looked. A question nothing available can answer — every source named was searched — carries `НЕРОЗВ'ЯЗНЕ` (or `UNRESOLVABLE`) and what is missing. Answered → ticked, with the answer and its source; the line stays. `ctx audit` counts the open ones and the unresolvable among them (information, never a finding).
+
+```
+## Open questions
+
+- [ ] Why did product-page conversion drop in October? — searched: the funnel dashboard, the October tickets
+- [ ] What basis does the Q3 report count on? UNRESOLVABLE — the report does not say, its author not found
+- [x] Is there Q2 data? — yes, the funnel dashboard, 2026-11-20
+```
+
+---
+
 ## Generated regions and layers (since v3.10.0)
 
 **Regions.** Text a script or generator writes sits between two markers, and a skill or the agent never writes inside one:

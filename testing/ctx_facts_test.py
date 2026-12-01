@@ -55,7 +55,14 @@ check("…the line: «довіра 0,51 (джерело 0,85 · свіжість
 check("v4.0.0 facts_of: the fact fields with their period and day; nothing else, never a list",
       ci.facts_of({"type": "metric", "actual": "33.1%", "actual_period": "W36", "actual_updated": "2026-09-10",
                    "target": "40%", "period": "Q3", "snapshot": "2026-09-01", "owner": "x", "value": ["a"]})
-      == [("actual", "33.1%", "W36", "2026-09-10", "actual"), ("target", "40%", "Q3", "2026-09-01", "target")])
+      == [("actual", "33.1%", "W36", "2026-09-10", "actual", "", "", ""),
+          ("target", "40%", "Q3", "2026-09-01", "target", "", "", "")])
+check("v4.16.0 facts_of: a fact's basis and the days it holds — `<field>_basis`, else `basis`; `<field>_valid_to`, "
+      "else `valid_to`",
+      ci.facts_of({"actual": "235.4", "actual_basis": "reported", "basis": "other", "valid_from": "2026-01-01",
+                   "actual_valid_to": "2026-06-30", "target": "250"})
+      == [("actual", "235.4", "", "", "actual", "reported", "2026-01-01", "2026-06-30"),
+          ("target", "250", "", "", "target", "other", "2026-01-01", "")])
 
 OWN = "Notes/Metrics/conversion.md"
 CORE = "ZorgCore/Metrics/conversion.md"
@@ -169,7 +176,8 @@ with tempfile.TemporaryDirectory() as d:                 # final review I1: an o
         real(self, nid, rel, text, title, digest)
         self.con.execute("DELETE FROM facts WHERE note_id = ?", (nid,))
         self.con.execute("DELETE FROM facts_src WHERE note_id = ?", (nid,))
-        self.con.executemany("INSERT INTO facts VALUES (?, ?, ?, ?, ?, ?, ?)", kept)
+        self.con.executemany("INSERT INTO facts(note_id, hash, attribute, value, period, observed_at, field) "
+                             "VALUES (?, ?, ?, ?, ?, ?, ?)", kept)
         self.con.executemany("INSERT INTO facts_src VALUES (?, ?)", src)
 
     ci._Walk._entities = older
@@ -180,6 +188,56 @@ with tempfile.TemporaryDirectory() as d:                 # final review I1: an o
     rc, out, res = env.run("entity", CORE, "--json")
     check("v4.0.0 final review I1: a card an older build read again has its facts read again (facts_src) — the new value",
           [f["value"] for f in res["entities"][0]["facts"]] == ["3.9%"], res["entities"][0].get("facts"))
+
+
+with tempfile.TemporaryDirectory() as d:                 # v4.16.0: the basis and the days a fact holds
+    env = VaultEnv(d, fixture="graph", evicted=())
+    write(env.note(CORE), "---\ntype: metric\nname: Conversion\nactual: 3.4%\nactual_period: Q3 2026\n"
+                          "actual_basis: sessions\n---\n# Conversion\n")
+    write(env.note(OWN), "---\ntype: metric\nsame_as: \"[[ZorgCore/Metrics/conversion|Conversion]]\"\nactual: 2.1%\n"
+                         "actual_period: Q3 2026\nactual_basis: Visitors\n---\n# conversion\n")
+    rc, out, res = env.run("entity", CORE, "--json")
+    fs = res["entities"][0]["facts"]
+    check("v4.16.0 two values on different bases are two facts, never a disagreement — each with its basis",
+          len(fs) == 2 and not any(f["conflict"] for f in fs) and {f["basis"] for f in fs} == {"sessions", "Visitors"}, fs)
+    rc, out, _ = env.run("entity", CORE)
+    check("…the line names the basis («база: …») and no ⚠ line", "· база: sessions" in out
+          and "картки дають різні значення" not in out, out[-600:])
+    rc, out, aud = env.run("audit", "--json")
+    check("…and `ctx audit` has no `facts` finding for them",
+          not [f for f in aud["findings"] if f["kind"] == "facts"], aud["findings"])
+    write(env.note(OWN), "---\ntype: metric\nsame_as: \"[[ZorgCore/Metrics/conversion|Conversion]]\"\nactual: 3.1%\n"
+                         "actual_period: Q3 2026\nactual_basis: SESSIONS\nactual_valid_to: 2026-09-15\n---\n# conversion\n")
+    rc, out, res = env.run("entity", CORE, "--json")
+    fs = {f["path"]: f for f in res["entities"][0]["facts"]}
+    check("v4.16.0 a fact whose valid_to has passed is superseded — no disagreement, its state 0,3 (the basis any case)",
+          fs[OWN]["superseded"] and not fs[OWN]["conflict"] and not fs[CORE]["conflict"]
+          and fs[OWN]["trust"]["parts"]["state"] == 0.3, fs)
+    rc, out, _ = env.run("entity", CORE)
+    check("…the line «було 3.1% до 2026-09-15»", "actual: було 3.1% до 2026-09-15 · Q3 2026" in out, out[-600:])
+    write(env.note(OWN), read(env.note(OWN)).replace("actual_valid_to: 2026-09-15", "actual_valid_to: 2099-12-31"))
+    rc, out, res = env.run("entity", CORE, "--json")
+    check("…a valid_to still ahead holds: the two values of one basis disagree again",
+          all(f["conflict"] for f in res["entities"][0]["facts"]), res["entities"][0]["facts"])
+    write(env.note(OWN), read(env.note(OWN)).replace("actual_valid_to: 2099-12-31", "actual_valid_from: 2099-01-01"))
+    rc, out, res = env.run("entity", CORE, "--json")
+    fs = {f["path"]: f for f in res["entities"][0]["facts"]}
+    check("v4.16.0 a fact whose valid_from is still ahead is pending — no disagreement, the line «буде 3.1% з 2099-01-01»",
+          fs[OWN]["pending"] and not fs[OWN]["conflict"] and not fs[CORE]["conflict"]
+          and "actual: буде 3.1% з 2099-01-01" in env.run("entity", CORE)[1], fs)
+    db = os.path.join(env.home, ".grow-pm", "index", "sections.sqlite")
+    con = sqlite3.connect(db)                        # an index of v4.15.0: `facts` without the three columns
+    con.executescript("DROP TABLE facts; CREATE TABLE facts(note_id INTEGER, hash TEXT, attribute TEXT, value TEXT, "
+                      "period TEXT, observed_at TEXT, field TEXT); UPDATE meta SET value = '3' WHERE key = 'facts_version';")
+    con.commit()
+    con.close()
+    rc, out, res = env.run("entity", CORE, "--json")
+    con = sqlite3.connect(db)
+    cols = {r[1] for r in con.execute("PRAGMA table_info(facts)")}
+    con.close()
+    check("v4.16.0 an index of v4.15.0 gets the columns in place and reads its cards again — the basis is there",
+          rc == 0 and {"basis", "valid_from", "valid_to"} <= cols
+          and {f["basis"] for f in res["entities"][0]["facts"]} == {"sessions", "SESSIONS"}, (cols, res))
 
 
 class _Reg:

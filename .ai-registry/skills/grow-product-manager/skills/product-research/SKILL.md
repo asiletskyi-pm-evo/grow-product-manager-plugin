@@ -1,6 +1,6 @@
 ---
 name: product-research
-version: 0.17.1
+version: 0.17.2
 description: Competitive, market, user and UX-benchmark research — interview synthesis, research plans, SWOT, TAM/SAM/SOM, PESTEL. Not a library lookup (knowledge-library), not dashboard analysis (product-analysis). UA — «досліди конкурентів», «як конкурент зробив…», «синтезуй інтервʼю», «порівняй з бенчмарками». EN — "research plan".
 ---
 
@@ -226,6 +226,8 @@ Apply the appropriate framework(s) based on research type. See `references/frame
 - This type is commonly used by `cjm-research` during enrichment steps
 - **Hands-on benchmark:** chain to **Flow Walkthrough** (`flow-walkthrough`, `compare` mode — own product vs `product.competitors`, same scenario, same surface) and fold its `compare.yaml` into the benchmark matrix as the "our current state" and "competitor state" columns (`observed`). Competitor runs are read-only (`references/app-drive-protocol.md` §5).
 
+**What stays open (since v0.17.2, `references/vault-schema.md` → Knowledge marks).** The findings end with `## Відкриті питання`: one unticked task per question the research could not answer, with where it looked; a question no available source answers after every one was searched carries `НЕРОЗВ'ЯЗНЕ` and what is missing. Two sources that stay apart after Gate Check 3 keep a `CONFLICT:` line with both sides and their sources — the report never picks one for the PM. A document over 8000 characters opens with `## Поточна картина`: 3–7 lines of what holds now, each with its source and day. Nothing open → the section says «немає» and is kept.
+
 > **Debate hook.** If the user asks for a debate / role discussion / red-team («проведи дебати», "have agents argue from different roles"), or a researched decision is contested and touches ≥ 2 interest groups — run `references/debate-protocol.md` on the structured findings: evidence pack E1…En = findings that passed the Source Validation Gate (Step 1.5), each with its class (1.5.g), roles chosen with the user (Skeptic mandatory), parallel rounds → facilitator synthesis. The «Debates» section embeds in the published report (Step 4), and the verdict corrects ICE Confidence of any hypotheses derived from this research.
 
 ### 4. Confirm Confluence location and publish
@@ -340,7 +342,7 @@ Fallback: if `design-bridge` is not installed — display: "Install `grow-produc
 
 IF vault_level > L0 AND vault sync_mode != "off":
 
-1. `vault_save({ type: <per research type: "competitive-analysis" | "market-research" | "ux-benchmark">, product: active_product, skill: "product-research", skill_version: "0.17.1", tags: [research topic, competitors, market segment], content: final research document, related: [knowledge-library sources used, prior research on topic], extra_frontmatter: { confluence_url (if published), source_validation: passed } })`
+1. `vault_save({ type: <per research type: "competitive-analysis" | "market-research" | "ux-benchmark">, product: active_product, skill: "product-research", skill_version: "0.17.2", tags: [research topic, competitors, market segment], content: final research document, related: [knowledge-library sources used, prior research on topic], extra_frontmatter: { confluence_url (if published), source_validation: passed } })`
    (User-research synthesis → save as `market-research` with tag `user-research` until a dedicated type is added; since v3.6.0 a research plan, discussion guide, insight report or insight memo saves the same way, tagged with its subtype.)
 2. Display: "Saved to Vault: Research/{product}/…"
 

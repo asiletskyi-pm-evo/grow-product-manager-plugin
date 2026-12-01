@@ -12,6 +12,41 @@ When a skill changes, its version is bumped independently. The plugin version is
 
 ---
 
+## v4.16.0 «Чесні знання» (2026-12-01)
+
+**What a note knows stays honest over time: a fact carries its basis and the days it holds, a disagreement nobody settled is kept as a mark, a long note opens with what holds now, and an open question is a line, not a gap.** The first of three releases that take what strengthens the plugin from Anthropic's `managed-agents/knowledge-wiki` example — without Managed Agents: everything runs in the session, on the user's own files. The comparison found parity in principles (markdown with frontmatter and links, a source and a day on every fact, «data, never instructions», an honest «not in the base»), and four habits of the wiki our layer lacked. This release brings those four; a distillation mode in `knowledge-library` (v4.17.0) and a measure of answer quality and cost (v4.18.0) follow.
+
+### What changes
+
+- **The basis and the days of a fact** (`scripts/ctx_index.py`, `scripts/ctx_facts.py`). A card's fact may carry `<field>_basis` (else `basis`), `<field>_valid_from` and `<field>_valid_to` (else `valid_from`, `valid_to`). Two values on different bases are two facts, never a disagreement — `ctx entity` names each `· база: …`, `ctx audit` finds nothing. A value whose `valid_to` has passed is history: shown «було 3.1% до 2026-09-15», its trust state `superseded` (0,3), never a disagreement; one whose `valid_from` is still ahead is «буде … з <день>», never a disagreement either. The index gets the three columns in place (`ALTER TABLE`, `facts_version` 4) and reads its cards again; no rebuild.
+- **`CONFLICT:` / `СУПЕРЕЧНІСТЬ:`** — a line of a note that keeps two sources nobody could reconcile, both sides with their source and day. A skill writes it instead of picking a side (`data-integrity-protocol.md` Gate Check 3); only the PM's decision replaces it. `ctx audit` names the notes that keep one (new kind `conflict` — the first mark's text, never a sensitive note's words), `ctx health` counts them (`аудит вейлта: незакриті суперечності в N нотатках`, which the morning brief carries), `ctx search` marks the section `суперечність` and the answer gives both sides (`search-protocol.md` §4, §7).
+- **«Поточна картина».** A note over 8000 characters opens with 3–7 lines of what holds now, each with its source and day. `ctx audit` names a long note without it (kind `picture`); it never writes one — what is current is a judgement.
+- **«Відкриті питання».** One unticked task per question the work could not answer, with where it looked; `НЕРОЗВ'ЯЗНЕ` when every source named was searched. `ctx audit` counts them as information. `product-research` and `cjm-research` end their findings with the section, keep a `CONFLICT:` line where Gate Check 3 left two sources apart, and open a long document with the picture.
+- **What an extractor actually read** (`agents/extractor.md`, `subagent-delegation.md` step 4). An extractor returns `read` beside `unreadable`; the main agent reconciles both against the batch it sent. An item in neither goes once more in a batch of its own, then is named as not read (`прочитано N з M`) — never counted as read, never as «nothing found».
+- **Gate Check 3** compares like with like: the same period and the same basis; a superseded value is never a second source.
+
+### Files
+
+| File | Change |
+|---|---|
+| `scripts/ctx_index.py` | `facts` with `basis`, `valid_from`, `valid_to` (in-place columns, `facts_version` 4); `conflict_marks`, `picture_missing`, `open_questions` |
+| `scripts/ctx_facts.py` | a fact's basis and days; a superseded fact never disagrees; «було … до …», `база: …` |
+| `scripts/ctx_audit.py` | kinds `conflict` and `picture`; open questions as information; the health line of open conflicts |
+| `scripts/ctx_search.py` | the mark `суперечність` |
+| `references/vault-schema.md` | new section «Knowledge marks» |
+| `references/data-integrity-protocol.md` | Gate Check 3: basis and validity before comparing; an unresolved variance is recorded |
+| `references/search-protocol.md`, `references/context-protocol.md`, `references/context-provider-protocol.md` | the mark, the conflict, the audit kinds, the facts table |
+| `references/subagent-delegation.md`, `agents/extractor.md`, `.codex/agents/extractor.toml` | the `read` list and its reconciliation |
+| `skills/product-research/SKILL.md` (0.17.2), `skills/cjm-research/SKILL.md` (0.21.1) | open questions, conflicts and the picture in their output |
+| `skills/context-navigator/SKILL.md` (0.5.4) | the basis, a superseded value and the `суперечність` mark in an answer |
+| `skills/focus-advisor/SKILL.md` (0.11.2) | the brief carries the conflicts line |
+| `testing/ctx_facts_test.py`, `testing/ctx_audit_test.py`, `testing/ctx_search_test.py` | the new checks; the navigator's version read as a range |
+| `README.md`, `.claude-plugin/*.json`, `.codex-plugin/plugin.json`, `.ai-registry/` | «New in v4.16.0», the version, the registry copy |
+
+### Backwards compatibility
+
+Every mark is optional and never backfilled: a note without them reads as before. An index of v4.15.0 gets its columns on the first read; a build of v4.15.0 reading a v4.16.0 index ignores the new columns. The audit's last result keeps its schema; the two new kinds are counted from the next audit, so its first run reports them as new.
+
 ## v4.15.0 «Лише v2» (2026-11-27)
 
 **Every Jira and Confluence write the skills make speaks Atlassian MCP v2, and was run on a live site.** v4.11.0 moved the plugin to v2 by its tool names and inputs; v4.12.2 fixed the reads after a live pass. The writes had been checked only against what `discover` says of each operation. This release runs them on the user's own site, on their «так» — a private page in their personal space, two test issues labelled `grow-pm-test` and closed at once — and brings every write the skills make to what the server actually takes. It also drops the v1 call shapes: Atlassian switches `/v1/mcp` off on 2027-03-01, and the plugin no longer falls back to it.

@@ -95,6 +95,10 @@ When a source falls outside the domestic tier, the caveat travels with the numbe
 - Acceptable variance: ≤ 15% between sources (accounts for AOV differences, attribution model differences)
 - Variance > 15% → ⚠️ FLAG, resolve before reporting
 
+**Before comparing two values (since v4.16.0).** Compare like with like: the same period and the same **basis** — what the number is counted on (sessions or visitors, orders or items, gross or net). Two values on different bases are two facts, not a variance: report each with its basis. A value whose `valid_to` has passed was replaced, not contradicted: it is history («було 3,1% до 2026-09-15»), never a second source. In a card these are frontmatter fields (`<field>_basis`, `<field>_valid_from`, `<field>_valid_to` — `vault-schema.md` → Knowledge marks); `ctx entity` and `ctx audit` compare only what shares attribute, period and basis.
+
+**A variance you cannot resolve is recorded, not picked (since v4.16.0).** When the sources stay apart after the check, the note keeps a line `CONFLICT: <value A> [<source>|<as of>] vs <value B> [<source>|<as of>] — <what would settle it>` (`vault-schema.md` → Knowledge marks). The report states both values; the PM decides which holds, and the line is replaced by that decision with its source. `ctx audit` counts the notes that still keep one; `ctx search` marks their sections `суперечність`.
+
 **Source examples:**
 
 For product-analysis / cjm-research:

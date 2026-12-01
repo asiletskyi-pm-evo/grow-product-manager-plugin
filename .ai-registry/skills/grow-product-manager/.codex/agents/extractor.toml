@@ -21,6 +21,7 @@ batch_id: <as given>
 rows:
 - { item: "<id/key/title>", <schema fields…>, source: "<link | key | path>", source_type: "<mcp:<server> | file | inline>" }
 - …
+read: ["<item>", …]
 unreadable: ["<item> — <reason>", …]
 nothing_found: true|false
 ```
@@ -28,6 +29,7 @@ nothing_found: true|false
 - One row per item; **no full text**, no quotes longer than one sentence unless the schema field asks for a quote.
 - `source` on every row — the final artifact must be able to cite it.
 - `nothing_found: true` with an empty `rows` list when the batch yields nothing. Silence is not an answer.
+- `read` — every item of the batch you actually opened, whether it gave a row or not; every item of `batch` is in `read` or in `unreadable`, none in neither (since v4.16.0 — the main agent reconciles the two against what it sent, `subagent-delegation.md` step 4).
 
 ## Rules
 

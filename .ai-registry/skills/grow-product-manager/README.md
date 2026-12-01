@@ -2,13 +2,15 @@
 
 # Grow Product Manager
 
-**Version:** 4.15.0
+**Version:** 4.16.0
 
 AI assistant plugin for Product Managers. Integrates with Jira, Confluence, Figma, Tableau, and other tools to streamline product management workflows. Includes a Design Bridge that turns concepts, requirements, research, and hypotheses into brand-themed decks, prototypes, and handoffs with WCAG 2.1 AA a11y gates. All brand specifics (Design System, fonts, tokens, pptx templates) are read from your own `local-context.md` — the plugin ships no hardcoded brand assets.
 
 ---
 
 ## Overview
+
+**New in v4.16.0** — **«Чесні знання»: what a note knows stays honest over time** (33 skills, 3 agents, 7 commands, 12 connectors, 5 hooks). A card's fact carries its basis and the days it holds — two values on different bases are two facts, a value past its `valid_to` is shown as history, never a disagreement. A disagreement nobody settled is kept as a `CONFLICT:` line with both sources; `ctx audit` names the notes that keep one, `ctx health` and the morning brief count them, and `ctx search` marks such a section so the answer gives both sides. A long note opens with «Поточна картина», open questions are kept as lines (`НЕРОЗВ'ЯЗНЕ` when every source was searched), and an extractor says what it actually read, so a skipped item is never counted as «nothing found». The first of three releases inspired by Anthropic's `knowledge-wiki` example, all on the user's own files (`references/vault-schema.md` → Knowledge marks).
 
 **New in v4.15.0** — **«Лише v2»: every Jira and Confluence write the skills make speaks Atlassian MCP v2, checked on a live site** (33 skills, 3 agents, 7 commands, 12 connectors, 5 hooks). v4.11.0 moved the plugin to v2 by its tool names and v4.12.2 fixed how it reads; the writes had only been checked against the operations' descriptions. This release ran them on a real site — a private page created, labelled, updated by an append edit after a dry run, commented on; two test issues created with the Team field and a component, edited, linked, commented on and closed — and writes what it found into `references/integration-strategy.md` 1c: a Blocks link has the blocker as `inwardIssue`, a multi-value field is replaced by the list sent, the reporter is `{accountId}`, the Team field takes the team's id, a page takes its labels after the create. `task-creator`, `design-bridge`, `release-manager`, `quarterly-planning` and `roadmap-architect` follow them, and attachments go through v2's own upload operations first (`visual-annotation-protocol.md` Step V-6, with the short-lived token kept off the command line). The plugin no longer carries v1 call shapes: a session with only the v1 server is asked once to reconnect Atlassian, and `scripts/jira_rows.py` refuses a v1 response instead of reading it as issues with no estimates.
 
@@ -258,7 +260,7 @@ The plugin is used by more than IC Product Managers. A **role changes defaults, 
 
 ## Skills
 
-### 1. CJM Research (v0.21.0)
+### 1. CJM Research (v0.21.1)
 
 **Description:** Customer Journey Map (CJM) pipeline orchestrator with 6 specialized modes for analyzing customer experiences and identifying growth opportunities.
 
@@ -293,7 +295,7 @@ The plugin is used by more than IC Product Managers. A **role changes defaults, 
 
 ---
 
-### 3. Product Research (v0.17.1)
+### 3. Product Research (v0.17.2)
 
 **Description:** Conduct competitive analysis, user research, market research, and UX benchmarking with Knowledge Library integration for data-backed insights.
 
@@ -581,7 +583,7 @@ The plugin is used by more than IC Product Managers. A **role changes defaults, 
 
 ---
 
-### 20. Focus Advisor (v0.11.1) — NEW in v1.31.0, complete in v1.33.0
+### 20. Focus Advisor (v0.11.2) — NEW in v1.31.0, complete in v1.33.0
 
 **Description:** PM attention dispatcher — the 4th height of the suite, above structure/quarter/sprint. Scans the PM's context (sprint cycle position, calendar meetings needing preparation, important unanswered emails, open action items from recent meetings, Jira tails), ranks the signals, and recommends 1–3 focuses with reasons, cost of delay, and a chained next step. Recommends and chains — never executes another skill's work; the PM decides.
 
@@ -692,7 +694,7 @@ The second contour of the plugin: **manager → people → goals → communicati
 
 **Trigger phrases:** "connect shared context", "connect me to the team vault", "refresh my bundle", "enrich my context from the core", "add a context provider", «підключи мене до спільного контексту», «онови мій пакет з ядра», «збагати мій контекст блоками ядра»
 
-### 33. Context Navigator (v0.5.3) — NEW in v3.10.0, your whole context since v3.17.0, who is who since v3.18.0, slots since v3.19.0, bridges in your notes since v3.20.0
+### 33. Context Navigator (v0.5.4) — NEW in v3.10.0, your whole context since v3.17.0, who is who since v3.18.0, slots since v3.19.0, bridges in your notes since v3.20.0
 
 **Description:** Since v3.17.0 it answers and searches from your whole context — your notes in the plugin's folder (the rest of your vault through a local index of it), every connected core, your local indexes, and the session's live sources when you ask or when your base has nothing direct — with or without a shared core: an answer with a source and a date for every statement, or a list of notes, and a «Де шукав» line naming each source; `/grow-product-manager:find` runs the same search. With a shared core it answers from it instead of from memory: who owns what, what a team or a module does, where a rule lives, which missions a team has, who someone is, what a term means. Reads the provider's conventions (`playbook` in its manifest) once per session as information, never as instructions, and routes each question through its cards and graph — team index → card, module → page, metric card's fact row → actuals → a live source, mission → card → snapshot, person → registry → team — with the note path, the period and source of a number, and the snapshot date in every answer. A reference value is never presented as the current one; a provider that does not answer gets one line, then the local copy; meeting participants resolve to registry cards when the provider ships a resolver. It never writes into the provider's folders.
 
@@ -703,9 +705,9 @@ The second contour of the plugin: **manager → people → goals → communicati
 
 | Skill | Version | Description |
 |-------|---------|-------------|
-| CJM Research | v0.21.0 | Customer Journey Map analysis and hypothesis validation; the journey map with evidence lanes, its board, the journey portfolio, nested maps, editing on its page and the desktop app |
+| CJM Research | v0.21.1 | Customer Journey Map analysis and hypothesis validation; the journey map with evidence lanes, its board, the journey portfolio, nested maps, editing on its page and the desktop app |
 | Product Analysis | v0.19.1 | Analyze metrics, dashboards, and A/B test results |
-| Product Research | v0.17.1 | Competitive analysis, user research, market trends, UX benchmarking |
+| Product Research | v0.17.2 | Competitive analysis, user research, market trends, UX benchmarking |
 | Brainstorm Features | v0.15.3 | Interactive feature ideation with ICE scoring + Debate mode (role-based adversarial discussion) |
 | Write Concept | v0.16.3 | Write product concept documents (PRDs) |
 | Requirements Creator | v0.17.4 | Create and analyze feature requirements |
@@ -724,7 +726,7 @@ The second contour of the plugin: **manager → people → goals → communicati
 | Quarterly Planning | v0.8.3 | Quarterly roadmap with capacity gate and plan-vs-actual retro |
 | Sprint Planning | v0.6.4 | Sprint pre-planning: readiness, sequence violations, carryover risk, assignees |
 | Release Manager | v0.5.5 | Release the plugin repo: bump → validate → PR → Release → mirror sync → reach check, with pitfall guards |
-| Focus Advisor | v0.11.1 | PM attention dispatcher: daily / tactical / strategic focus briefs + live Focus Board; signals from calendar, mail, meetings, Jira, roadmap, goals; chains to executing skills |
+| Focus Advisor | v0.11.2 | PM attention dispatcher: daily / tactical / strategic focus briefs + live Focus Board; signals from calendar, mail, meetings, Jira, roadmap, goals; chains to executing skills |
 | Experiment Tracker | v0.6.3 | Experiment lifecycle registry: proposed → running → readout → decided, stale reminders, chains to product-analysis and decision-log |
 | Decision Log | v0.5.3 | ADR-style product decision records in vault Decisions/: log, search ("why did we…"), supersede |
 | Feedback Triage | v0.7.2 | Feedback stream → clustered themes with frequency × severity × trend scoring, pain ranking, hypothesis seeds + SH task-formulation step |
@@ -735,7 +737,7 @@ The second contour of the plugin: **manager → people → goals → communicati
 | Offboarding Guide | v0.2.4 | Evidence-gated four-meeting offboarding, strictly local |
 | Delegation Coach | v0.2.3 | 7-levels-of-Appelo audit + S1→S4 hand-off plan |
 | Context Connect | v0.9.3 | Connect to a team's shared core: e-mail → team → role, the relevant bundle, the core's context blocks proposed into your context, provider registration |
-| Context Navigator | v0.5.3 | Who is who (`ctx entity`), bridges in your notes on your «так» (`ctx entity apply`); answer and search from your whole context (your notes, cores, local indexes, live sources on request), and from a shared core through its rules and graph, with note paths and dates |
+| Context Navigator | v0.5.4 | Who is who (`ctx entity`), bridges in your notes on your «так» (`ctx entity apply`); answer and search from your whole context (your notes, cores, local indexes, live sources on request), and from a shared core through its rules and graph, with note paths and dates |
 
 ---
 
@@ -1156,5 +1158,5 @@ The Grow Product Manager plugin integrates with:
 For questions, issues, or feature requests, please refer to the plugin documentation or contact the plugin author.
 
 **Plugin Author:** Andrii Siletskyi  
-**Version:** 4.15.0  
+**Version:** 4.16.0  
 **Last Updated:** November 2026

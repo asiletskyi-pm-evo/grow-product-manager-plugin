@@ -148,7 +148,7 @@ CREATE INDEX IF NOT EXISTS links_tkey ON links(tkey);
 CREATE INDEX IF NOT EXISTS links_note ON links(note_id);
 CREATE TABLE IF NOT EXISTS mentions(note_id INTEGER, key TEXT, browse INTEGER);
 CREATE TABLE IF NOT EXISTS facts(note_id INTEGER, hash TEXT, attribute TEXT, value TEXT, period TEXT, observed_at TEXT,
-                                 field TEXT);
+                                 field TEXT, basis TEXT, valid_from TEXT, valid_to TEXT);
 CREATE TABLE IF NOT EXISTS facts_src(note_id INTEGER PRIMARY KEY, hash TEXT);
 CREATE INDEX IF NOT EXISTS facts_note ON facts(note_id);
 CREATE INDEX IF NOT EXISTS mentions_key ON mentions(key);
@@ -158,8 +158,10 @@ CREATE INDEX IF NOT EXISTS mentions_note ON mentions(note_id);
                                     # (plan C11) — the path too, as SQLite gives a removed note's id to the next one
 ENTITY_TABLES = ("ents", "links", "mentions", "facts", "facts_src")        # facts since v4.0.0 (a card's numbers, ctx_facts)
 FACT_FIELDS = ("actual", "target", "value", "baseline", "current")
-FACTS_VERSION = 3                   # meta `facts_version`: an index of another value reads its cards once more for their
-                                    # facts (2: never a person's card or a sensitive one — review B1 of tasks 7–9)
+FACTS_VERSION = 4                   # meta `facts_version`: an index of another value reads its cards once more for their
+                                    # facts (2: never a person's card or a sensitive one — review B1 of tasks 7–9;
+                                    # 4: a fact's basis and the days it holds, v4.16.0)
+FACT_COLS = ("basis", "valid_from", "valid_to")     # v4.16.0: added in place to an earlier build's `facts`
 GRAPH_DDL = """
 CREATE TABLE IF NOT EXISTS names(path TEXT PRIMARY KEY, source TEXT, dataless INTEGER, md INTEGER);
 """                                 # v4.0.0: every file a link may land on (`names`, evicted ones too), added in
@@ -992,8 +994,10 @@ def mentions_of(text):
 
 
 def facts_of(fm):
-    """[(attribute, value, period, observed_at, field)] of a card's frontmatter (v4.0.0): every FACT_FIELDS field with a
-    value — its period `<field>_period`, else `period`; its day `<field>_updated`, else `snapshot`, else `updated`."""
+    """[(attribute, value, period, observed_at, field, basis, valid_from, valid_to)] of a card's frontmatter (v4.0.0):
+    every FACT_FIELDS field with a value — its period `<field>_period`, else `period`; its day `<field>_updated`, else
+    `snapshot`, else `updated`. Since v4.16.0 also its basis — how it is counted — `<field>_basis`, else `basis`, and
+    the days it holds, `<field>_valid_from` / `<field>_valid_to`, else `valid_from` / `valid_to` (a day, or empty)."""
     fm = fm if isinstance(fm, dict) else {}
     out = []
     for f in FACT_FIELDS:
@@ -1002,8 +1006,59 @@ def facts_of(fm):
             continue
         period = _text(fm.get(f + "_period") or fm.get("period")).strip()
         seen = (_date(fm.get(f + "_updated")) or _date(fm.get("snapshot")) or _date(fm.get("updated")) or "")[:10]
-        out.append((f, _text(v).strip(), period, seen, f))
+        basis = _text(fm.get(f + "_basis") or fm.get("basis")).strip()
+        since = (_date(fm.get(f + "_valid_from")) or _date(fm.get("valid_from")) or "")[:10]
+        until = (_date(fm.get(f + "_valid_to")) or _date(fm.get("valid_to")) or "")[:10]
+        out.append((f, _text(v).strip(), period, seen, f, basis, since, until))
     return out
+
+
+# v4.16.0: what a note marks for a reader (references/vault-schema.md → Knowledge marks) — read from its text
+# without code, so an example in a fence is no mark
+CONFLICT_MARK = re.compile(r"^[ \t]{0,3}(?:>[ \t]?)*(?:[-*+][ \t]+(?:\[[ xX]\][ \t]+)?)?(?:\*\*)?"
+                           r"(?:CONFLICT|СУПЕРЕЧНІСТЬ)(?:\*\*)?[ \t]*:(?:\*\*)?[ \t]*(.*)$", re.M)
+PICTURE_HEADINGS = ("поточна картина", "current picture")
+PICTURE_CHARS = 8000                 # a note's body longer than this opens with its picture
+QUESTIONS_HEADINGS = ("відкриті питання", "open questions")
+UNRESOLVABLE = re.compile(r"НЕРОЗВ['’ʼ]ЯЗНЕ|UNRESOLVABLE")
+_H2 = re.compile(r"^##[ \t]+(.+?)[ \t#]*$", re.M)
+_HEAD = re.compile(r"^(#{1,6})[ \t]+(.+?)[ \t#]*$")
+_OPEN_TASK = re.compile(r"^[ \t]*[-*+][ \t]+\[ \][ \t]+\S")
+
+
+def conflict_marks(text):
+    """The open conflict marks of a note's text (v4.16.0): every line that starts — after a quote, a bullet or a task
+    box — with `CONFLICT:` or `СУПЕРЕЧНІСТЬ:`, outside code; the text after the colon, each stripped."""
+    return [m.group(1).strip() for m in CONFLICT_MARK.finditer(without_code(text or ""))]
+
+
+def picture_missing(body):
+    """Does a note's body (no frontmatter) need a picture it lacks (v4.16.0)? Longer than PICTURE_CHARS and its first
+    `## ` heading is not one of PICTURE_HEADINGS (any case)."""
+    body = body or ""
+    if len(body) <= PICTURE_CHARS:
+        return False
+    m = _H2.search(without_code(body))
+    return not (m and m.group(1).strip().casefold() in PICTURE_HEADINGS)
+
+
+def open_questions(text):
+    """(open, unresolvable) of a note (v4.16.0): the unticked tasks under a heading of QUESTIONS_HEADINGS (any level, to
+    the next heading of the same level or higher), and of them those marked НЕРОЗВ'ЯЗНЕ / UNRESOLVABLE."""
+    opened = unres = 0
+    level = None
+    for line in without_code(text or "").split("\n"):
+        h = _HEAD.match(line)
+        if h:
+            if level is not None and len(h.group(1)) <= level:
+                level = None
+            if h.group(2).strip().casefold() in QUESTIONS_HEADINGS:
+                level = len(h.group(1))
+            continue
+        if level is not None and _OPEN_TASK.match(line):
+            opened += 1
+            unres += bool(UNRESOLVABLE.search(line))
+    return opened, unres
 
 
 def entity_rows(rel, text, title):
@@ -1292,6 +1347,12 @@ class Index:
                     con.executescript(GRAPH_DDL)        # and those of the graph (v4.0.0)
                     if "fields_json" not in {r[1] for r in con.execute("PRAGMA table_info(ents)").fetchall()}:
                         con.execute("ALTER TABLE ents ADD COLUMN fields_json TEXT")   # v3.19.0, in place
+                        con.commit()
+                    have = {r[1] for r in con.execute("PRAGMA table_info(facts)").fetchall()}
+                    if any(c not in have for c in FACT_COLS):
+                        for c in FACT_COLS:                                 # v4.16.0, in place; the cards are read
+                            if c not in have:                               # again for them (FACTS_VERSION 4)
+                                con.execute("ALTER TABLE facts ADD COLUMN %s TEXT" % c)
                         con.commit()
                     return con, False
             except sqlite3.DatabaseError as e:
@@ -2083,8 +2144,9 @@ class _Walk:
             self.con.execute("INSERT OR REPLACE INTO facts_src(note_id, hash) VALUES (?, ?)", (nid, digest))
         if ident.get("kind") and ident.get("kind") != "person" and not sensitive_of(fm or {}) \
                 and not one_on_one(rel, title):      # v4.0.0: a card's facts — never a person's, never a sensitive one
-            self.con.executemany("INSERT INTO facts(note_id, hash, attribute, value, period, observed_at, field) "
-                                 "VALUES (?, ?, ?, ?, ?, ?, ?)", [(nid, digest) + f for f in facts_of(fm)])
+            self.con.executemany("INSERT INTO facts(note_id, hash, attribute, value, period, observed_at, field, "
+                                 "basis, valid_from, valid_to) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                                 [(nid, digest) + f for f in facts_of(fm)])
         self.stale_ents.discard(nid)
         self.touched.add(nid)
 
