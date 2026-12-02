@@ -52,7 +52,7 @@ The seven phrases left in `names` (L5, L11, O4, O8, R4, S10, T1) fail on `main` 
 ### Known limits
 
 - **Codex is not measured.** The digest reaches Codex once its hooks are trusted (`AGENTS.md`, gap 3); whether the routing line changes routing there is not measured.
-- **The last refinements were checked by group, not by a full run.** After the Mac's full run (at 339d9c5) three phrases broke by majority of three — S5 and R8 in `names`, N7 in `visible` — and four entries changed (`requirements-creator`: an AI feature's spec; `plugin-configurator`: «моя роль»; `product-research`: interviews *with users*; `product-landscape`: shorter). Groups E, H, J, L, N, O, R, S, T, U, V, Y, AC and AD were re-run in both modes on claude-opus-5-5 (the account's Fable limit was spent); what is left fails the same on `main`.
+- **The last refinements were checked by group, not by a full run.** After the Mac's full run (at 339d9c5) three phrases broke by majority of three — S5 and R8 in `names`, N7 in `visible` — and four entries changed (`requirements-creator`: an AI feature's spec; `plugin-configurator`: «моя роль»; `product-research`: interviews *with users*; `product-landscape`: shorter). Groups E, H, J, L, N, O, R, S, T, U, V, Y, AC and AD were re-run in both modes on claude-opus-5-5 (the account's Fable limit was spent); what is left fails the same on `main`, except N7 «підготуй мене до 1-1 з продавцем», which passes by majority on the Mac (2/3, once to `product-research`) against 3/3 on `main`.
 - **The line costs context.** About 1,700 characters in every session on every host; the cap is the price, and an entry has to earn its place by a measured miss.
 
 ### Backwards compatibility
