@@ -732,6 +732,19 @@ else
   ok "epic chain: epic-chain-protocol.md, epic_chain.py, planning-core.md and the three skills agree"
 fi
 
+# --- 34. The change sync is one schema (v4.20.0) ---------------------------------
+# A kind of change, a state, an operation, a finding, a field of the note's record or a command added to one of them
+# alone would have the skill act on a plan the protocol never names, or leave a write undone that the next run never
+# reads back. Also: requirements-creator, task-creator and meeting-processor cite the protocol.
+SYNC_ERRS=$(python3 -c "import sys; sys.path.insert(0, 'scripts'); import change_sync; print('\n'.join(change_sync.check_protocol('.')))" 2>&1)
+if [ -n "$SYNC_ERRS" ]; then
+  while IFS= read -r line; do err "change sync: $line"; done <<EOF
+$SYNC_ERRS
+EOF
+else
+  ok "change sync: change-sync-protocol.md, change_sync.py and the three skills agree"
+fi
+
 # --- 10. Component counts in README ------------------------------------------
 # "33 skills, 3 agents, …" lives in README alone since v3.20.0: the manifests'
 # description is one sentence with no counts (check 1). Grep every count.

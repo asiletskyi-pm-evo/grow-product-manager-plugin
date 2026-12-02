@@ -1,0 +1,129 @@
+# change-sync-protocol.md
+
+> Shared reference (since v4.20.0). The change sync: after a grooming, a discussion or a design change, the requirements page and the feature's Jira tasks are brought to the new truth together — the delta of the numbered items, the tasks that trace them, one preview and one «так», and a second run that writes nothing new. Who does what is §1; the planner is `scripts/change_sync.py` (§10).
+>
+> **Rule of the file:** nothing is written before the PM's «так» on the one preview of §5; nothing is guessed — a task that names no item is asked about, never matched by its words (§4); a closed task is never edited; every change in the delta carries its source, and a change without one is not proposed.
+
+## 1. Who does what
+
+| Step | Skill | What it does |
+|---|---|---|
+| Notice a change | `meeting-processor` (a grooming or a planning on an existing feature), `design-bridge` (a design review of a feature's frames), the PM in words | one line at the end: «синхронізувати вимоги {feature}?» — never the sync itself |
+| Sync | `requirements-creator` mode **Sync** | §2–§7: the sources, the draft, the delta, the tasks, the one preview, the writes, the record in the note |
+| Tasks of new items | `task-creator` rules | the work types, titles, fields and labels of a task the sync creates (`task-creator` Step 7, `skills/task-creator/references/task-format.md`) — drafted inside the sync's preview, not in a second run |
+| The trace | `task-creator` | every task it creates names the items it implements on its `## Requirements` line (§3) |
+| A decision behind a change | `decision-log` | offered once in the preview when a change is a decision (an option chosen, a scope cut), not a clarification |
+
+One phrase («синхронізуй вимоги PROJ-1234.2 з підсумком грумінгу», "sync the spec with the grooming") runs the sync in one conversation.
+
+## 2. Sources of a change
+
+A change comes from what the PM points to, read — never written — before the draft:
+
+1. A meeting: the processed summary (`meeting-processor`) or a transcript — the decisions and the changed scope, each with its line.
+2. A design: the frames the PM or the designer named, and what they said changed. What a frame's comparison can show on its own is not measured yet — until it is, a design change is the words that name it, with the frame's link as its source.
+3. The page itself: comments on it (`getConfluenceContent` with the comments) that ask for a change.
+4. The PM's own words in the chat.
+
+The draft is the page as it is (read with `detail: "full"`, `integration-strategy.md` 1c point 1) with the changes applied — the same numbers kept: a changed item keeps its number, a new one takes the next free number, a removed one stays as a struck-through row with «(прибрано {date})» so that the numbers tasks name never move. Each changed row carries its source in the preview (§5); a change the sources do not support is not made.
+
+## 3. The delta
+
+The items are the rows of the numbered functional requirements table (`№ | Блок | Вимоги`, `requirements-creator` §5.2 — read as `FR-n`) and the acceptance criteria rows (`AC-n`). The planner compares the page and the draft by number and text (markup, spacing, case and quotes do not count):
+
+| Kind | What |
+|---|---|
+| `changed` | the same number, another text or block |
+| `added` | a number the page did not have |
+| `removed` | a row struck through on the draft, or gone from it |
+| `renumbered` | the same text under another number — a finding (§4): the numbers are meant to stay |
+
+**The trace.** A task implements the items its description names: the `## Requirements` line `[{page title}]({page url}) — FR 3, 5`, and the `AC-n` its Definition of Done cites (`task-creator`, since v4.20.0). A task found by the feature's label (`labels = "{feature code}"`, `jira-data-protocol.md`) whose description names no item is `untraced`; one whose description links another page is that page's task.
+
+## 4. States
+
+| State | What |
+|---|---|
+| `in_sync` | the draft is the page and nothing was left unwritten — nothing to do |
+| `changes` | the delta is not empty: the page's new version and the tasks' writes |
+| `pending` | no delta, but the last run left writes undone (§7) — only those |
+| `blocked` | the page or the draft has no numbered FR table, or a number twice — nothing is planned; the page is fixed first (`requirements-creator` Analyze & Improve) |
+
+| Finding | What |
+|---|---|
+| `no_fr_table` | the page or the draft has no numbered functional requirements table |
+| `duplicate_id` | one number is in the page twice |
+| `renumbered` | an item moved to another number — the preview proposes to keep the old number; a closed task that names it would point at another item |
+| `removed_shipped` | a removed item is in a closed task — what shipped has to be taken out: a follow-up task, said in plain words |
+| `untraced` | a task of the feature names no item — the preview asks which items it implements; never matched by its words |
+| `other_page` | a task with the feature's label links another requirements page — never touched |
+| `page_edited` | the page's items changed by hand since the last sync — those changes were not carried to the tasks; the preview says so |
+| `ac_untraced` | a new acceptance criterion no task cites — the preview asks which task's Definition of Done takes it |
+| `no_tasks` | the feature has no tasks yet — only the page changes |
+| `pending_gone` | a task the last run left a write for is not found now |
+
+## 5. One preview, one «так»
+
+One message, before any write: the delta as a table (item, kind, before → after, source), the page's new version with its row in «Історія змін», each task's write by its status, the new tasks drafted by `task-creator`'s rules, the findings as questions, the decision-log offer when a change is a decision, and the write checklist (`artifact-style-gate.md` → Host write gate). The PM's «так» covers every write in it; an edit in the preview re-plans before writing. `blocked` has no preview. An automated or headless run never writes; it returns the plan.
+
+By the task's status category (Jira's `statusCategory`):
+
+| Status | What the task gets |
+|---|---|
+| To do (`new`) | its description edited: the changed items' text, the trace line updated |
+| In progress (`indeterminate`) | a comment with the delta of its items; the description's edit is held — it is written only on the PM's word for that task in the preview |
+| Done (`done`) | never edited: a follow-up task for the change, linked to it (`Relates`); no follow-up when an open task already carries the item |
+
+## 6. Writes
+
+In the plan's order — the page first, because the tasks link its new version:
+
+| Operation | v2 call | What it sends |
+|---|---|---|
+| `update_page` | `updateConfluenceContent` | a fresh `snapshotToken` (read with `draft: true`); the changed rows by `replaceNode`, a new row by `insertNodeAfter`, the history row appended to «Історія змін» (created at the end when the page has none) — `edits[]`, never the whole body; `versionMessage` names the items |
+| `edit_task` | `editJiraIssue` | `description` — the task's text with the changed items and the trace line; never `labels` or other fields |
+| `comment_task` | `addOrEditJiraIssueComment` | `commentBody`: the items, before → after, the page's version link |
+| `create_task` | `createJiraIssue` | by `task-creator`'s fields for the work type; the description's trace line names the new items; a follow-up names the closed task |
+| `link_follow_up` | `executeWrite` `createJiraIssueLink` | `linkType: "Relates"`, the closed task and the follow-up (`integration-strategy.md` 1c point 7) |
+
+`$new` in a plan is the key the create before it returned. A create the tool rejects returns `allowedValues` and a `repairHint` — the field is corrected and the create retried once; a create that answered with a key is never repeated. **A sync broken halfway** (the page written, a task refused): what was not written is recorded at once (§7, its `pending` line), the PM is told what is left, and the next run plans only that.
+
+## 7. The second run
+
+After the writes, `change_sync.py record --note <note> --page-id <id> --version <n> --after <draft> [--pending <file>]` puts one field into the requirements note; every other byte stays.
+
+| Field | What |
+|---|---|
+| `page_id` | the requirements page's id |
+| `page_version` | the page's version after this run's write |
+| `fr_sha` | the fingerprint of the items as written |
+| `pending` | the writes left undone — one line each, the `pending` value the plan gave that write; absent when all were written |
+| `recorded` | the day of the record |
+
+The next run reads the page again — its items are the new «before» — so a change already written is not in the delta. `pending` is planned on its own (`pending`) or with a new delta; a comment left undone is replayed without its held edit. A page whose items differ from `fr_sha` at a newer version → `page_edited`. With the vault off there is no note and no record: a second run still writes nothing for a change already on the page, but a write left undone is only in the chat of that run.
+
+## 8. Without a connector
+
+No Confluence or no Jira in the session (Step 0-host, MCP): the delta is still computed from what the PM pastes or uploads; the preview becomes a list of what to change by hand — the rows, the history line, each task's change by status — and nothing is reported as written. One line at the start says which connector is missing.
+
+## 9. What comes next
+
+The end of the run names one next step in a line, never a question list: a decision behind a change → `decision-log`; a concept or a story map that names a changed item → «концепт / мапа теж згадують FR-3 — оновити?» (`write-concept`, `roadmap-architect` `story-map`); a new task's estimate in a sprint → `sprint-planning`.
+
+## 10. The script
+
+| Command | What |
+|---|---|
+| `plan --before FILE --after FILE --state FILE [--note NOTE]` | the delta, the state, the writes in order with each one's `pending` line, the findings (§3–§6); the page and the draft as markdown or the HTML a page read returns |
+| `record --note NOTE --page-id ID --version N --after FILE [--pending FILE]` | the field `change_sync` of §7 — written through `publications.write_field`, every other byte kept |
+| `schema` | the kinds, states, operations, findings, fields and commands this file must agree with (`validate-consistency.sh` check 34) |
+
+The state file holds what was read from Jira: `page {id, url, title, version}`, `feature_code`, `tasks: [{key, summary, status, status_category, description}]`. Read text never goes on a command line (`search-protocol.md` §3a). Every command ends with one `SYNC_RESULT {json}` line; exit 2 for a file, a state or a note that does not read, 1 when the note cannot be written. Stdlib only. Tests: `testing/change_sync_test.py` on the fictional Zorg fixtures (`testing/fixtures/change-sync/`).
+
+## 11. What never happens
+
+- A write before the «так» of §5, or a write the preview did not show.
+- A closed task edited, or an in-progress task's description changed without the PM's word for it.
+- A task matched to an item by its words — the trace or the PM's answer, nothing else.
+- An item's number moved, or a removed item's row deleted so that the numbers shift.
+- A change without its source, or a change the sources do not support.
