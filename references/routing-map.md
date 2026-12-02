@@ -17,8 +17,8 @@ The line never names a person, a product, a team, a URL or an id — the digest 
 
 <!-- routing-map:begin -->
 - write-concept — концепт, PRD, «опиши фічу», «опиши епік» / describe the epic, дизайн-бриф, меморандум, бізнес-кейс
-- roadmap-architect — «заведи епік у Jira», сторінка епіка ↔ Epic, мітки, структура ініціатив і епіків, мапа історій / story map
-- requirements-creator — вимоги з номерами FR, специфікація A/B-тесту, «синхронізуй вимоги й задачі»
+- roadmap-architect — «заведи епік у Jira», сторінка епіка ↔ Epic, мітки, структура епіків, мапа історій / story map
+- requirements-creator — вимоги з номерами FR, специфікація A/B-тесту чи AI-фічі, «синхронізуй вимоги й задачі»
 - task-creator — лише задачі FE/BE у наявному Epic, ніколи сам епік
 - project-planning — скільки займе, критичний шлях, roadmap проєкту
 - quarterly-planning — план кварталу з capacity, plan-vs-actual
@@ -26,12 +26,12 @@ The line never names a person, a product, a team, a URL or an id — the digest 
 - focus-advisor — на чому фокус, ранковий бриф, розбери пошту, «чи все ок з метриками», де великі можливості
 - product-analysis — аналіз воронки й метрик проти baseline, результати A/B-тесту, дашборд
 - cjm-research — CJM, health-check воронки з гіпотезами, карта шляху
-- product-research — план дослідження, «досліди, як конкуренти зробили…», бенчмарки, огляд практик, синтез інтерв'ю
-- product-landscape — реєстр конкурентів і суміжних продуктів, не їхні рішення
+- product-research — план дослідження, «досліди, як конкуренти зробили…», бенчмарки, огляд практик, синтез інтерв'ю з користувачами
+- product-landscape — реєстр конкурентів, не їхні рішення
 - knowledge-library — джерела, вікі з них, глосарій («як ми називаємо»), стиль письма, мої інструменти
 - context-connect — «підключи мене до спільного ядра чи вейлта команди», «онови мій пакет з ядра»
 - context-navigator — «знайди в контексті» чи в ядрі, «що ти про мене знаєш», хто за що відповідає
-- plugin-configurator — конфігурація плагіна, Obsidian-вейлт, тестові акаунти
+- plugin-configurator — конфігурація плагіна, моя роль у ньому, Obsidian-вейлт, тестові акаунти
 - design-bridge — дека / deck, hi-fi, design handoff, дизайн-рев'ю у Figma
 - brainstorm-features — згенеруй гіпотези чи фічі, ICE, дебати ролей
 - diagram-prototyper — діаграма, вайрфрейм, анотуй скріншот маркерами
