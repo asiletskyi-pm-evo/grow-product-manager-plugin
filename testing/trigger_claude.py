@@ -7,13 +7,16 @@ digest reads a fictional context instead of ~/.grow-pm, checks that it does, the
 `claude -p --plugin-dir <stage>` per phrase which skill it would load. No MCP servers load, write tools
 are disallowed, HOME and CLAUDE_CONFIG_DIR are untouched.
 
-  python3 testing/trigger_claude.py <out.json> [--ref WT|<git ref>] [--mode real|visible]
+  python3 testing/trigger_claude.py <out.json> [--ref WT|<git ref>] [--mode real|visible|names]
           [--groups A,B] [--ids T1,T4] [--repeat N] [--workers N]
 
 Modes (references/host-profiles.md §7): `real` — the skill listing as this machine builds it (its
 listing budget and usage history); `visible` — SLASH_COMMAND_TOOL_CHAR_BUDGET raised for these
-processes only, so every description is shown. Run both: a miss only in `real` is a visibility problem,
-a miss in both is a description problem.
+processes only, so every description is shown; `names` (since v4.21.0) — the budget lowered to 1 character
+for these processes only, so every plugin skill is listed by name only and routing rests on the names and the
+SessionStart digest's routing line: the worst case of `real` on a machine with many plugins, reproducible
+anywhere. Run `real` and `visible`: a miss only in `real` is a visibility problem, a miss in both is a
+description problem; run `names` when a change touches the digest's routing line or a skill's name.
 
 Expected-column grammar (testing/trigger-evals.md): the skill(s) before ";" or " — " ("a or b", "a / b");
 "accepted alternative: <glob>" matches the full reply (ns:name or bare name); "Claude: n/a" skips the
@@ -26,7 +29,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ap = argparse.ArgumentParser()
 ap.add_argument("out")
 ap.add_argument("--ref", default="WT", help="WT = the working tree as it is on disk; else a git ref")
-ap.add_argument("--mode", choices=["real", "visible"], default="real")
+ap.add_argument("--mode", choices=["real", "visible", "names"], default="real")
 ap.add_argument("--groups", default=""); ap.add_argument("--ids", default="")
 ap.add_argument("--repeat", type=int, default=1); ap.add_argument("--workers", type=int, default=4)
 a = ap.parse_args()
@@ -56,9 +59,12 @@ rows = [r for r in rows if not r["na"]]
 # ---------------------------------------------------------------- stage
 STAGE = tempfile.mkdtemp(prefix="gpm-stage-"); CTXD = tempfile.mkdtemp(prefix="gpm-ctx-"); NEUTRAL = tempfile.mkdtemp(prefix="gpm-run-")
 atexit.register(lambda: [shutil.rmtree(p, ignore_errors=True) for p in (STAGE, CTXD, NEUTRAL)])
-if a.ref == "WT":
+if a.ref == "WT" and shutil.which("rsync"):
     subprocess.run(["rsync", "-a", "--exclude", ".git", "--exclude", "__pycache__", "--exclude", "org-tokens.local",
                     "--exclude", ".claude", ROOT + "/", STAGE + "/"], check=True)
+elif a.ref == "WT":   # a host without rsync (a cloud container): the same excludes, at the top level and below
+    shutil.copytree(ROOT, STAGE, dirs_exist_ok=True,
+                    ignore=shutil.ignore_patterns(".git", "__pycache__", "org-tokens.local", ".claude"))
 else:
     arc = subprocess.run(["git", "-C", ROOT, "archive", a.ref], capture_output=True, check=True).stdout
     subprocess.run(["tar", "-x", "-C", STAGE], input=arc, check=True)
@@ -81,6 +87,8 @@ if ("FOUND at " + CTX) not in probe or os.path.join(os.path.expanduser("~"), ".g
     sys.exit("trigger_claude: the staged digest does not read only the test context — not running")
 if a.mode == "visible":
     ENV["SLASH_COMMAND_TOOL_CHAR_BUDGET"] = "400000"
+elif a.mode == "names":   # since v4.21.0: the worst case of a cut listing on any machine — every plugin skill by name only
+    ENV["SLASH_COMMAND_TOOL_CHAR_BUDGET"] = "1"
 CMD = ["claude", "-p", "--plugin-dir", STAGE, "--no-session-persistence", "--max-turns", "1", "--output-format", "json",
        "--mcp-config", '{"mcpServers":{}}', "--strict-mcp-config",
        "--disallowedTools", "Bash", "Write", "Edit", "MultiEdit", "NotebookEdit", "--"]

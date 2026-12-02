@@ -745,6 +745,20 @@ else
   ok "change sync: change-sync-protocol.md, change_sync.py and the three skills agree"
 fi
 
+# --- 35. The routing map stays a map (v4.21.0) -----------------------------------
+# A host that lists skills by name only routes on the name; the SessionStart digest's routing line, built from
+# references/routing-map.md, carries the words for a skill whose name does not say them. Every entry names a real
+# skill once, the entries stay within ROUTING_MAX characters (session_start.py prints no line over it, never a cut
+# one), and the map holds no URL — the digest is header only.
+ROUTE_ERRS=$(python3 -c "import sys; sys.path.insert(0, 'scripts'); import session_start as s; print('\n'.join(s.check_routing_map('.')))" 2>&1)
+if [ -n "$ROUTE_ERRS" ]; then
+  while IFS= read -r line; do err "$line"; done <<EOF
+$ROUTE_ERRS
+EOF
+else
+  ok "routing map: $(python3 -c "import sys; sys.path.insert(0, 'scripts'); import session_start as s; e = s.routing_entries('.'); print('%d entries, %d of %d characters' % (len(e), len(' | '.join('%s — %s' % x for x in e)), s.ROUTING_MAX))")"
+fi
+
 # --- 10. Component counts in README ------------------------------------------
 # "33 skills, 3 agents, …" lives in README alone since v3.20.0: the manifests'
 # description is one sentence with no counts (check 1). Grep every count.

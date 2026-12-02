@@ -876,5 +876,58 @@ if hasattr(ss, "copies_line") and getattr(ss, "pc", None) is not None:
         check("4121.17 the hook asks to tell the user of a newer copy at a start or after /clear, not on a resume or a compaction",
               told == {None: True, "startup": True, "clear": True, "resume": False, "fork": False, "compact": False} and "v99.0.0" in hook("compact"), str(told))
 
+# --- v4.21.0: the routing line — the words that route to a skill whose name does not say them (TC-hook-4210-*)
+skills = {n for n in os.listdir(os.path.join(ROOT, "skills")) if os.path.isfile(os.path.join(ROOT, "skills", n, "SKILL.md"))}
+entries = ss.routing_entries()
+check("4210.1 the map in references/routing-map.md has entries, each a real skill, each once",
+      entries and all(s in skills for s, _ in entries) and len({s for s, _ in entries}) == len(entries), str(entries))
+line = ss.routing_line()
+check("4210.2 the routing line names every entry and stays within ROUTING_MAX",
+      line is not None and all(("%s — %s" % e) in line for e in entries)
+      and len(" | ".join("%s — %s" % e for e in entries)) <= ss.ROUTING_MAX, str(line))
+with tempfile.TemporaryDirectory() as d:
+    check("4210.3 no map → no line", ss.routing_line(d) is None)
+    os.makedirs(os.path.join(d, "references"))
+    def write_map(body):
+        with open(os.path.join(d, "references", "routing-map.md"), "w", encoding="utf-8") as f:
+            f.write("# x\n<!-- routing-map:begin -->\n%s\n<!-- routing-map:end -->\n" % body)
+    write_map("- write-concept — опиши епік\n- not an entry\n* task-creator — ignored bullet")
+    check("4210.4 only «- skill — words» lines are entries", ss.routing_entries(d) == [("write-concept", "опиши епік")], str(ss.routing_entries(d)))
+    write_map("- write-concept — " + "x" * (ss.ROUTING_MAX + 1))
+    check("4210.5 a map over ROUTING_MAX gives no line, never a cut one", ss.routing_line(d) is None)
+    # validator check 35 — each seeded defect is named, the real map is clean
+    for n in ("write-concept", "task-creator"):
+        os.makedirs(os.path.join(d, "skills", n))
+        open(os.path.join(d, "skills", n, "SKILL.md"), "w").close()
+    seeds = [
+        ("no entries", "", "no entries"),
+        ("not a skill", "- zorg-helper — опиши епік", "'zorg-helper' is not a skill"),
+        ("two entries", "- task-creator — задачі\n- task-creator — ще задачі", "'task-creator' has two entries"),
+        ("a URL", "- write-concept — дивись https://zorg.example/wiki", "holds a URL"),
+        ("over the cap", "- write-concept — " + "x" * (ss.ROUTING_MAX + 1), "keep them within %d" % ss.ROUTING_MAX),
+    ]
+    for label, body, want in seeds:
+        write_map(body)
+        errs = ss.check_routing_map(d)
+        check("4210.8 check 35 fires on %s" % label, any(want in e for e in errs), str(errs))
+    write_map("- write-concept — опиши епік\n- task-creator — задачі в Epic")
+    check("4210.9 …and passes a sound map", ss.check_routing_map(d) == [], str(ss.check_routing_map(d)))
+check("4210.10 the shipped map passes check 35", ss.check_routing_map(ROOT) == [], str(ss.check_routing_map(ROOT)))
+with tempfile.TemporaryDirectory() as d:
+    home, cwd = os.path.join(d, "home"), os.path.join(d, "work"); os.makedirs(home); os.makedirs(cwd)
+    env = dict(os.environ, HOME=home); env.pop("CLAUDE_ENV_FILE", None); env.pop("CLAUDE_PROJECT_DIR", None)
+    def hook_out():
+        p = subprocess.run([sys.executable, os.path.join(ROOT, "scripts", "session_start.py")],
+                           input=json.dumps({"cwd": cwd}), capture_output=True, text=True, env=env)
+        return json.loads(p.stdout)["hookSpecificOutput"]["additionalContext"]
+    out = hook_out()
+    check("4210.6 the hook prints the routing line last when local-context.md is not visible",
+          "NOT VISIBLE" in out and out.splitlines()[-1] == ss.routing_line(), out)
+    os.makedirs(os.path.join(home, ".grow-pm"))
+    with open(os.path.join(home, ".grow-pm", "local-context.md"), "w", encoding="utf-8") as f:
+        f.write(example)
+    out = hook_out()
+    check("4210.7 …and when it is found, after the digest", "local-context.md: FOUND" in out and out.splitlines()[-1] == ss.routing_line(), out)
+
 print("RESULT:", "GREEN ✅" if not fails else "RED ❌")
 sys.exit(1 if fails else 0)
