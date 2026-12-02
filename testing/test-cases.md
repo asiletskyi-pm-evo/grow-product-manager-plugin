@@ -4,6 +4,14 @@
 >
 > **This registry is not exhaustive** — see "Coverage gaps" at the bottom. A defect class belongs in `skill_lint.py` as a check, not here as a case: a hand-run case can report "pass" while the defect is live (that is how `TC-reg-rename-02` missed a stale name). Add cases only for what a static check genuinely cannot see.
 
+## Release v4.21.0 — «Маршрут без описів»: the routing line (added 2026-12-02)
+
+- **TC-hook-4210-routing** | `python3 testing/session_start_test.py` (cases 4210.*) | expected: the map's entries are real skills, once each; the line names them all within `ROUTING_MAX`; no map, or one over the cap, prints no line; the hook ends with the line with and without a `local-context.md`; check 35 fires on each seeded defect and passes the shipped map | **pass** (2026-12-02, cloud) — cases 4210.* green; the suite's two other reds (a WAL index copy, a live summary's timing) fail the same on `main` in this container
+- **TC-route-4210-names** | `python3 testing/trigger_claude.py out.json --mode names` | expected: Group AD 7/7 with every skill listed by name only; no phrase that passes on `main` fails by majority of 3 | **pass** (2026-12-02, cloud, claude-fable-5-2) — 277/284 against 224/284 on `main`, AD 7/7 against 2/7; L5, O4, O8, R4 fail on `main` too; L11, S10, T1 flip between runs on both
+- **TC-route-4210-visible** | `python3 testing/trigger_claude.py out.json --mode visible` | expected: no regression with every description shown | **pass** (2026-12-02, cloud) — 284/284 on the map before its last two entries changed; Group K 13/13 on the final map
+- **TC-route-4210-final-mac** | `--mode names` and `--mode visible`, all groups, on the final map | expected: no phrase that passes on `main` fails by majority of 3 | _pending_ — the cloud run stopped at the account's usage limit after Group K
+- **TC-route-4210-real-mac** | `--mode real --groups AD` on the maintainer's Mac, where AD was 9/21 | expected: AD 7/7 | _pending_ — runs on the Mac
+
 ## Release v4.19.0 — «Ланцюжок епіка»: the epic chain (added 2026-12-01)
 
 - **TC-sync-4200-planner** | `env -u GROW_PM_CONTEXT_PATH -u GROW_PM_PROVIDER_PATHS python3 testing/change_sync_test.py` | expected: the delta of FR and AC rows (changed, added, struck = removed, renumbered); a task not started is edited, one in progress gets a comment and a held edit, a closed one a follow-up and its link (none when an open task carries the item); an added FR gets one new task; untraced and other-page tasks are never touched; the page as the draft plans nothing; `pending` replays only what was left; `record` changes only `change_sync` (LF and CRLF); markdown and HTML read alike; bad input exits 2; the protocol check is clean and names a drift | **pass** (2026-12-01)

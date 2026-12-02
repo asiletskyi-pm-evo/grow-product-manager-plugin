@@ -29,8 +29,8 @@ The line never names a person, a product, a team, a URL or an id — the digest 
 - product-research — план дослідження, «досліди, як конкуренти зробили…», бенчмарки, огляд практик, синтез інтерв'ю
 - product-landscape — реєстр конкурентів і суміжних продуктів, не їхні рішення
 - knowledge-library — джерела, вікі з них, глосарій («як ми називаємо»), стиль письма, мої інструменти
-- context-connect — підключитися до спільного ядра команди, «онови мій пакет з ядра»
-- context-navigator — «знайди в контексті» чи в ядрі, хто за що відповідає
+- context-connect — «підключи мене до спільного ядра чи вейлта команди», «онови мій пакет з ядра»
+- context-navigator — «знайди в контексті» чи в ядрі, «що ти про мене знаєш», хто за що відповідає
 - plugin-configurator — конфігурація плагіна, Obsidian-вейлт, тестові акаунти
 - design-bridge — дека / deck, hi-fi, design handoff, дизайн-рев'ю у Figma
 - brainstorm-features — згенеруй гіпотези чи фічі, ICE, дебати ролей
