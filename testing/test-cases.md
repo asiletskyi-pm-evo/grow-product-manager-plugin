@@ -10,7 +10,7 @@
 - **TC-route-4210-names** | `python3 testing/trigger_claude.py out.json --mode names` | expected: Group AD 7/7 with every skill listed by name only; no phrase that passes on `main` fails by majority of 3 | **pass** (2026-12-02, cloud, claude-fable-5-2) — 277/284 against 224/284 on `main`, AD 7/7 against 2/7; L5, O4, O8, R4 fail on `main` too; L11, S10, T1 flip between runs on both
 - **TC-route-4210-visible** | `python3 testing/trigger_claude.py out.json --mode visible` | expected: no regression with every description shown | **pass** (2026-12-02, cloud) — 284/284 on the map before its last two entries changed; Group K 13/13 on the final map
 - **TC-route-4210-final-mac** | `--mode names` and `--mode visible`, all groups, on the final map | expected: no phrase that passes on `main` fails by majority of 3 | _pending_ — the cloud run stopped at the account's usage limit after Group K
-- **TC-route-4210-real-mac** | `--mode real --groups AD` on the maintainer's Mac, where AD was 9/21 | expected: AD 7/7 | _pending_ — runs on the Mac
+- **TC-route-4210-real-mac** | `--mode real --groups AD` on the maintainer's Mac, where AD was 9/21 | expected: AD 7/7 | **pass** (2026-12-02, Mac, claude-opus-5-5 — the account's Fable limit was spent) — 21/21 over three runs; `main` d833eca on the same model and machine 9/21 (AD1–AD3 and AD7 0/3, all to task-creator)
 
 ## Release v4.19.0 — «Ланцюжок епіка»: the epic chain (added 2026-12-01)
 

@@ -30,8 +30,9 @@ When a skill changes, its version is bumped independently. The plugin version is
 | `names` — every skill by name only | 224/284 · AD 2/7 | **277/284 · AD 7/7** |
 | `visible` — every description shown | — | **284/284** |
 | `real` — this container's listing | AD 14/14 (2 runs) | — |
+| `real` — the maintainer's Mac, claude-opus-5-5, ×3 | AD 9/21 | **AD 21/21** |
 
-The seven phrases left in `names` (L5, L11, O4, O8, R4, S10, T1) fail on `main` too, or flip between runs on both; the two entries refined after the full run (`context-connect`, `context-navigator`) were re-run on Group K (13/13 in both modes) and on L11, T1 and S10 three times each (3/3, 3/3, 2/3) before the account's usage limit stopped the run; Groups L, N, S, T, U and V on the final map are left to the Mac's run (`testing/trigger-evals.md` → Results log). The container's own `real` listing showed every description, so the Mac's `real` run is the other one left to do.
+The seven phrases left in `names` (L5, L11, O4, O8, R4, S10, T1) fail on `main` too, or flip between runs on both; the two entries refined after the full run (`context-connect`, `context-navigator`) were re-run on Group K (13/13 in both modes) and on L11, T1 and S10 three times each (3/3, 3/3, 2/3) before the account's usage limit stopped the run; Groups L, N, S, T, U and V on the final map are left to the Mac's run (`testing/trigger-evals.md` → Results log). The container's own `real` listing showed every description; on the Mac, as Claude Code lists skills there, Group AD is 21/21 against 9/21 on `main`.
 
 ### Files
 
@@ -49,7 +50,7 @@ The seven phrases left in `names` (L5, L11, O4, O8, R4, S10, T1) fail on `main` 
 ### Known limits
 
 - **Codex is not measured.** The digest reaches Codex once its hooks are trusted (`AGENTS.md`, gap 3); whether the routing line changes routing there is not measured.
-- **Two runs are still to do on the Mac.** `real` on a crowded machine (the cloud container lists every description; the Mac is where Group AD was 9/21), and the full `names` and `visible` runs on the final map — the cloud run of Groups L, N, S, T, U and V after the last two entries changed stopped at the account's usage limit.
+- **The full run on the final map is still to do.** The cloud run of Groups L, N, S, T, U and V in `names` and `visible` after the last two entries changed stopped at the account's usage limit.
 - **The line costs context.** About 1,700 characters in every session on every host; the cap is the price, and an entry has to earn its place by a measured miss.
 
 ### Backwards compatibility
