@@ -191,7 +191,8 @@
                                 plugin folder. No vault and no core folder: exit 3; rebuild while another process holds
                                 index.lock: exit 4. CTX_RESULT: action, schema, updated, files, sections, pending,
                                 skipped_dataless, download (with it, an index error too)
-  search --q TEXT [--q TEXT …] [--skill S] [--product P] [--limit N] [--sources own,local,mcp] [--no-hints] [--json]
+  search --q TEXT [--q TEXT …] [--skill S] [--product P] [--limit N] [--sources own,local,mcp] [--no-hints] [--brief] [--json]
+                                (--brief since v4.22.0: the same candidates, each shorter — ctx_search.brief)
                                 (since v3.16.0; scripts/ctx_search.py) the first --q is the question, the others its
                                 variants (--q-stdin, since v4.11.1: more requests, one per line, from stdin — a name or a
                                 phrase from a note never stands in the command line): the section index (refreshed first, 30 s), the local indexes and the MCP of a
@@ -2238,8 +2239,8 @@ def _search_kinds(value):
 SEARCH_ACTIONS = ("remember", "forget", "eval")
 _SEARCH_OPTS = {"q": "--q", "get": "--get", "skill": "--skill", "product": "--product", "limit": "--limit",
                 "sources": "--sources", "no_hints": "--no-hints", "pick": "--pick", "not_": "--not", "golden": "--golden",
-                "full": "--full", "type_": "--type"}
-_SEARCH_TAKES = {None: ("q", "get", "skill", "product", "limit", "sources", "no_hints", "full", "type_"),
+                "full": "--full", "type_": "--type", "brief": "--brief"}
+_SEARCH_TAKES = {None: ("q", "get", "skill", "product", "limit", "sources", "no_hints", "full", "type_", "brief"),
                  "remember": ("q", "product", "pick", "not_"), "forget": ("q", "product"),
                  "eval": ("golden", "no_hints", "sources")}
 
@@ -2311,6 +2312,8 @@ def cmd_search(a, c):
     if a.action == "eval":
         _trust_prelude(c)
         return _search_eval(a, c)
+    if a.brief and (a.get is not None or a.type_ is not None):
+        raise Usage("--brief goes with --q: the list of candidates")
     if a.type_ is not None:
         return _search_type(a, c)
     if a.full and a.get is None:
@@ -2346,6 +2349,8 @@ def cmd_search(a, c):
             raise Usage("no such skill: %s" % a.skill)
     res = cs_.run(sctx, a.q, skill=a.skill, product=a.product, limit=limit, which=which, use_hints=not a.no_hints)
     last = res.pop("last", {})
+    if a.brief:                                            # since v4.22.0: the same pool, a shorter line per candidate
+        res["candidates"] = [cs_.brief(x) for x in res["candidates"]]
     said = sum(1 for s in res["sources"] if s["answered"])
     res = dict(res, command="search", counts={"candidates": len(res["candidates"]), "sources": said,
                                               "skipped": len(res["sources"]) - said})
@@ -4247,6 +4252,7 @@ def build_parser():
     sp.add_argument("--q-stdin", dest="q_stdin", action="store_true")
     sp.add_argument("--skill"); sp.add_argument("--product"); sp.add_argument("--limit", type=int)
     sp.add_argument("--sources"); sp.add_argument("--no-hints", action="store_true"); sp.add_argument("--json", action="store_true")
+    sp.add_argument("--brief", action="store_true")
     sp.add_argument("--pick", action="append", metavar="ID|PATH")
     sp.add_argument("--not", dest="not_", action="append", metavar="ID|PATH")
     sp.add_argument("--golden", metavar="PATH")

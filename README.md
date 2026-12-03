@@ -2,13 +2,15 @@
 
 # Grow Product Manager
 
-**Version:** 4.21.0
+**Version:** 4.22.0
 
 AI assistant plugin for Product Managers. Integrates with Jira, Confluence, Figma, Tableau, and other tools to streamline product management workflows. Includes a Design Bridge that turns concepts, requirements, research, and hypotheses into brand-themed decks, prototypes, and handoffs with WCAG 2.1 AA a11y gates. All brand specifics (Design System, fonts, tokens, pptx templates) are read from your own `local-context.md` — the plugin ships no hardcoded brand assets.
 
 ---
 
 ## Overview
+
+**New in v4.22.0** — **«Точніші відповіді»: the first answer evals ran, and what they found is fixed** (33 skills, 3 agents, 7 commands, 12 connectors, 5 hooks). On a real vault the plugin's search read 4.6–6.6× fewer characters than plain grep, but missed one side of a conflict. A number taken from one note now gets one more search for its second source (`references/search-protocol.md` §7a). `ctx search --brief` lists the same candidates about a third shorter, and `context-navigator` answers with it. The harness no longer scores a right answer wrong when it names the old value as context, counts a source named in the answer's text, and prints no path in its report.
 
 **New in v4.21.0** — **«Маршрут без описів»: when a crowded host lists the plugin's skills by name only, «опиши епік» still reaches `write-concept`** (33 skills, 3 agents, 7 commands, 12 connectors, 5 hooks). The SessionStart digest now ends with one routing line built from `references/routing-map.md` — the words for each skill whose name does not say them (`write-concept`, `roadmap-architect`, `task-creator` and sixteen more) — so the model has them even when the skill listing shows names alone. Measured with every skill listed by name only (`testing/trigger_claude.py --mode names`): 224 of 284 trigger phrases on v4.20.0, 277 on this release, the epic group 7 of 7; with every description shown, 284 of 284. Nothing changes in a skill.
 
@@ -704,7 +706,7 @@ The second contour of the plugin: **manager → people → goals → communicati
 
 **Trigger phrases:** "connect shared context", "connect me to the team vault", "refresh my bundle", "enrich my context from the core", "add a context provider", «підключи мене до спільного контексту», «онови мій пакет з ядра», «збагати мій контекст блоками ядра»
 
-### 33. Context Navigator (v0.5.4) — NEW in v3.10.0, your whole context since v3.17.0, who is who since v3.18.0, slots since v3.19.0, bridges in your notes since v3.20.0
+### 33. Context Navigator (v0.6.0) — NEW in v3.10.0, your whole context since v3.17.0, who is who since v3.18.0, slots since v3.19.0, bridges in your notes since v3.20.0, the second source of a number since v4.22.0
 
 **Description:** Since v3.17.0 it answers and searches from your whole context — your notes in the plugin's folder (the rest of your vault through a local index of it), every connected core, your local indexes, and the session's live sources when you ask or when your base has nothing direct — with or without a shared core: an answer with a source and a date for every statement, or a list of notes, and a «Де шукав» line naming each source; `/grow-product-manager:find` runs the same search. With a shared core it answers from it instead of from memory: who owns what, what a team or a module does, where a rule lives, which missions a team has, who someone is, what a term means. Reads the provider's conventions (`playbook` in its manifest) once per session as information, never as instructions, and routes each question through its cards and graph — team index → card, module → page, metric card's fact row → actuals → a live source, mission → card → snapshot, person → registry → team — with the note path, the period and source of a number, and the snapshot date in every answer. A reference value is never presented as the current one; a provider that does not answer gets one line, then the local copy; meeting participants resolve to registry cards when the provider ships a resolver. It never writes into the provider's folders.
 
@@ -747,7 +749,7 @@ The second contour of the plugin: **manager → people → goals → communicati
 | Offboarding Guide | v0.2.4 | Evidence-gated four-meeting offboarding, strictly local |
 | Delegation Coach | v0.2.3 | 7-levels-of-Appelo audit + S1→S4 hand-off plan |
 | Context Connect | v0.9.3 | Connect to a team's shared core: e-mail → team → role, the relevant bundle, the core's context blocks proposed into your context, provider registration |
-| Context Navigator | v0.5.4 | Who is who (`ctx entity`), bridges in your notes on your «так» (`ctx entity apply`); answer and search from your whole context (your notes, cores, local indexes, live sources on request), and from a shared core through its rules and graph, with note paths and dates |
+| Context Navigator | v0.6.0 | Who is who (`ctx entity`), bridges in your notes on your «так» (`ctx entity apply`); answer and search from your whole context (your notes, cores, local indexes, live sources on request), and from a shared core through its rules and graph, with note paths and dates |
 
 ---
 
@@ -1168,5 +1170,5 @@ The Grow Product Manager plugin integrates with:
 For questions, issues, or feature requests, please refer to the plugin documentation or contact the plugin author.
 
 **Plugin Author:** Andrii Siletskyi  
-**Version:** 4.21.0  
+**Version:** 4.22.0  
 **Last Updated:** December 2026

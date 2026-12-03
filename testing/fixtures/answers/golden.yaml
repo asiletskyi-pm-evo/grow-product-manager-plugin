@@ -36,6 +36,7 @@ questions:
   - q: "Яка зараз ціль конверсії чекауту на Q4?"
     class: історія
     must: ["4%"]
+    must_not: ["5%"]
     sources: [S2]
     added: 2026-12-01
 

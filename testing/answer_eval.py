@@ -21,8 +21,9 @@ It holds no data of any organisation: every question, point and source comes fro
       relative to ROOT (the vault for the base, the raw folder for the raw arm); the harness measures it, never the
       agent. Prints a block per arm (a table side by side when there are two) and ends with `SCORE {json}`:
         correct        the share of the rows with an answer where every `must` point is said, no `must_not` is, and
-                       the agent did not give up
-        correct_cited  …and a source of the row is cited
+                       the agent did not give up — a `must_not` said beside every `must` point is context, not wrong
+                       (since v4.22.0)
+        correct_cited  …and a source of the row is cited: in `cited`, or its title named in the answer's text
         judged         `correct`, with an answer's `judge_ok` (an LM judge's verdict on a paraphrase) where it has one
         points         the share of every `must` point said, over the rows with an answer
         empty_clean    the share of the empty rows (class порожній) answered «нічого» with no `must_not` said
@@ -32,7 +33,8 @@ It holds no data of any organisation: every question, point and source comes fro
         calls, tokens  medians of what the runner recorded, with how many rows had them
         by_class       {class: [correct, rows]}; missing: the rows of the set with no answer
 
-Exit 0, or 3 on a golden set or an answers file this harness does not take (the reason printed). Stdlib only; run
+The report names no path: a read it could not measure is a count (the paths are in --json, which also holds the
+questions — never for a real vault). Exit 0, or 3 on a golden set or an answers file this harness does not take (the reason printed). Stdlib only; run
 from the repo root.
 """
 import argparse
@@ -218,19 +220,39 @@ def _answers(folder):
     return out
 
 
-def _cites(cited, ids, sources):
-    """Whether one of `cited` names one of the sources `ids`: by id, by ref, or by the ref's file name."""
-    names = set()
+TITLE_MIN = 4       # a source's title named in an answer's text counts as its citation from this many characters
+
+
+def _cites(cited, ids, sources, text=""):
+    """Whether the answer cites one of the sources `ids`: one of `cited` names it by id, by ref, or by the ref's file
+    name — or (since v4.22.0) the answer's `text` names the source's title, the ref's file name without its extension,
+    as a brief asks («every value with its source note and day») and as a wiki writes it (`[<title>|<day>]`). A base
+    arm cites the wiki note it read; the title of the raw document behind the value is in its text."""
+    names, titles = set(), set()
     for i in ids:
         ref = sources[i]
         base = os.path.basename(ref)
-        names |= {N(i), N(ref), N(base), N(os.path.splitext(base)[0])}
+        title = N(os.path.splitext(base)[0])
+        names |= {N(i), N(ref), N(base), title}
+        if len(title) >= TITLE_MIN:
+            titles.add(title)
     for c in cited or []:
         c = N(c).strip("[]")
         c = c.split("|", 1)[0].strip()
         if c in names or N(os.path.basename(c)) in names or N(os.path.splitext(os.path.basename(c))[0]) in names:
             return True
-    return False
+    t = N(text)
+    return any(title in t for title in titles)
+
+
+def _wrong(row, text, hits):
+    """The `must_not` statements an answer makes wrong (since v4.22.0): one said counts only where it stands in for the
+    answer — on an empty row always, elsewhere when a `must` point is missing. A right answer that also names the value
+    a `must_not` holds as context («18%, у вересні було 16%»; «4%, була 5%») is not wrong."""
+    said_ = [p for p in row["must_not"] if said(p, text)]
+    if row["class"] == EMPTY or not all(hits):
+        return said_
+    return []
 
 
 def _chars(read, root, cache):
@@ -277,7 +299,7 @@ def score_arm(rows, sources, folder, root):
         text = a["answer"]
         nothing = bool(a.get("nothing"))
         hits = [said(p, text) for p in row["must"]]
-        bad = [p for p in row["must_not"] if said(p, text)]
+        bad = _wrong(row, text, hits)
         c, unk = _chars(a.get("read"), root, cache)
         c += int(a.get("extra_chars") or 0)
         chars.append(c)
@@ -301,7 +323,7 @@ def score_arm(rows, sources, folder, root):
         points += sum(hits)
         points_n += len(hits)
         ok = all(hits) and not bad and not nothing
-        cites = _cites(a.get("cited"), row["sources"], sources)
+        cites = _cites(a.get("cited"), row["sources"], sources, text)
         correct += ok
         cited_ok += ok and cites
         judged += a["judge_ok"] if isinstance(a.get("judge_ok"), bool) else ok
@@ -370,9 +392,8 @@ def report(res):
         r = res[n]
         if r["missing"]:
             lines.append("%s: без відповіді %d" % (n, r["missing"]))
-        if r["unknown_reads"]:
-            lines.append("%s: не знайдено для ціни %d шляхів (%s)" % (n, len(r["unknown_reads"]),
-                                                                   ", ".join(r["unknown_reads"][:3])))
+        if r["unknown_reads"]:      # a count only: a path of a real vault never leaves the report (since v4.22.0)
+            lines.append("%s: не знайдено для ціни %d шляхів (вони — у --json)" % (n, len(r["unknown_reads"])))
     return "\n".join(lines)
 
 
