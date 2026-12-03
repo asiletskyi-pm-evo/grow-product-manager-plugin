@@ -12,6 +12,55 @@ When a skill changes, its version is bumped independently. The plugin version is
 
 ---
 
+## v4.21.0 «Маршрут без описів» (2026-12-02)
+
+**When the host lists the plugin's skills by name only, «опиши епік» still reaches `write-concept`, not `task-creator`.** A machine with many plugins passes Claude Code's skill-listing budget, and the least-used skills are listed by name alone (`host-profiles.md` §7). The model then routes on the name, and `task-creator` wins «опиши епік», «describe the epic» and «заведи епік у Jira» over `write-concept` and `roadmap-architect`, whose descriptions it cannot see: Group AD was 9/21 as listed on the maintainer's Mac (v4.19.0 Known limits). A guard in a visible description cannot fix that — two were tried in `task-creator` and moved nothing — and the descriptions are at their 10,000-character cap. What is in context whatever the listing shows is the SessionStart digest, so the words now travel there.
+
+### What changes
+
+- **`references/routing-map.md`** (new) — the words that route to a skill whose name does not say them: 19 entries (the epic chain — `write-concept`, `roadmap-architect`, `requirements-creator`, `task-creator` — and the planning, research, context, design and setup skills the names-only run sent elsewhere), what belongs in the map and what does not, and the rule that an entry is earned by a measured miss it fixes.
+- **The SessionStart digest** (`scripts/session_start.py`) ends with one line `Routing: …` built from that map, whether or not `local-context.md` is found; a description that is shown still wins. A missing or broken map prints no line; a map over `ROUTING_MAX` (1,700 characters) prints none either, never a cut one.
+- **`testing/trigger_claude.py --mode names`** — the listing budget lowered to 1 character for the test processes, so every plugin skill is listed by name only: the worst case of a crowded machine, reproducible on any machine, including a cloud container. Without `rsync` the stage is copied with the same excludes.
+- **Validator check 35** — every entry is a real skill, once; no URL; within `ROUTING_MAX`. The check is `session_start.check_routing_map`, seeded in `testing/session_start_test.py`.
+
+### Measured (2026-12-02, Claude Code 2.1.334 in a cloud container, claude-fable-5-2, `trigger_claude.py`, 284 phrases)
+
+| Run | `main` (v4.20.0) | this branch |
+|---|---|---|
+| `names` — every skill by name only | 224/284 · AD 2/7 | **277/284 · AD 7/7** |
+| `visible` — every description shown | — | **284/284** |
+| `real` — this container's listing | AD 14/14 (2 runs) | — |
+| `real` — the maintainer's Mac, claude-opus-5-5, ×3 | AD 9/21 | **AD 21/21** |
+| `names` — the Mac, claude-opus-5-5 | 207/284 · AD 2/7 | **274/284** |
+| `visible` — the Mac, claude-opus-5-5 | — | **281/284** |
+
+The seven phrases left in `names` (L5, L11, O4, O8, R4, S10, T1) fail on `main` too, or flip between runs on both; the two entries refined after the full run (`context-connect`, `context-navigator`) were re-run on Group K (13/13 in both modes) and on L11, T1 and S10 three times each (3/3, 3/3, 2/3) before the account's usage limit stopped the run; Groups L, N, S, T, U and V on the final map are left to the Mac's run (`testing/trigger-evals.md` → Results log). The container's own `real` listing showed every description; on the Mac, as Claude Code lists skills there, Group AD is 21/21 against 9/21 on `main`.
+
+### Files
+
+| File | Change |
+|---|---|
+| `references/routing-map.md` | new |
+| `scripts/session_start.py` | `routing_entries`, `routing_line`, `check_routing_map`; the routing line after the digest |
+| `testing/session_start_test.py` | TC-hook-4210-*: the map, the line, a missing and an oversized map, the hook with and without a context, check 35's seeds |
+| `testing/trigger_claude.py` | mode `names`; a stage without `rsync` |
+| `testing/validate-consistency.sh` | check 35 |
+| `testing/trigger-evals.md`, `testing/test-cases.md` | mode `names`; the run in the Results log; TC-route-4210-* |
+| `references/host-profiles.md` §7, `references/harness-map.md`, `AGENTS.md` | the routing line, where it lives |
+| `README.md` | «New in v4.21.0» |
+
+### Known limits
+
+- **Codex is not measured.** The digest reaches Codex once its hooks are trusted (`AGENTS.md`, gap 3); whether the routing line changes routing there is not measured.
+- **The last refinements were checked by group, not by a full run.** After the Mac's full run (at 339d9c5) three phrases broke by majority of three — S5 and R8 in `names`, N7 in `visible` — and four entries changed (`requirements-creator`: an AI feature's spec; `plugin-configurator`: «моя роль»; `product-research`: interviews *with users*; `product-landscape`: shorter). Groups E, H, J, L, N, O, R, S, T, U, V, Y, AC and AD were re-run in both modes on claude-opus-5-5 (the account's Fable limit was spent); what is left fails the same on `main`, except N7 «підготуй мене до 1-1 з продавцем», which passes by majority on the Mac (2/3, once to `product-research`) against 3/3 on `main`.
+- **The line costs context.** About 1,700 characters in every session on every host; the cap is the price, and an entry has to earn its place by a measured miss.
+
+### Backwards compatibility
+
+Nothing changes in a skill. The digest gains one line at its end; a host without hooks sees no change and routes as before, on the descriptions and the `## Routing` sections.
+
+---
+
 ## v4.20.0 «Синхронізація змін» (2026-12-01)
 
 **After a grooming, a discussion or a design change, the requirements page and the feature's Jira tasks move together.** The second release of the programme «Ланцюжок поставки» (B-9). Until now a change decided at a grooming lived in the meeting notes: `meeting-processor` offered only new tasks, `requirements-creator` Analyze & Improve checked the quality of the text but did not carry a change from elsewhere, `task-creator` only created, and nothing knew which task implements which requirement — a task named its page, not the numbers in it. By the maintainer's choices: one owner, `requirements-creator` mode Sync, with one preview and one «так» for the page and the tasks (Р43); and each task by its status — a task not started is edited, one in progress gets a comment, a closed one is never edited (Р44). The concept and the story map are not synced with them: one line at the end offers it (Р45).

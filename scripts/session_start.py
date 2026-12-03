@@ -24,6 +24,10 @@ Design rules (see references/harness-map.md → hooks):
   copies on the machine (`plugin_copies.py`), read within 0.5 s: versions, host names and
   folders with their ids as `*`. It says where a copy lags; it never asks a server which
   version is the newest.
+- The routing line (since v4.21.0) comes from the block of references/routing-map.md: the
+  words that route to a skill whose name does not say them, for a host that lists skills by
+  name only. Printed whether or not local-context.md is found; a missing or malformed map
+  prints nothing.
 """
 import datetime
 import glob
@@ -53,6 +57,7 @@ REG_DEADLINE_S = 2.0  # …and all of them together (since v3.14): N evicted fil
 INDEX_READ_S = 0.2    # seconds the search index's index.json may take to read (since v3.16.0)
 COPIES_READ_S = 0.5   # seconds the manifests of this plugin's other copies may take to read (since v4.12.1)
 COPIES_SHOWN = 4      # copies the `plugin copies:` line names; the rest is "+N"
+ROUTING_MAX = 1700    # characters of the routing map's entries together (== validator check 35)
 ROLE_ENUM = {"pm", "head_of_product", "cpo", "product_designer", "product_analyst",
              "ux_researcher", "eng_lead", "business_owner", "other"}  # == references/role-profiles.md §2
 
@@ -601,6 +606,58 @@ def digest(path, facts, searched, version):
     return "\n".join(lines[:MAX_LINES])
 
 
+def routing_entries(root=None):
+    """The entries of references/routing-map.md's block, as (skill, words) pairs — [] when absent."""
+    try:
+        with open(os.path.join(root or PLUGIN_ROOT, "references", "routing-map.md"), encoding="utf-8") as f:
+            text = f.read()
+    except Exception:
+        return []
+    m = re.search(r"<!-- routing-map:begin -->(.*?)<!-- routing-map:end -->", text, re.S)
+    if not m:
+        return []
+    out = []
+    for line in m.group(1).splitlines():
+        e = re.match(r"\s*-\s+([a-z][a-z0-9-]+)\s+—\s+(.+?)\s*$", line)
+        if e:
+            out.append((e.group(1), e.group(2)))
+    return out
+
+
+def routing_line(root=None):
+    """One line for the digest (since v4.21.0): a cut skill listing shows some skills by name only."""
+    entries = routing_entries(root)
+    body = " | ".join("%s — %s" % e for e in entries)
+    if not entries or len(body) > ROUTING_MAX:   # over the cap the map is broken, not cut: check 35 fails the build
+        return None
+    return ("Routing: a crowded host may list Grow PM skills by name only — route by these words, not by the "
+            "name (the skill's description wins where it is shown): " + body)
+
+
+def check_routing_map(root="."):
+    """Validator check 35: the problems of the routing map, one line each — [] when it is sound."""
+    errs, name = [], "references/routing-map.md"
+    skills_dir = os.path.join(root, "skills")
+    names = {n for n in os.listdir(skills_dir) if os.path.isfile(os.path.join(skills_dir, n, "SKILL.md"))}
+    entries = routing_entries(root)
+    if not entries:
+        errs.append("%s: no entries between <!-- routing-map:begin --> and <!-- routing-map:end -->" % name)
+    seen = set()
+    for skill, words in entries:
+        if skill not in names:
+            errs.append("%s: '%s' is not a skill" % (name, skill))
+        if skill in seen:
+            errs.append("%s: '%s' has two entries — one per skill" % (name, skill))
+        seen.add(skill)
+        if re.search(r"https?://|www\.", words):
+            errs.append("%s: the entry of '%s' holds a URL — the digest is header only" % (name, skill))
+    size = len(" | ".join("%s — %s" % e for e in entries))
+    if size > ROUTING_MAX:
+        errs.append("%s: the entries are %d characters; keep them within %d — the digest prints no routing line over it"
+                    % (name, size, ROUTING_MAX))
+    return errs
+
+
 def not_found(searched, version):
     shown = [p for p in searched if "*" not in p][:6]
     return "\n".join([
@@ -659,6 +716,12 @@ def main():
         copies = None
     if copies:
         text += "\n" + copies
+    try:
+        routing = routing_line()
+    except Exception:  # noqa: BLE001
+        routing = None
+    if routing:
+        text += "\n" + routing
     print(json.dumps({"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": text}}))
 
 

@@ -2,13 +2,15 @@
 
 # Grow Product Manager
 
-**Version:** 4.20.0
+**Version:** 4.21.0
 
 AI assistant plugin for Product Managers. Integrates with Jira, Confluence, Figma, Tableau, and other tools to streamline product management workflows. Includes a Design Bridge that turns concepts, requirements, research, and hypotheses into brand-themed decks, prototypes, and handoffs with WCAG 2.1 AA a11y gates. All brand specifics (Design System, fonts, tokens, pptx templates) are read from your own `local-context.md` — the plugin ships no hardcoded brand assets.
 
 ---
 
 ## Overview
+
+**New in v4.21.0** — **«Маршрут без описів»: when a crowded host lists the plugin's skills by name only, «опиши епік» still reaches `write-concept`** (33 skills, 3 agents, 7 commands, 12 connectors, 5 hooks). The SessionStart digest now ends with one routing line built from `references/routing-map.md` — the words for each skill whose name does not say them (`write-concept`, `roadmap-architect`, `task-creator` and sixteen more) — so the model has them even when the skill listing shows names alone. Measured with every skill listed by name only (`testing/trigger_claude.py --mode names`): 224 of 284 trigger phrases on v4.20.0, 277 on this release, the epic group 7 of 7; with every description shown, 284 of 284. Nothing changes in a skill.
 
 **New in v4.20.0** — **«Синхронізація змін»: after a grooming or a design change, the requirements page and the feature's Jira tasks move together, in one «так»** (33 skills, 3 agents, 7 commands, 12 connectors, 5 hooks). The second release of the programme «Ланцюжок поставки». `requirements-creator` 0.18.0 gets the mode Sync: it reads the page, the source of the change (a processed meeting, the frames named, the page's comments, your words) and the feature's tasks, drafts the page with the change — numbers kept, a removed item struck through, never deleted — and shows one preview: the delta of the numbered requirements and acceptance criteria, each with its source, and what every task gets by its status. A task not started is edited; one in progress gets a comment and its edit waits for your word; a closed task is never edited — it gets a follow-up task linked to it. A new requirement gets a new task drafted by `task-creator`'s rules. `task-creator` 0.18.0 writes the numbers a task implements on its Requirements line, so the sync finds the tasks by that trace, never by their words; `meeting-processor` 0.20.0 and `design-bridge` 0.11.0 offer the sync in one line. The planner `scripts/change_sync.py` computes the delta and the writes; a second run with nothing new writes nothing, and a write that failed is kept in the note and done next time (`references/change-sync-protocol.md`).
 
@@ -1166,5 +1168,5 @@ The Grow Product Manager plugin integrates with:
 For questions, issues, or feature requests, please refer to the plugin documentation or contact the plugin author.
 
 **Plugin Author:** Andrii Siletskyi  
-**Version:** 4.20.0  
+**Version:** 4.21.0  
 **Last Updated:** December 2026
