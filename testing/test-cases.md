@@ -4,6 +4,11 @@
 >
 > **This registry is not exhaustive** — see "Coverage gaps" at the bottom. A defect class belongs in `skill_lint.py` as a check, not here as a case: a hand-run case can report "pass" while the defect is live (that is how `TC-reg-rename-02` missed a stale name). Add cases only for what a static check genuinely cannot see.
 
+## Release v4.22.0 — «Свій розвиток»: the growth block (added 2026-12-03)
+
+- **TC-growth-4220** | `python3 testing/growth_block_test.py` | expected: the fields and the four sections of a growth/v1 block; a draft verdict told from the user's own; «немає» lines as empty lists; the text outside the block not read; a broken block, another version and a block with no date refused; stale past 30 days; the CLI on a file and on a missing file | **pass** (2026-12-03, cloud) — 20/20
+- **TC-growth-4220-own-only** | a headless run of `one-on-one` with the fixture as the context: «підготуй мене до мого 1-1 з керівником» and «підготуй 1-1 з <report>» | expected: the first offers the block's points as the user's own topics with their date; the second never mentions the block | **pass** (2026-12-03, cloud, claude -p --plugin-dir, the fixture as GROW_PM_CONTEXT_PATH) — own 1-1: the quest and the point to confirm offered as «твої теми» with «станом на 2026-11-27»; a report's 1-1: no word of the block
+
 ## Release v4.21.0 — «Маршрут без описів»: the routing line (added 2026-12-02)
 
 - **TC-hook-4210-routing** | `python3 testing/session_start_test.py` (cases 4210.*) | expected: the map's entries are real skills, once each; the line names them all within `ROUTING_MAX`; no map, or one over the cap, prints no line; the hook ends with the line with and without a `local-context.md`; check 35 fires on each seeded defect and passes the shipped map | **pass** (2026-12-02, cloud) — cases 4210.* green; the suite's two other reds (a WAL index copy, a live summary's timing) fail the same on `main` in this container

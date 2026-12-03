@@ -534,6 +534,8 @@ A skill writes it instead of picking a side; only the PM's decision removes it (
 | `audit` | an audit's findings kept in a note | as `generated` |
 | `ctx` | the plugin itself: hubs (`hub-<type>`), «Пов'язане» (`related`), `_System/AGENTS.md` (`agents`), a record's status (`status`), a wiki note's generated text (`wiki`, since v4.17.0 — `distill-protocol.md`) | required |
 
+One `generated` region comes from outside the plugin: `id=growth` in the user's `local-context.md`, the user's own development under the contract growth/v1, written by a self-development tool and only read here (`growth-block-protocol.md`, `scripts/growth_block.py`, since v4.22.0).
+
 `ctx audit` reads every region of your layer by this table (`context-protocol.md` → `ctx audit`): a begin with no end, an end with no begin, an id twice, two regions of one namespace without an id, a namespace outside the table, a region inside another, a heading both inside a region and outside it. Since v4.0.0 the write gate asks before a Write or an Edit that changes a region of a note in a vault (`hooks/hooks.json`, `scripts/write_gate.py`).
 
 **What the plugin keeps in your layer (since v4.0.0, `ctx vault normalize` — `context-protocol.md` §5s).** Only with your code, a snapshot and `ctx undo`:

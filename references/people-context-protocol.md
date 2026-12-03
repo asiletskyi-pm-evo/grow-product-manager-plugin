@@ -152,6 +152,8 @@ After the skill delivers its output, write back whatever it learned — new `d_t
 
 `product-reporter` is not a People-contour skill, but its `goal-report` mode reports **on a person against their goal**, so it runs Step P and writes the reporting fields back. Its goal-report output is People-data: `People/reports/`, vault/local only, never Confluence.
 
+**The user's own development (since v4.22.0).** `one-on-one`, `performance-review` and `goal-setter` also read the growth block of the user's own `local-context.md` — but only when the person of the run is the user themself (their own 1-1 with their manager, their own review, their own goals), never a team member's profile or run (`growth-block-protocol.md` §2). The block is not a person profile and nothing from it is written into one.
+
 Cross-contour readers: `task-creator` reads `d_type` (how-depth); `sprint-planning` reads `d_type`/`delegation` (assignee fit) and writes a `gtd_index` datapoint from carryover; `focus-advisor` reads roster + `one_on_one`/`reporting` cadence for manager-rhythm signals. These are **read-mostly** — they never create profiles, they use them if present.
 
 ---

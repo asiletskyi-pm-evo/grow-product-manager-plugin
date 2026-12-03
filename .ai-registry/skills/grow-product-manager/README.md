@@ -2,13 +2,15 @@
 
 # Grow Product Manager
 
-**Version:** 4.21.0
+**Version:** 4.22.0
 
 AI assistant plugin for Product Managers. Integrates with Jira, Confluence, Figma, Tableau, and other tools to streamline product management workflows. Includes a Design Bridge that turns concepts, requirements, research, and hypotheses into brand-themed decks, prototypes, and handoffs with WCAG 2.1 AA a11y gates. All brand specifics (Design System, fonts, tokens, pptx templates) are read from your own `local-context.md` — the plugin ships no hardcoded brand assets.
 
 ---
 
 ## Overview
+
+**New in v4.22.0** — **«Свій розвиток»: your own 1-1 with your manager, your own review and your own goals start from what you are working on in your development** (33 skills, 3 agents, 7 commands, 12 connectors, 5 hooks). A self-development tool can keep one block in your `local-context.md` under the contract growth/v1 — your stage, focus skills with their levels and the evidence behind them, quests at work, points for a 1-1, goal candidates. `one-on-one`, `performance-review` and `goal-setter` now read it (`references/growth-block-protocol.md`, `scripts/growth_block.py`), and only when the run is about you: a team member's 1-1, review or goals never read it. A draft verdict stays a draft, a level is never raised from it, and nothing from it is saved without the preview the skill already has.
 
 **New in v4.21.0** — **«Маршрут без описів»: when a crowded host lists the plugin's skills by name only, «опиши епік» still reaches `write-concept`** (33 skills, 3 agents, 7 commands, 12 connectors, 5 hooks). The SessionStart digest now ends with one routing line built from `references/routing-map.md` — the words for each skill whose name does not say them (`write-concept`, `roadmap-architect`, `task-creator` and sixteen more) — so the model has them even when the skill listing shows names alone. Measured with every skill listed by name only (`testing/trigger_claude.py --mode names`): 224 of 284 trigger phrases on v4.20.0, 277 on this release, the epic group 7 of 7; with every description shown, 284 of 284. Nothing changes in a skill.
 
@@ -639,7 +641,7 @@ The plugin is used by more than IC Product Managers. A **role changes defaults, 
 
 The second contour of the plugin: **manager → people → goals → communication → development**. These six skills share the **People Context Protocol (Step P)** — a persistent, **vault-local** profile per team member (situational-leadership D-type, 7-levels delegation, active goals, reporting cadence, 1-1 history, GTD-index trend, motivation/career signals). Person data is the **highest-sensitivity tier**: it lives in the vault `People/` area (or `~/.grow-pm/people/`) and is **never** published to Confluence/Jira or sent to external LLMs. Methodology lives in `references/goal-frameworks.md`, `people-frameworks.md`, `reporting-3t5f.md`, `communication-frameworks.md`, `roi-frameworks.md`, and `people-context-protocol.md`.
 
-### 24. Goal Setter (v0.2.3) — NEW in v2.0.0
+### 24. Goal Setter (v0.3.0) — NEW in v2.0.0
 
 **Description:** Formulates and audits goals — the foundation of the People-contour. Picks the methodology (**SMARTCBP** for personal goals, **OKR** for product/direction), drafts 2–3 variants or audits a draft against the 8 SMARTCBP checks, cascades Mission→direction→team→person, drives goals to **commitment** (Tell and Sell), and records them on the person's profile. Pulls the Comparable baseline via product-reporter/Tableau.
 
@@ -647,7 +649,7 @@ The second contour of the plugin: **manager → people → goals → communicati
 
 **Trigger phrases:** "постав ціль", "проведи аудит цілі", "лист цілей", "каскад цілей", "OKR на квартал", "set a goal", "audit this goal"
 
-### 25. One-on-One (v0.2.4) — NEW in v2.0.0
+### 25. One-on-One (v0.3.0) — NEW in v2.0.0
 
 **Description:** Prepares and analyzes 1-1 meetings — *for the person, about the person* (feedback/growth/trust), not tasks/status. Prepare builds the agenda from the profile (6 stages + seven "how" questions + NVC feedback drafts); Analyze turns a Fireflies transcript/notes into signals (motivation, burnout, career) + a manager-written **ARCV** follow-up + a profile update. Headless coverage: who hasn't been "touched" in > N weeks.
 
@@ -655,7 +657,7 @@ The second contour of the plugin: **manager → people → goals → communicati
 
 **Trigger phrases:** "підготуватись до 1-1", "розбери 1-1", "з ким давно не було 1-1", "нотатки 1-1", "prepare for a 1-1"
 
-### 26. Performance Review (v0.2.3) — NEW in v2.0.0
+### 26. Performance Review (v0.3.0) — NEW in v2.0.0
 
 **Description:** Reviews a team member on the People-contour's coordinates — goal achievement (3T5F Forecast QA), GTD-index, Hersey-Blanchard diagnosis (D-type → style + delegation level), and 1-1 signals — rendered into the employer's standard review template (past-period feedback + a 6–12-month SMARTCBP plan). Ends with one recommendation: development / style change / yellow card / promotion. Strictly local.
 
@@ -740,9 +742,9 @@ The second contour of the plugin: **manager → people → goals → communicati
 | Experiment Tracker | v0.6.3 | Experiment lifecycle registry: proposed → running → readout → decided, stale reminders, chains to product-analysis and decision-log |
 | Decision Log | v0.5.3 | ADR-style product decision records in vault Decisions/: log, search ("why did we…"), supersede |
 | Feedback Triage | v0.7.2 | Feedback stream → clustered themes with frequency × severity × trend scoring, pain ranking, hypothesis seeds + SH task-formulation step |
-| Goal Setter | v0.2.3 | Set/audit goals — SMARTCBP (people) / OKR (product), cascade, Tell-and-Sell commitment |
-| One-on-One | v0.2.4 | Prepare & analyze 1-1s — agenda from profile, signals + ARCV follow-up, coverage headless |
-| Performance Review | v0.2.3 | Review a person on goals + GTD-index + D-type, into the employer's review template |
+| Goal Setter | v0.3.0 | Set/audit goals — SMARTCBP (people) / OKR (product), cascade, Tell-and-Sell commitment |
+| One-on-One | v0.3.0 | Prepare & analyze 1-1s — agenda from profile, signals + ARCV follow-up, coverage headless |
+| Performance Review | v0.3.0 | Review a person on goals + GTD-index + D-type, into the employer's review template |
 | Hiring Designer | v0.2.3 | Role design (goal letter first) + universal vacancy profile mapped to the employer HR form |
 | Offboarding Guide | v0.2.4 | Evidence-gated four-meeting offboarding, strictly local |
 | Delegation Coach | v0.2.3 | 7-levels-of-Appelo audit + S1→S4 hand-off plan |
@@ -1168,5 +1170,5 @@ The Grow Product Manager plugin integrates with:
 For questions, issues, or feature requests, please refer to the plugin documentation or contact the plugin author.
 
 **Plugin Author:** Andrii Siletskyi  
-**Version:** 4.21.0  
+**Version:** 4.22.0  
 **Last Updated:** December 2026

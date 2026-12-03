@@ -1,6 +1,6 @@
 ---
 name: goal-setter
-version: 0.2.3
+version: 0.3.0
 description: Set and audit goals — SMARTCBP for a person, OKR for a product or direction; goal letters, cascades. Not progress reports (product-reporter), not a performance review (performance-review). UA — «постав ціль», «OKR на квартал», «аудит цілі», «лист цілей». EN — "set a goal", "cascade goals".
 ---
 
@@ -22,6 +22,7 @@ The PM decides; the skill formulates, audits, and records. It never invents a ba
 - `references/template-protocol.md` — **Step T** (`goal-letter` template).
 - `references/data-policy.md` — a person's goals are People-data (local/vault).
 - `references/self-improvement.md` — learn from corrections.
+- `references/growth-block-protocol.md` — **Step G**, only when the goal's owner is the user themself: the growth block of their own `local-context.md` (since v4.22.0).
 
 ## Objects & methodology
 
@@ -55,6 +56,9 @@ Per `local-context-protocol.md`. Load the active product, Mission Atlas / `goal_
 
 ### Step P — Person context (when the goal is for a person)
 Per `people-context-protocol.md`. Find the person (`references/people-context-protocol.md` → Find a person: `ctx entity --q-stdin --kind person --skill goal-setter` (`<e-mail or name>` on stdin, one per line — `references/search-protocol.md` §3a)), then load or offer to create the profile; read `d_type` (a D4 gets a goal, not tasks — confirm scope fits), reporting cadence, and any existing `active_goal_letter`.
+
+### Step G — Your own goals (since v4.22.0)
+Only in `formulate` or `goal-letter` for the user's **own** goals. Read the growth block per `references/growth-block-protocol.md` §3 and offer its goal candidates as intents to formulate (§4): each still passes all 8 SMARTCBP checks, and its Comparable needs a sourced baseline. A team member's goals never read it.
 
 ### Step T — Template resolution
 For `goal-letter` (and optionally `formulate`): `artifact_type: goal-letter`, resolve per `template-protocol.md`.
@@ -93,6 +97,7 @@ Per `self-improvement.md`.
 - Personal goals → SMARTCBP (realistic, <100% = miss); product/direction → OKR (stretch, public). State the choice.
 - Commitment is explicit before a goal is marked committed.
 - People-data locality: a person's goals live in the vault/local only.
+- The growth block is read only for the user's own goals, never for a team member's (`growth-block-protocol.md` §2).
 - Language — `user.language`.
 
 ## Skill chaining
