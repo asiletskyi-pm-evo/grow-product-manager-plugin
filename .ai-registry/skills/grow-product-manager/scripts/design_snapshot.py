@@ -1,15 +1,17 @@
 #!/usr/bin/env python3
-"""design_snapshot.py — what changed in a Figma frame since it was last seen: a snapshot of its layers and texts, and
-the difference of the frame as it is now against it (references/change-sync-protocol.md §12, since v4.25.0).
+"""design_snapshot.py — what changed in a Figma frame, or in a state of a prototype, since it was last seen: a
+snapshot of its layers (or rendered elements) and texts, and the difference of it as it is now against it
+(references/change-sync-protocol.md §12, since v4.25.0; prototypes since v4.26.0).
 
-The Figma connector has no version history: it reads a frame only as it is now. So the plugin keeps what it saw —
-when a design is handed off or reviewed, and after each sync — and the next sync compares the frame read again with
-that snapshot.
+The Figma connector has no version history: it reads a frame only as it is now. Neither does an artifact a designer
+prototypes in. So the plugin keeps what it saw — when a design is handed off or reviewed, and after each sync — and
+the next sync compares the frame read again with that snapshot.
 
   snapshot  the frame's layers as one normalized file (`<store>/<fileKey>/<node>.json`, the one before kept as
             `.prev.json`), from the rows of the read-only Figma script (`--rows`, protocol §12) or, without it, from
             the code `get_design_context` returns (`--code`); with `--note`, the frame's line in the note's field
-            `design_frames`
+            `design_frames`; a prototype's state (`--artifact --state --render`) from the rows of the
+            extractor run in a browser on the rendered prototype (protocol §12, «A prototype»)
   diff      the frame now against its snapshot: a text changed, a layer added, removed, moved, shown or hidden, a
             component swapped — each with its link to the node — and, with `--page`, the requirements items whose text
             quotes the old or the new text (a quote, never a guess by meaning); writes nothing
@@ -19,7 +21,7 @@ Read text comes in files, never on the command line. Every command ends with one
 only (Python 3.9). Exit 0; 2 for a wrong argument or a file that does not read; 1 when the snapshot or the note
 cannot be written.
 """
-import argparse, bisect, datetime, hashlib, html, json, os, re, sys, tempfile
+import argparse, bisect, datetime, difflib, hashlib, html, json, os, re, sys, tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -27,7 +29,7 @@ import note_table as nt  # noqa: E402  — reading a note, protocol tables
 import publications as pub  # noqa: E402  — write_field
 
 SCHEMA = "design-snapshot/1"
-SOURCES = ("plugin", "code")
+SOURCES = ("plugin", "code", "render")
 KINDS = ("text_changed", "added", "removed", "moved", "visibility", "swapped", "renamed", "recreated")
 MINOR = ("renamed", "recreated")              # listed, never proposed as a change of the requirements
 RESULTS = ("first", "same", "changed", "blocked")
@@ -39,6 +41,15 @@ FILE_KEY = re.compile(r"^[0-9A-Za-z]{22,128}$")
 FRAME_ID = re.compile(r"^\d+[:-]\d+$")
 NODE_ID = re.compile(r"^(?:\d+:\d+|I\d+:\d+(?:;\d+:\d+)+)$")
 CODE_ID = re.compile(r"^[A-Za-z][A-Za-z0-9_]{0,80}#\d{1,5}(?:\.[A-Za-z_][A-Za-z0-9_]{0,80})?$")
+ARTIFACT_ID = re.compile(r"^[0-9A-Za-z][0-9A-Za-z_-]{5,127}$")
+STATE = re.compile(r"^[a-z0-9][a-z0-9_.-]{0,40}(?:/[a-z0-9][a-z0-9_.-]{0,40}){0,5}$")
+_SEG = r"(?:#[\w-]{1,80}|[a-z][a-z0-9-]{0,30}:\d{1,5})"
+DOM_ID = re.compile(r"^%s(?:>%s){0,80}(?:/%s(?:>%s){0,80}){0,3}$" % (_SEG, _SEG, _SEG, _SEG))
+DOM_TAG = re.compile(r"^[a-z][a-z0-9-]{0,30}$")
+LANDMARKS = {"header", "nav", "main", "aside", "section", "article", "footer", "dialog", "form", "li", "table", "tr",
+             "iframe"}
+SINGLE = {"header", "nav", "main", "aside", "footer", "iframe"}  # named without their number when it is the first
+PROTO = "proto:"
 MAX_NODES = 5000
 MAX_TEXT = 2000
 TEXT_TAGS = {"p", "span", "h1", "h2", "h3", "h4", "h5", "h6", "label", "a", "li", "button"}
@@ -241,13 +252,71 @@ def from_code(text, node):
     return subtree(nodes, node)
 
 
+# ------------------------------------------------------------------ input: a rendered prototype's rows
+def from_render(text, state):
+    """(nodes, url) of one state of a prototype from the extractor of protocol §12 «A prototype», run in a browser in
+    the page and in each of its frames: [{id, tag, text?, label?, hidden?}] in reading order, or {"rows": [...],
+    "label": the state as the PM reads it, "url": the prototype's link} — read text stays in the file. The
+    id is the element's path in the page (a frame's path, `/`, the path inside it) — a place, not an identity, so
+    the difference pairs elements by order and text (`weak_ids`). An element's text is its own text and its labels
+    (aria-label, title, alt, a tooltip), joined by « · »."""
+    try:
+        raw = json.loads(text)
+    except json.JSONDecodeError:
+        raise Bad("--render is not JSON")
+    label, url = state, ""
+    if isinstance(raw, dict):
+        if raw.get("label") is not None:
+            if not isinstance(raw["label"], str) or not squash(raw["label"]):
+                raise Bad("--render's label is not a text")
+            label = squash(raw["label"])[:200]
+        if raw.get("url") is not None:
+            if not isinstance(raw["url"], str) or not re.match(r"^https://[^\s\"'<>`]{1,500}$", raw["url"]):
+                raise Bad("--render's url is not an https link")
+            url = raw["url"]
+        raw = raw.get("rows")
+    if not isinstance(raw, list):
+        raise Bad("--render is not a list of elements")
+    if len(raw) > MAX_NODES:
+        raise Bad("--render has more than %d elements — name a smaller state" % MAX_NODES)
+    nodes = [{"id": "state", "type": "STATE", "name": label, "parent": None, "index": 0}]
+    seen = set()
+    for i, r in enumerate(raw):
+        if not isinstance(r, dict):
+            raise Bad("--render[%d] is not an object" % i)
+        rid, tag = r.get("id"), r.get("tag")
+        if not isinstance(rid, str) or len(rid) > 1500 or not DOM_ID.match(rid):
+            raise Bad("--render[%d].id is not an element's path" % i)
+        if rid in seen:
+            raise Bad("--render names one element twice")
+        seen.add(rid)
+        if not isinstance(tag, str) or not DOM_TAG.match(tag):
+            raise Bad("--render[%d].tag is not a tag" % i)
+        parts = []
+        for k in ("text", "label"):
+            v = r.get(k)
+            if v is not None and not isinstance(v, str):
+                raise Bad("--render[%d].%s is not a text" % (i, k))
+            v = squash(v)
+            if v and v not in parts:
+                parts.append(v)
+        if not parts:
+            continue
+        n = {"id": rid, "type": tag.upper(), "name": squash(r.get("label"))[:200], "parent": "state",
+             "index": len(nodes) - 1, "text": " · ".join(parts)[:MAX_TEXT]}
+        if r.get("hidden") is True:
+            n["hidden"] = True
+        nodes.append(n)
+    return nodes, url
+
+
 # ------------------------------------------------------------------ the snapshot file
 def store_dir(arg):
     return os.path.expanduser(arg or os.path.join("~", ".grow-pm", "design-snapshots"))
 
 
 def snap_path(store, key, node):
-    return os.path.join(store, key, node.replace(":", "-") + ".json")
+    return os.path.join(store, key, node.replace(":", "-").replace("/", "+") + ".json")
 
 
 def fingerprint(nodes):
@@ -284,12 +353,31 @@ def read_now(a, node):
     return "code", from_code(read_file(a.code, "--code"), node)
 
 
-def cmd_snapshot(a):
-    if not FILE_KEY.match(a.file_key or ""):
+def target(a):
+    """(source, key, node, nodes, the note's key, the link) — a Figma frame (`--file-key --node` and `--rows` or
+    `--code`) or a prototype's state (`--artifact --state --render`), never a mix."""
+    proto = [x for x in (a.artifact, a.state, a.render) if x]
+    if proto:
+        if len(proto) < 3 or a.file_key or a.node or a.rows or a.code:
+            raise Bad("a prototype's state is --artifact A --state S --render FILE, without the Figma arguments")
+        if not ARTIFACT_ID.match(a.artifact):
+            raise Bad("--artifact is not an artifact id")
+        if not STATE.match(a.state):
+            raise Bad("--state is not a state name like 1200/2/4")
+        nodes, url = from_render(read_file(a.render, "--render"), a.state)
+        return "render", a.artifact, a.state, nodes, PROTO + a.artifact, url
+    if not (a.file_key and a.node):
+        raise Bad("name the frame (--file-key K --node ID) or the prototype's state (--artifact A --state S)")
+    if not FILE_KEY.match(a.file_key):
         raise Bad("--file-key is not a Figma file key")
     node = frame_id(a.node)
     source, nodes = read_now(a, node)
-    path = snap_path(store_dir(a.store), a.file_key, node)
+    return source, a.file_key, node, nodes, a.file_key, ""
+
+
+def cmd_snapshot(a):
+    source, key, node, nodes, note_key, _ = target(a)
+    path = snap_path(store_dir(a.store), key, node)
     sha = fingerprint(nodes)
     prior = None
     if os.path.exists(path):
@@ -297,7 +385,7 @@ def cmd_snapshot(a):
             prior = load_snapshot(path)
         except Bad:
             prior = None
-    snap = {"schema": SCHEMA, "file_key": a.file_key, "node_id": node, "frame_name": nodes[0]["name"],
+    snap = {"schema": SCHEMA, "file_key": key, "node_id": node, "frame_name": nodes[0]["name"],
             "source": source, "taken": datetime.date.today().isoformat(), "sha": sha, "nodes": nodes}
     try:
         os.makedirs(os.path.dirname(path), exist_ok=True)
@@ -311,7 +399,7 @@ def cmd_snapshot(a):
     except OSError as e:
         result(ok=False, error="the snapshot cannot be written: %s" % (e.strerror or type(e).__name__))
         return 1
-    frames, error = write_frames(a.note, a.file_key, node, snap["taken"]) if a.note else (None, None)
+    frames, error = write_frames(a.note, note_key, node, snap["taken"]) if a.note else (None, None)
     extra = {"error": error} if error else {}
     result(ok=not error, path=path, source=source, frame=snap["frame_name"], nodes=len(nodes),
            texts=sum(1 for n in nodes if "text" in n), sha=sha, unchanged=bool(prior and prior.get("sha") == sha),
@@ -320,7 +408,8 @@ def cmd_snapshot(a):
 
 
 def read_frames(note):
-    """[(fileKey, node, day)] of the note's field `design_frames` ([] when none)."""
+    """[(fileKey, node, day)] of the note's field `design_frames` ([] when none); a prototype's line is
+    `proto:<artifact> <state> <day>`."""
     try:
         _, fm, _ = nt.read_note(note)
     except nt.Bad as e:
@@ -328,8 +417,10 @@ def read_frames(note):
     m = re.search(r"^%s[ \t]*:[ \t]*\n((?:[ \t]+-.*\n?)+)" % FIELD, fm, re.M)
     out = []
     for line in (m.group(1).split("\n") if m else []):
-        lm = re.match(r"^[ \t]+-[ \t]*\"?([0-9A-Za-z]{22,128}) (\d+:\d+) (\d{4}-\d{2}-\d{2})\"?[ \t]*$", line)
-        if lm:
+        lm = re.match(r"^[ \t]+-[ \t]*\"?([0-9A-Za-z]{22,128}) (\d+:\d+) (\d{4}-\d{2}-\d{2})\"?[ \t]*$", line) or \
+            re.match(r"^[ \t]+-[ \t]*\"?(proto:[0-9A-Za-z][0-9A-Za-z_-]{5,127}) (\S{1,250}) (\d{4}-\d{2}-\d{2})\"?[ \t]*$",
+                     line)
+        if lm and (not lm.group(1).startswith(PROTO) or STATE.match(lm.group(2))):
             out.append(lm.groups())
     return out
 
@@ -492,6 +583,186 @@ def diff(before, after, key):
     return [e for _, e in out]
 
 
+def _landmarks(rid):
+    """An element's place as a reader names it: the landmarks on its path (a frame, a section, the third card)."""
+    out = []
+    for seg in re.split(r"[>/]", rid):
+        m = re.match(r"^([a-z][a-z0-9-]*):(\d+)$", seg)
+        if m and m.group(1) in LANDMARKS:
+            out.append(m.group(1) if m.group(2) == "1" and m.group(1) in SINGLE else "%s %s" % m.groups())
+    return " › ".join(out)
+
+
+def _box(rid):
+    """The landmark an element is in (the part of its path up to its last landmark), or "" for the page."""
+    cut = 0
+    for m in re.finditer(r"([a-z][a-z0-9-]*):\d+", rid):
+        if m.group(1) in LANDMARKS:
+            cut = m.end()
+    return rid[:cut]
+
+
+def _pairs(n, m, sim, floor=0.5):
+    """The pairs (i, j) of two runs, in order, with the most similarity in all — only pairs at `floor` or above."""
+    memo, raw = {}, sim
+
+    def sim(i, j):
+        if (i, j) not in memo:
+            memo[i, j] = raw(i, j)
+        return memo[i, j]
+
+    score = [[0.0] * (m + 1) for _ in range(n + 1)]
+    for i in range(n - 1, -1, -1):
+        for j in range(m - 1, -1, -1):
+            s = sim(i, j)
+            score[i][j] = max(score[i + 1][j], score[i][j + 1], score[i + 1][j + 1] + s if s >= floor else 0)
+    out, i, j = [], 0, 0
+    while i < n and j < m:
+        s = sim(i, j)
+        if s >= floor and score[i][j] == score[i + 1][j + 1] + s:
+            out.append((i, j))
+            i, j = i + 1, j + 1
+        elif score[i][j] == score[i + 1][j]:
+            i += 1
+        else:
+            j += 1
+    return out
+
+
+def _ratio(a, b):
+    return difflib.SequenceMatcher(None, a, b, autojunk=False).ratio()
+
+
+def diff_render(before, after, url):
+    """A prototype's state against its snapshot. Its elements have no ids, so they are paired by order and text in
+    two steps: the landmarks (a card, a section) are aligned by their kind and texts — one only before is `removed`,
+    only now `added`, each with its texts, the same one in another place `moved`; inside the landmarks paired, the
+    elements are aligned the same way — another text in the same place is `text_changed`, the same text in another
+    place `moved`, the same element shown or hidden `visibility`."""
+    rb, ra = before[1:], after[1:]
+    state = after[0]["name"]
+    apos = {n["id"]: j for j, n in enumerate(ra)}
+    bpos = {n["id"]: i for i, n in enumerate(rb)}
+    paired = []                                 # (before, now) of the elements found again, for their order
+
+    def line(n):
+        return "%s|%s" % (n["type"], squash(n.get("text")))
+
+    def boxes(rows):
+        order, by = [], {}
+        for n in rows:
+            k = _box(n["id"])
+            if k not in by:
+                order.append(k)
+                by[k] = []
+            by[k].append(n)
+        return [(k, by[k]) for k in order]
+
+    def shape(k):
+        return re.sub(r":\d+", "", " ".join(re.findall(r"([a-z][a-z0-9-]*:\d+)", k)))
+
+    def bline(box):
+        return shape(box[0]) + "\n" + "\n".join(line(n) for n in box[1])
+
+    def place(n, rows):
+        """Where an element stands, as a reader finds it: its landmarks and the text just before it."""
+        k = next(i for i, x in enumerate(rows) if x["id"] == n["id"])
+        prev = next((squash(x["text"]) for x in reversed(rows[:k]) if not x.get("hidden")), "")
+        return "%s, %s" % (_landmarks(n["id"]) or "page", "after «%s»" % prev[:80] if prev else "first")
+
+    def entry(kind, n, at, **kw):
+        e = {"kind": kind, "id": n["id"], "name": n["name"], "type": n["type"],
+             "path": " › ".join(x for x in (state, _landmarks(n["id"])) if x), "link": url or ""}
+        e.update(kw)
+        return at, e
+
+    def whole(kind, box, at):
+        texts = [squash(n["text"]) for n in box[1]]
+        one = texts[0] if len(texts) == 1 else ""
+        kw = {} if len(texts) == 1 else {"texts": texts}
+        return entry(kind, box[1][0], at, before=one if kind == "removed" else "",
+                     after=one if kind == "added" else "", **kw)
+
+    out = []
+
+    def rows_in(b_rows, a_rows, at_end):
+        gone, came = [], []
+        sm = difflib.SequenceMatcher(None, [line(n) for n in b_rows], [line(n) for n in a_rows], autojunk=False)
+        for op, i1, i2, j1, j2 in sm.get_opcodes():
+            if op == "equal":
+                for k in range(i2 - i1):
+                    b, a = b_rows[i1 + k], a_rows[j1 + k]
+                    paired.append((b, a))
+                    if bool(b.get("hidden")) != bool(a.get("hidden")):
+                        out.append(entry("visibility", a, apos[a["id"]], text=squash(a["text"]),
+                                         before="hidden" if b.get("hidden") else "shown",
+                                         after="hidden" if a.get("hidden") else "shown"))
+                continue
+            nxt = apos[a_rows[j1]["id"]] if j1 < len(a_rows) else at_end
+            gone += [(nxt - 0.5 + k / 1e4, b_rows[i]) for k, i in enumerate(range(i1, i2))]
+            came += [a_rows[j] for j in range(j1, j2)]
+        for at_b, b in list(gone):              # the same text in another place
+            hit = next((a for a in came if line(a) == line(b)), None)
+            if hit:
+                gone.remove((at_b, b))
+                came.remove(hit)
+                out.append(entry("moved", hit, apos[hit["id"]], before=place(b, rb), after=place(hit, ra),
+                                 text=squash(hit["text"])))
+        pairs = _pairs(len(gone), len(came), lambda i, j: (gone[i][1]["type"] == came[j]["type"]) * max(
+            _ratio(squash(gone[i][1]["text"]), squash(came[j]["text"])),
+            0.5 * (_box(gone[i][1]["id"]).count(">") == _box(came[j]["id"]).count(">")
+                   and gone[i][1]["id"].rsplit(">", 1)[-1] == came[j]["id"].rsplit(">", 1)[-1])))
+        for i, j in pairs:                      # another text in the same place, or a text edited
+            b, a = gone[i][1], came[j]
+            paired.append((b, a))
+            out.append(entry("text_changed", a, apos[a["id"]], before=squash(b["text"]), after=squash(a["text"])))
+        used_b, used_a = {i for i, _ in pairs}, {j for _, j in pairs}
+        gone = [g for i, g in enumerate(gone) if i not in used_b]
+        came = [c for j, c in enumerate(came) if j not in used_a]
+        out.extend(entry("removed", b, at, before=squash(b["text"]), after="") for at, b in gone)
+        out.extend(entry("added", a, apos[a["id"]], before="", after=squash(a["text"])) for a in came)
+
+    bb, ab = boxes(rb), boxes(ra)
+    sm = difflib.SequenceMatcher(None, [bline(x) for x in bb], [bline(x) for x in ab], autojunk=False)
+    gone, came = [], []
+    for op, i1, i2, j1, j2 in sm.get_opcodes():
+        if op == "equal":
+            for k in range(i2 - i1):
+                rows_in(bb[i1 + k][1], ab[j1 + k][1], len(ra))
+            continue
+        bs, as_ = list(range(i1, i2)), list(range(j1, j2))
+        if op == "replace":                     # the landmarks most alike, in order, are the same one edited
+            texts_b = [[line(n) for n in bb[i][1]] for i in bs]
+            texts_a = [[line(n) for n in ab[j][1]] for j in as_]
+            pairs = _pairs(len(bs), len(as_), lambda x, y: (shape(bb[bs[x]][0]) == shape(ab[as_[y]][0])) * max(
+                _ratio(texts_b[x], texts_a[y]), _ratio("\n".join(texts_b[x]), "\n".join(texts_a[y]))))
+            for x, y in pairs:
+                rows_in(bb[bs[x]][1], ab[as_[y]][1], apos[ab[as_[y]][1][-1]["id"]] + 1)
+            bs = [i for k, i in enumerate(bs) if k not in {x for x, _ in pairs}]
+            as_ = [j for k, j in enumerate(as_) if k not in {y for _, y in pairs}]
+        nxt = apos[ab[j1][1][0]["id"]] if j1 < len(ab) else len(ra)
+        gone += [(nxt - 0.5 + k / 1e4, bb[i]) for k, i in enumerate(bs)]
+        came += [ab[j] for j in as_]
+    for at_b, b in list(gone):                  # a whole landmark in another place
+        hit = next((a for a in came if bline(a) == bline(b)), None)
+        if hit:
+            gone.remove((at_b, b))
+            came.remove(hit)
+            first = hit[1][0]
+            out.append(entry("moved", first, apos[first["id"]], before=_landmarks(b[0]) or "page",
+                             after=_landmarks(hit[0]) or "page", texts=[squash(n["text"]) for n in hit[1]]))
+    out.extend(whole("removed", b, at) for at, b in gone)
+    out.extend(whole("added", a, apos[a[1][0]["id"]]) for a in came)
+    back = {a["id"]: b for b, a in paired}      # found again, but out of its order among the others: moved
+    keep = _lcs_keep(sorted(back, key=lambda x: bpos[back[x]["id"]]), sorted(back, key=apos.get))
+    for aid in sorted(set(back) - keep, key=apos.get):
+        a = ra[apos[aid]]
+        out.append(entry("moved", a, apos[aid], before=place(back[aid], rb), after=place(a, ra),
+                         text=squash(a["text"])))
+    out.sort(key=lambda p: (p[0], KINDS.index(p[1]["kind"])))
+    return [e for _, e in out]
+
+
 def quotes(changes, page_text):
     """Each change's `quotes`: the requirements items whose text holds its old or new text — a quote, never a match
     by meaning (change_sync.items reads the page)."""
@@ -518,13 +789,10 @@ def quotes(changes, page_text):
 
 
 def cmd_diff(a):
-    if not FILE_KEY.match(a.file_key or ""):
-        raise Bad("--file-key is not a Figma file key")
-    node = frame_id(a.node)
-    source, now = read_now(a, node)
+    source, key, node, now, _, url = target(a)
     page = read_file(a.page, "--page") if a.page else None
-    path = a.before or snap_path(store_dir(a.store), a.file_key, node)
-    findings = ["weak_ids"] if source == "code" else []
+    path = a.before or snap_path(store_dir(a.store), key, node)
+    findings = ["weak_ids"] if source in ("code", "render") else []
     if len(now) < 2:
         result(result="blocked", findings=["empty_frame"] + findings, changes=[], nodes=len(now))
         return 0
@@ -532,14 +800,14 @@ def cmd_diff(a):
         result(result="first", findings=findings, changes=[], nodes=len(now), snapshot=None)
         return 0
     snap = load_snapshot(path)
-    if snap.get("file_key") != a.file_key or snap.get("node_id") != node:
+    if snap.get("file_key") != key or snap.get("node_id") != node:
         result(result="blocked", findings=["frame_mismatch"] + findings, changes=[], snapshot=path)
         return 0
     if snap["source"] != source:
         result(result="blocked", findings=["source_differs"] + findings, changes=[], snapshot=path,
                snapshot_source=snap["source"], source=source)
         return 0
-    changes = diff(snap["nodes"], now, a.file_key)
+    changes = diff_render(snap["nodes"], now, url) if source == "render" else diff(snap["nodes"], now, key)
     if page is not None:
         changes = quotes(changes, page)
     real = [c for c in changes if not c.get("minor")]
@@ -596,10 +864,13 @@ def main(argv=None):
     sub = ap.add_subparsers(dest="cmd", required=True)
     for name in ("snapshot", "diff"):
         p = sub.add_parser(name)
-        p.add_argument("--file-key", required=True)
-        p.add_argument("--node", required=True)
+        p.add_argument("--file-key")
+        p.add_argument("--node")
         p.add_argument("--rows")
         p.add_argument("--code")
+        p.add_argument("--artifact")
+        p.add_argument("--state")
+        p.add_argument("--render")
         p.add_argument("--store")
         if name == "snapshot":
             p.add_argument("--note")

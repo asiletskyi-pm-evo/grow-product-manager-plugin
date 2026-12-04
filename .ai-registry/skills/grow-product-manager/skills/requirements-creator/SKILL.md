@@ -1,6 +1,6 @@
 ---
 name: requirements-creator
-version: 0.20.0
+version: 0.21.0
 description: Write, review or sync requirements with numbered FRs, incl. A/B-test and AI-feature specs. Not a concept/PRD (write-concept), not Jira tasks (task-creator). UA — «напиши вимоги», «вимоги до A/B-тесту», «синхронізуй вимоги з макетом», «покриття вимог».
 ---
 
@@ -322,7 +322,7 @@ The full procedure — the offer wording, the exact `design-bridge` parameters p
 
 IF vault_level > L0 AND vault sync_mode != "off":
 
-1. `vault_save({ type: "requirements", product: active_product, skill: "requirements-creator", skill_version: "0.20.0", tags: [feature area, platforms, subtype (default/ab-test/ai-feature)], content: final requirements document, related: [[source concept]], extra_frontmatter: { confluence_url (if published), subtype } })`
+1. `vault_save({ type: "requirements", product: active_product, skill: "requirements-creator", skill_version: "0.21.0", tags: [feature area, platforms, subtype (default/ab-test/ai-feature)], content: final requirements document, related: [[source concept]], extra_frontmatter: { confluence_url (if published), subtype } })`
 2. IF the source concept came from Vault — update it: add this artifact as `children` link.
 3. Display: "Saved to Vault: Requirements/{product}/…"
 
@@ -344,10 +344,11 @@ Carry a change from a grooming, a discussion, a design or the PM's words into th
 
 1. **S1 — Read.** The page (`getConfluenceContent`, `detail: "full"`), the sources of the change (§2: the processed meeting, the frames named or listed in the note's `design_frames`, the page's comments, the chat), the feature's tasks by its label with their status category and description, and the note's field `change_sync` when the note exists.
    A frame (since v4.25.0, §12): read now by the read-only Figma script (or `get_design_context` without the script tool), then `scripts/design_snapshot.py diff` with the page → its changes with their links and the items that quote them; the PM says which item each change touches; `first` → the change in words, and the frame's snapshot is taken at once (a local file).
+   A prototype (since v4.26.0, §12 «A prototype»): an Atlassian artifact (`getArtifact` → its `downloadUrl`), an artifact of the host's own (read by its artifact read) or an HTML file, rendered offline in the session's browser; its states (the prototype's own switches, at widths 1200 and 390, named by the places of their options, never by their text) confirmed once by the PM; each state's rows by the protocol's extractor → `design_snapshot.py diff --artifact --state --render` with the page, the same way as a frame.
 2. **S2 — Draft.** The page with the changes applied by the numbering rules of §2; each changed row with its source. A change the sources do not support is not made.
 3. **S3 — Plan.** `scripts/change_sync.py plan` with the page, the draft and the state file (§10); `blocked` → name the finding and offer Analyze & Improve.
 4. **S4 — Preview** (§5): one message, the findings as questions, new tasks drafted by `task-creator`'s rules, the decision-log offer when a change is a decision. The gate of Step 4.5 runs on the changed rows only.
-5. **S5 — Write and record** (§6–§7): in the plan's order after «так»; then `change_sync.py record`, with the `pending` lines of what failed; each frame read in S1 → `design_snapshot.py snapshot` (§12; `--note` when the note exists), so the next sync compares with the design as it is now. One next step in a line (§9).
+5. **S5 — Write and record** (§6–§7): in the plan's order after «так»; then `change_sync.py record`, with the `pending` lines of what failed; each frame or prototype state read in S1 → `design_snapshot.py snapshot` (§12; `--note` when the note exists), so the next sync compares with the design as it is now. One next step in a line (§9).
 
 ## Mode: Coverage — Workflow (since v4.24.0)
 
@@ -392,6 +393,6 @@ The `description` above is short on purpose: a host with many skills shows only 
 
 > Write, review or sync a requirements document with numbered functional requirements, incl. A/B test and AI-feature specs. Not a high-level concept/PRD (write-concept), not Jira tasks (task-creator). UA — «напиши вимоги», «вимоги до A/B-тесту», «перевір мою специфікацію», «опиши фічу як вимоги». EN — "write requirements", "create feature spec", "write A/B test requirements", "review / analyze / improve requirements", "check my spec". Also UA — «створи специфікацію фічі», «переглянь вимоги», «покращ вимоги». A concept from write-concept is the input; task-creator consumes the output.
 
-Sync (since v4.20.0): UA — «синхронізуй вимоги з грумінгом», «онови вимоги й задачі після обговорення», «внеси зміни з дизайну у вимоги і задачі», «що змінилось у макеті — онови вимоги», «порівняй макет з тим, що було на передачі, і синхронізуй специфікацію» (since v4.25.0 the frame's own changes, `references/change-sync-protocol.md` §12), «що змінилось після грумінгу — онови специфікацію»; EN — "sync the spec with the grooming", "update the requirements and the tasks after the design review". The procedure is `references/change-sync-protocol.md`; not creating the first tasks of a feature (`task-creator`), not a quality review of the text (Analyze & Improve).
+Sync (since v4.20.0): UA — «синхронізуй вимоги з грумінгом», «онови вимоги й задачі після обговорення», «внеси зміни з дизайну у вимоги і задачі», «що змінилось у макеті — онови вимоги», «порівняй макет з тим, що було на передачі, і синхронізуй специфікацію» (since v4.25.0 the frame's own changes, `references/change-sync-protocol.md` §12), «прототип змінився — онови вимоги», «порівняй прототип-артефакт з вимогами» (since v4.26.0 a prototype's states, §12 «A prototype»), «що змінилось після грумінгу — онови специфікацію»; EN — "sync the spec with the grooming", "update the requirements and the tasks after the design review". The procedure is `references/change-sync-protocol.md`; not creating the first tasks of a feature (`task-creator`), not a quality review of the text (Analyze & Improve).
 
 Coverage (since v4.24.0): UA — «покажи покриття вимог», «які вимоги ще без задач», «що з вимог уже зроблено», «прив'яжи старі задачі до FR»; EN — "requirements coverage", "which requirements have no tasks". The procedure is `references/change-sync-protocol.md` §11; not a sprint or a release report (`product-reporter`), not creating tasks for uncovered items (`task-creator`).

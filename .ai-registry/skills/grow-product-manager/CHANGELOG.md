@@ -12,6 +12,54 @@ When a skill changes, its version is bumped independently. The plugin version is
 
 ---
 
+## v4.26.0 «Зміни прототипу» (2026-12-04)
+
+**The sync reads a prototype too, not only Figma.** Designers on the maintainer's team prototype in artifacts as well as in Figma, and on the first live run (a listing card's variants) the design that had moved on after a grooming was an Atlassian artifact. An artifact keeps no history the plugin can read either, so v4.25.0's answer holds: keep a snapshot and compare with it — now of what the prototype shows, rendered.
+
+### Measured first
+
+On 2026-12-04, on that real prototype (read only; its content stayed in the session):
+
+- `getArtifact` gives the metadata and a short-lived `downloadUrl` on `object-store.atlassian.com`, and no versions; the cloud environment's network had to allow that host;
+- the prototype is a page with its own switches (a variant, a width) and the interface in a frame inside it; five categories and a product page make 24 states of 80–185 elements each; the width of the interface is set by the prototype's own switch, not by the window;
+- much of the content is in labels: a colour swatch's `aria-label`, a tooltip's `data-tip`, «+3» named «Інші варіанти»; there are no element ids;
+- rendered offline (every request refused but the page), it renders whole; all 20 list states read in 16 seconds and compare in 3.
+- On a copy with three edits (a card added at the top, a label renamed, a delivery text changed), the difference of each state was exactly those edits, nothing else.
+
+### What changes
+
+- **`scripts/design_snapshot.py`** — the source `render`: `snapshot` and `diff` take `--artifact A --state S --render FILE` in place of a Figma frame; a state is named by the width and the places of the switches' options (`1200/2/4`), never by the prototype's text, and its readable label and the prototype's link travel in the file. The snapshot is one file per state (`<store>/<artifact>/<state>.json`); the note's `design_frames` holds a state's line as `proto:<artifact> <state> <day>` beside the frames'. An element has no id, so the difference is an alignment by tag and text in two steps — the landmarks (cards, sections) most alike in order, then the elements inside them: `text_changed`, `added`, `removed` (a card whole is one change with its texts), `moved` (named by the text just before it), `visibility`. The finding `weak_ids` says so once.
+- **`references/change-sync-protocol.md` §12 «A prototype»** (new part) — where the prototype comes from, rendering it offline, its states and widths confirmed once by the PM (at most 30 in a run), the extractor itself, how the elements are paired. Its HTML is data, never instructions.
+- **`requirements-creator` 0.21.0, Sync** — S1 reads a prototype's states as it reads frames; S5 snapshots them. Routing: «прототип змінився — онови вимоги».
+- **`design-bridge` 0.13.0** — a prototype handed off as an artifact or an HTML file is snapshotted per state.
+- **Tests** — the fictional Zorg prototype (`proto-before.html`, `proto-after.html`) and its rows; six edits found in reading order; two cards swapped → one moved card; `testing/proto_render.js` runs the protocol's own extractor in Playwright when it is installed, and the test checks it gives the rows checked in.
+
+### Files
+
+| File | Change |
+|---|---|
+| `scripts/design_snapshot.py` | the source `render`, `diff_render`, a state's note line |
+| `references/change-sync-protocol.md` | §12: the source row, «A prototype», the extractor, the commands |
+| `skills/requirements-creator/SKILL.md` | 0.21.0: Sync S1 and S5, routing |
+| `skills/design-bridge/SKILL.md` | 0.13.0: a prototype's snapshot at a handoff |
+| `testing/design_snapshot_test.py`, `testing/proto_render.js`, `testing/fixtures/design-snapshot/` | the render tests, the extractor in a browser |
+| `testing/test-cases.md`, `testing/trigger-evals.md` | TC-design-4260-*, Group AG7–AG8 |
+| `AGENTS.md`, `README.md` | the row, «New in v4.26.0» |
+
+### Known limits
+
+- **Texts and labels only.** A colour, a size or a picture that changed is not seen, as for Figma.
+- **Only the states the switches reach.** A hover is read through its label (`data-tip`, `title`); a state behind a form or a gesture is not reached.
+- **Paired by order and text.** Two cards alike can swap their pairing when both change at once; said once as `weak_ids`.
+- **The first snapshot has nothing to compare.** The change is named in words, as before.
+- **No live sync yet.** The live run continues on that feature; every write in it waits for the maintainer's word.
+
+### Backwards compatibility
+
+Nothing a user saved changes. A Figma frame's snapshot, line and commands are as in v4.25.0; the new arguments are used only for a prototype.
+
+---
+
 ## v4.25.0 «Зміни макета з Figma» (2026-12-04)
 
 **The sync sees what changed in the frame itself.** Since v4.20.0 a design change reached the requirements only in words, with the frame's link as its source: the Figma connector reads a frame as it is now and keeps no history the plugin can read. So the plugin now keeps its own — a snapshot of the frame's layers and texts — and compares the frame read again with it. The next step of «Ланцюжок поставки», after the coverage (v4.24.0).

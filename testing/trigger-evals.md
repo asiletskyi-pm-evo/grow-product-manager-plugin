@@ -514,6 +514,8 @@ A change in a Figma frame carried into the requirements and the tasks (`referenc
 | AG4 | зроби дизайн-рев'ю макета збережених карток у Figma | design-bridge — NOT requirements-creator |
 | AG5 | передай дизайн збережених карток у розробку | design-bridge — NOT requirements-creator |
 | AG6 | sync the spec with what changed in the Figma frame | requirements-creator |
+| AG7 | дизайнер змінив прототип в артефакті після грумінгу — онови вимоги | requirements-creator — NOT design-bridge (since v4.26.0) |
+| AG8 | порівняй прототип-артефакт з вимогами фічі і скажи, що відстає | requirements-creator — NOT design-bridge (since v4.26.0) |
 
 ## Results log
 
@@ -560,6 +562,7 @@ A change in a Figma frame carried into the requirements and the tasks (`referenc
 | 2026-12-04 | `testing/trigger_claude.py --groups AF`, Mac, claude-fable-5-2, pre-release v4.24.0 (9f2e2df) | AF visible 7/7, real 7/7 | None. AF1–AF4 and AF7 → requirements-creator, AF5 → task-creator, AF6 → product-reporter; no routing-map entry needed. |
 | 2026-12-04 | `testing/trigger_claude.py --groups AG`, Mac, claude-fable-5-2, pre-release v4.25.0 (5692bd6) | AG visible 5/6, real 5/6 | AG3 «порівняй макет з тим, що було на передачі, і синхронізуй специфікацію» → design-bridge in both modes: the descriptions, not the names. requirements-creator's description gets «синхронізуй вимоги з макетом», design-bridge's its boundary «nor syncing a spec to the design»; both Routing sections carry the phrase (f5f73ad). |
 | 2026-12-04 | `testing/trigger_claude.py --groups AG,AE`, Mac, claude-fable-5-2, pre-release v4.25.0 (f5f73ad) | AG visible 6/6, real 6/6; AE 7/7, 7/7 | None. AG3 → requirements-creator; the neighbours of Group AE unchanged; no routing-map entry needed. |
+| 2026-12-04 | `testing/trigger_claude.py --groups AG,AE`, Mac, pre-release v4.26.0 (2c039c5) | AG+AE visible 15/15, real 15/15 | None. AG7, AG8 (a prototype artifact) → requirements-creator; descriptions unchanged. |
 
 ## Maintenance
 

@@ -19,6 +19,12 @@ text, an instance's label, an instance's number, a layer moved and renamed, a te
   for the same frame;
 - input: a file that is not JSON, a node id that is not one, a frame not in the rows, both sources or none, a file key
   that is not one → exit 2;
+- render (v4.26.0): a state of the fictional Zorg prototype (`proto-before.html`, `proto-after.html`, rendered by the
+  protocol's extractor into `render-*.json`): `first`, `same`, then the six edits — the title, the box moved above
+  the cards, a card added whole, a button's label, the error hint shown, the footer removed — with the prototype's
+  link and the label from the state's file; two cards swapped → one moved card; a state's line in `design_frames` beside a frame's;
+  another state → `frame_mismatch`; bad input → exit 2; with Playwright, the protocol's extractor run on the fixture
+  gives the rows checked in;
 - schema: check 36's check_protocol is clean on the tree and names a drift.
 Stdlib only; run from the repo root:
 
@@ -232,6 +238,132 @@ rc, res, out = run("snapshot", "--file-key", "short", "--node", "1:7", "--rows",
 check("input: a file key that is not one → exit 2", rc == 2, out)
 rc, res, out = run("diff", "--file-key", KEY, "--node", "1:7;2", "--rows", fx("rows-before.json"))
 check("input: --node that is not a frame id → exit 2", rc == 2, out)
+
+# ------------------------------------------------------------------ render: a prototype's state (v4.26.0)
+ART = "zorg-proto-0001"
+URL = "https://example.invalid/zorg-proto"
+S = store("r1")
+R = ["--artifact", ART, "--state", "1200/1", "--store", S]
+
+
+def wrapped(name, **kw):
+    """The fixture's rows in a state's file, with its label and the prototype's link (protocol §12, step 4)."""
+    with open(fx(name), encoding="utf-8") as f:
+        return write("w-" + name, dict(json.load(f), **kw))
+
+
+R_AFTER = wrapped("render-after.json", label="Десктоп · 1200", url=URL)
+rc, res, out = run("diff", *R, "--render", fx("render-before.json"))
+check("render: no snapshot yet → first, weak_ids", rc == 0 and res.get("result") == "first"
+      and res.get("findings") == ["weak_ids"], out)
+rc, res, out = run("snapshot", *R, "--render", fx("render-before.json"))
+rsnap = os.path.join(S, ART, "1200+1.json")
+check("render: one file per state (its / as +), the shell and the frame's elements", rc == 0
+      and res.get("path") == rsnap and res.get("source") == "render" and res.get("nodes") == 18 and res.get("texts") == 17, out)
+rc, res, out = run("diff", *R, "--render", fx("render-before.json"))
+check("render: the same state → same", res.get("result") == "same" and res.get("changes") == [], res)
+rc, res, out = run("diff", *R, "--render", R_AFTER, "--page", PAGE)
+got = [(c["kind"], c["before"], c["after"]) for c in res.get("changes", [])]
+want = [("text_changed", "Збережені картки", "Мої картки"),
+        ("moved", "iframe › main › section 1, after «+ · Додати картку»", "iframe › main › section 1, after «Картки»"),
+        ("added", "", ""),
+        ("text_changed", "+ · Додати картку", "+ · Додати нову картку"),
+        ("visibility", "hidden", "shown"),
+        ("removed", "Картки зберігаються безпечно", "")]
+check("render: the six edits, in reading order, nothing else", res.get("result") == "changed" and got == want, got)
+ch = res.get("changes", [{}] * 6)
+check("render: a card added whole is one change with its texts, in its place",
+      ch[2].get("texts") == ["•••• 5100", "до 11/29", "Оплатити"]
+      and ch[2].get("path") == "Десктоп · 1200 › iframe › main › section 1 › article 2", ch[2])
+check("render: a label is text — the button's aria-label changed", ch[3].get("type") == "BUTTON", ch[3])
+check("render: the link is the prototype's, every change", all(c.get("link") == URL for c in ch), ch)
+check("render: quotes — the title FR-1 and AC-1, the hint FR-5 and AC-2, the moved box FR-3",
+      [q["item"] for q in ch[0].get("quotes", [])] == ["FR-1", "AC-1"]
+      and [q["item"] for q in ch[4].get("quotes", [])] == ["FR-5", "AC-2"]
+      and ch[1].get("quotes") == [{"item": "FR-3", "of": "after"}], [c.get("quotes") for c in ch])
+check("render: the counts", res.get("counts") == {"text_changed": 2, "added": 1, "removed": 1, "moved": 1,
+                                                  "visibility": 1}, res.get("counts"))
+
+with open(fx("render-before.json"), encoding="utf-8") as f:
+    RB = json.load(f)["rows"]
+rnodes, rurl = design_snapshot.from_render(json.dumps(RB), "1200/1")
+cards = [n for n in rnodes if ">article:" in n["id"]]
+swap = copy.deepcopy(rnodes)
+first, second = [n for n in swap if ">article:1>" in n["id"]], [n for n in swap if ">article:2>" in n["id"]]
+i = swap.index(first[0])
+swap[i:i + len(first) + len(second)] = [dict(n, id=n["id"].replace("article:2", "article:1")) for n in second] + \
+    [dict(n, id=n["id"].replace("article:1", "article:2")) for n in first]
+d = design_snapshot.diff_render(rnodes, swap, "")
+check("render: two cards swapped → one moved card, its texts", [(c["kind"], c.get("texts")) for c in d]
+      == [("moved", ["•••• 1881", "до 03/28", "Оплатити"])], d)
+edited = copy.deepcopy(rnodes)
+for n in edited:
+    if n.get("text") == "до 08/27":
+        n["text"] = "до 09/27"
+d = design_snapshot.diff_render(rnodes, edited, "")
+check("render: one text in a card edited → only it", [(c["kind"], c["before"], c["after"]) for c in d]
+      == [("text_changed", "до 08/27", "до 09/27")], d)
+check("render: the cards of the fixture; a bare list has no link, its state's name is its label",
+      len(cards) == 6 and rurl == "" and rnodes[0]["name"] == "1200/1", (len(cards), rurl, rnodes[0]))
+
+# a state's line in the note, beside a frame's
+body = "\n".join(["---", "type: requirements", "design_frames:", '  - "%s 1:7 2026-12-01"' % KEY, "---", "", "# Zorg", ""])
+note = write("note-r.md", body)
+rc, res, out = run("snapshot", *R, "--render", R_AFTER, "--note", note)
+with open(note, encoding="utf-8") as f:
+    text = f.read()
+check("render: the state's line in design_frames, beside the frame's", rc == 0 and
+      '  - "%s 1:7 2026-12-01"\n  - "proto:%s 1200/1 %s"\n' % (KEY, ART, res.get("design_frames", ["x"])[-1].split(" ")[-1])
+      in text and len(design_snapshot.read_frames(note)) == 2, text)
+
+rc, res, out = run("diff", "--artifact", ART, "--state", "390/1", "--render", fx("render-after.json"),
+                   "--before", rsnap)
+check("render: another state's snapshot → blocked, frame_mismatch", res.get("result") == "blocked"
+      and res.get("findings") == ["frame_mismatch", "weak_ids"], res)
+rc, res, out = run("diff", "--file-key", KEY, "--node", "1:7", "--rows", fx("rows-after.json"), "--before", rsnap)
+check("render: a Figma frame against a prototype's snapshot → blocked", res.get("result") == "blocked", res)
+shell = write("shell.json", {"rows": []})
+rc, res, out = run("diff", *R, "--render", shell)
+check("render: a state with nothing in it → blocked, empty_frame", res.get("result") == "blocked"
+      and "empty_frame" in res.get("findings", []), res)
+rbad = [("not JSON", ["--render", write("r1.json", "{nope")]),
+        ("a path that is not one", ["--render", write("r2.json", [{"id": "div 1; rm", "tag": "div", "text": "x"}])]),
+        ("a tag that is not one", ["--render", write("r3.json", [{"id": "div:1", "tag": "DIV x", "text": "x"}])]),
+        ("one element twice", ["--render", write("r4.json", [{"id": "div:1", "tag": "div", "text": "x"}] * 2)]),
+        ("a text that is not one", ["--render", write("r5.json", [{"id": "div:1", "tag": "div", "text": 5}])]),
+        ("a state name that is not one", ["--render", fx("render-before.json"), "--state", "Під назвою"]),
+        ("a Figma argument with it", ["--render", fx("render-before.json"), "--node", "1:7"]),
+        ("a link in the file that is not https", ["--render", write("r6.json", {"url": "javascript:alert(1)", "rows": []})]),
+        ("a link with a shell character", ["--render", write("r7.json", {"url": "https://x.invalid/`id`", "rows": []})]),
+        ("a label that is not a text", ["--render", write("r8.json", {"label": 5, "rows": []})]),
+        ("no --render", [])]
+for name, extra in rbad:
+    args = ["--artifact", ART, "--state", "1200/1", "--store", store("r9")]
+    if "--state" in extra:
+        args = args[:2] + args[4:]
+    rc, res, out = run("diff", *args, *extra)
+    check("render input: %s → exit 2" % name, rc == 2 and res.get("ok") is False, out)
+rc, res, out = run("diff", *R, "--render", fx("render-before.json"), "--url", URL)
+check("render input: a link on the command line is not taken → exit 2", rc == 2 and not res, out)
+rc, res, out = run("diff", "--artifact", "a b", "--state", "x", "--render", fx("render-before.json"))
+check("render input: an artifact id that is not one → exit 2", rc == 2, out)
+
+# the extractor the protocol shows, run in a real browser on the fixture (when Playwright is installed)
+node = shutil.which("node")
+probe = node and subprocess.run([node, "-e", "require('playwright')"], capture_output=True,
+                                cwd=os.path.join(ROOT, "testing")).returncode == 0
+if probe:
+    for name in ("before", "after"):
+        outp = os.path.join(TMP, "live-%s.json" % name)
+        p = subprocess.run([node, os.path.join(ROOT, "testing", "proto_render.js"), fx("proto-%s.html" % name), outp,
+                            "Десктоп · 1200"], capture_output=True, text=True)
+        with open(fx("render-%s.json" % name), encoding="utf-8") as f:
+            want_rows = json.load(f)
+        got_rows = json.load(open(outp, encoding="utf-8")) if p.returncode == 0 else None
+        check("render: the protocol's extractor in a browser gives the fixture's rows (%s)" % name,
+              got_rows == want_rows, p.stderr or got_rows)
+else:
+    print("⏭  render: the protocol's extractor in a browser — Playwright is not installed here, skipped")
 
 # ------------------------------------------------------------------ schema and check 36
 rc, res, out = run("schema")
