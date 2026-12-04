@@ -4,6 +4,12 @@
 >
 > **This registry is not exhaustive** — see "Coverage gaps" at the bottom. A defect class belongs in `skill_lint.py` as a check, not here as a case: a hand-run case can report "pass" while the defect is live (that is how `TC-reg-rename-02` missed a stale name). Add cases only for what a static check genuinely cannot see.
 
+## Release v4.24.0 — «Покриття вимог»: requirements coverage (added 2026-12-04)
+
+- **TC-cov-4240-planner** | `env -u GROW_PM_CONTEXT_PATH -u GROW_PM_PROVIDER_PATHS python3 testing/change_sync_test.py` | expected: every item's state by the tasks that trace it (planned, in progress, done, uncovered, removed) and the counts of live items; untraced, other-page, unknown-item and removed-open findings; the PM's answers give one `trace_task` per open task — only its trace line, read back as the same trace — never a write to a closed task; «none» silences `untraced`; a bad answer is unused; `trace` keeps the answers in `change_sync.traced` with the record's other fields, a later `record` keeps them, `coverage` and `plan` read them, an open task traced only there is planned again; everything of TC-sync-4200-planner still passes | **pass** (2026-12-04, cloud)
+- **TC-cov-4240-triggers** | Group AF of `testing/trigger-evals.md` | expected: AF1–AF4 → requirements-creator, AF5 task-creator, AF6 product-reporter, AF7 requirements-creator | not run yet — on the Mac with the release's checks
+- **TC-cov-4240-live** | «покажи покриття вимог …» on a real page and its tasks, then answers for one untraced task | expected: the table and counts in the chat, one preview of the trace lines, after «так» only that line in the task's description; a second run has no `untraced` for it | **manual** — only on the maintainer's word
+
 ## Release v4.22.0 — «Свій розвиток»: the growth block (added 2026-12-03)
 
 - **TC-growth-4220** | `python3 testing/growth_block_test.py` | expected: the fields and the four sections of a growth/v1 block; a draft verdict told from the user's own; «немає» lines as empty lists; the text outside the block not read; a broken block, another version and a block with no date refused; stale past 30 days; the CLI on a file and on a missing file | **pass** (2026-12-03, cloud) — 20/20

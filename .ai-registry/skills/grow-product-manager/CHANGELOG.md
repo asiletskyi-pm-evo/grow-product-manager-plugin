@@ -12,6 +12,45 @@ When a skill changes, its version is bumped independently. The plugin version is
 
 ---
 
+## v4.24.0 «Покриття вимог» (2026-12-04)
+
+**Which requirements have tasks, and how far they are.** The next step of the programme «Ланцюжок поставки», after the change sync (v4.20.0). Since v4.20.0 every task `task-creator` writes names the requirements it implements on its `## Requirements` line. This release reads that trace the other way: from the page to its tasks. It also gives the tasks written before v4.20.0 their trace, on the PM's answer, never by a guess.
+
+### What changes
+
+- **`requirements-creator` 0.19.0, mode Coverage** — «покажи покриття вимог PROJ-1234.2», «які вимоги ще без задач». It reads the page and the feature's tasks (the same reads as Sync, without a source of change) and answers with one table: every FR and AC, the tasks that trace it with their status, and its state — `uncovered`, `planned` (only tasks not started), `in_progress`, `done` (every task closed), `removed` (a struck row, not counted). Then the counts: «FR: 12, із задачами 9, зроблено 5», and the same for AC. Nothing is written on its own.
+- **The trace of old tasks.** A task of the feature that names no item is asked about once: which items it implements, or none of this page. The answers come back as one preview with the write checklist and one «так»:
+  - a task not closed gets one `trace_task` write — only its trace line under `## Requirements` (in place of a `TBD` there), in task-creator's form `[title](url) — FR 1, 2; AC-1`; nothing else in its description changes, so a task in progress is not reworded;
+  - a closed task is never edited — its answer is kept in the requirements note (`change_sync.traced`).
+- **`change_sync.traced`** — a new list in the note's `change_sync` field, `KEY FR-3,AC-2` or `KEY none`. Coverage and Sync both read it for a task whose description names no item, so a closed task answered once is found by the next sync, and a `none` task is no longer `untraced`. Every accepted answer is kept, the written ones too: a trace write that failed comes back as `trace_unwritten` and is planned again. `record` keeps the list.
+- **`scripts/change_sync.py`** — two commands: `coverage --page --state [--note] [--answers]` (the table, the counts, the findings `untraced`, `other_page`, `unknown_item`, `removed_open`, `trace_unwritten`, `bad_answer`, `no_tasks`, and the `trace_task` writes), and `trace --note --page --page-id --answers` (the answers into `traced`, the record's other fields kept; an item the page does not have, or has struck, is refused). The operation `trace_task` joins the writes table.
+- **`references/change-sync-protocol.md`** — §11 «Coverage» (results, item states, findings, the answers); §6 `trace_task`; §7 `traced`; §10 the two commands; §12 one more thing that never happens: a closed task edited for a trace, or a trace line that changes anything else.
+- **Check 34** also compares the coverage results, item states and findings with the protocol.
+
+### Files
+
+| File | Change |
+|---|---|
+| `scripts/change_sync.py` | `coverage`, `trace`, `trace_task`, `traced` in the record; `plan` reads `traced` |
+| `references/change-sync-protocol.md` | §1 row, §6 `trace_task`, §7 `traced`, §10 commands, §11 Coverage (new), §12 |
+| `skills/requirements-creator/SKILL.md` | 0.19.0: mode Coverage (C1–C3), routing |
+| `testing/change_sync_test.py` | coverage, answers, `trace`, the note read back by `coverage` and `plan`; check 34's drift on coverage states |
+| `testing/test-cases.md`, `testing/trigger-evals.md` | TC-cov-4240-*, Group AF |
+| `AGENTS.md`, `README.md` | the change sync row, «New in v4.24.0» |
+
+### Known limits
+
+- **Feature level only.** The coverage of every feature of an epic in one report is not built; one feature's page at a time.
+- **The chat only.** No «Покриття» section is written to the requirements page; a page or a dashboard of the table goes through the publication question like any result.
+- **Group AF and the routing line are not measured yet.** The routing map gets no entry until a phrase misroutes by name (`references/routing-map.md`).
+- **No live run.** TC-cov-4240-live waits for the maintainer's word.
+
+### Backwards compatibility
+
+Nothing a user saved changes. A note's `change_sync` without `traced` reads as before; `plan` and `record` give the same result when no answer was kept. A task with a trace line is read exactly as before — an answer never overrides it.
+
+---
+
 ## v4.23.0 «Точніші відповіді» (2026-12-04)
 
 **The first answer evals ran, and this release fixes what they found.** `testing/answer_eval.py` (v4.18.0) ran for the first time on 2026-12-03. It ran on the Zorg fixture in a cloud container and on a scratch copy of the maintainer's real vault on the Mac. Only numbers left the Mac (`testing/answer-evals.md` → Results log). On the real vault, plain grep and cat answered 12 of 12 questions. The plugin's search answered 10 of 12 and read 4.6–6.6× fewer characters, for about the same tokens. Its two misses were the same in both runs: one side of the one conflict and one point of a fact. On the fixture, the harness itself was wrong twice.

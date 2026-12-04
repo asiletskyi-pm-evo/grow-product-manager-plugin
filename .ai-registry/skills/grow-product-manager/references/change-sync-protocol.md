@@ -1,6 +1,6 @@
 # change-sync-protocol.md
 
-> Shared reference (since v4.20.0). The change sync: after a grooming, a discussion or a design change, the requirements page and the feature's Jira tasks are brought to the new truth together — the delta of the numbered items, the tasks that trace them, one preview and one «так», and a second run that writes nothing new. Who does what is §1; the planner is `scripts/change_sync.py` (§10).
+> Shared reference (since v4.20.0). The change sync: after a grooming, a discussion or a design change, the requirements page and the feature's Jira tasks are brought to the new truth together — the delta of the numbered items, the tasks that trace them, one preview and one «так», and a second run that writes nothing new. Who does what is §1; the planner is `scripts/change_sync.py` (§10). Since v4.24.0 the same planner shows the page's **coverage** — which items have tasks and how far they are — and lets the PM give an old task its trace in one «так» (§11).
 >
 > **Rule of the file:** nothing is written before the PM's «так» on the one preview of §5; nothing is guessed — a task that names no item is asked about, never matched by its words (§4); a closed task is never edited; every change in the delta carries its source, and a change without one is not proposed.
 
@@ -13,6 +13,7 @@
 | Tasks of new items | `task-creator` rules | the work types, titles, fields and labels of a task the sync creates (`task-creator` Step 7, `skills/task-creator/references/task-format.md`) — drafted inside the sync's preview, not in a second run |
 | The trace | `task-creator` | every task it creates names the items it implements on its `## Requirements` line (§3) |
 | A decision behind a change | `decision-log` | offered once in the preview when a change is a decision (an option chosen, a scope cut), not a clarification |
+| Coverage (since v4.24.0) | `requirements-creator` mode **Coverage** | §11: every item with its tasks and their progress, the tasks with no trace, the PM's answers as trace lines |
 
 One phrase («синхронізуй вимоги PROJ-1234.2 з підсумком грумінгу», "sync the spec with the grooming") runs the sync in one conversation.
 
@@ -85,6 +86,7 @@ In the plan's order — the page first, because the tasks link its new version:
 | `comment_task` | `addOrEditJiraIssueComment` | `commentBody`: the items, before → after, the page's version link |
 | `create_task` | `createJiraIssue` | by `task-creator`'s fields for the work type; the description's trace line names the new items; a follow-up names the closed task |
 | `link_follow_up` | `executeWrite` `createJiraIssueLink` | `linkType: "Relates"`, the closed task and the follow-up (`integration-strategy.md` 1c point 7) |
+| `trace_task` | `editJiraIssue` | `description` — the task's text with only the trace line the plan gives (`line`) put under `## Requirements` (in place of a `TBD` there; a new `## Requirements` section at the end when there is none); nothing else in it changes (§11) |
 
 `$new` in a plan is the key the create before it returned. A create the tool rejects returns `allowedValues` and a `repairHint` — the field is corrected and the create retried once; a create that answered with a key is never repeated. **A sync broken halfway** (the page written, a task refused): what was not written is recorded at once (§7, its `pending` line), the PM is told what is left, and the next run plans only that.
 
@@ -98,7 +100,10 @@ After the writes, `change_sync.py record --note <note> --page-id <id> --version 
 | `page_version` | the page's version after this run's write |
 | `fr_sha` | the fingerprint of the items as written |
 | `pending` | the writes left undone — one line each, the `pending` value the plan gave that write; absent when all were written |
+| `traced` | the PM's answers to «which items does this task implement» — `KEY FR-3,AC-2`, or `KEY none` for a task that implements no item of this page (§11); the trace of a task whose description does not carry one, a closed task's above all; kept by every `record` of the same page |
 | `recorded` | the day of the record |
+
+A task whose description names no item takes its items from `traced` — in `plan` as in `coverage`; a task listed there as `none` is not `untraced`.
 
 The next run reads the page again — its items are the new «before» — so a change already written is not in the delta. `pending` is planned on its own (`pending`) or with a new delta; a comment left undone is replayed without its held edit. A page whose items differ from `fr_sha` at a newer version → `page_edited`. With the vault off there is no note and no record: a second run still writes nothing for a change already on the page, but a write left undone is only in the chat of that run.
 
@@ -116,14 +121,49 @@ The end of the run names one next step in a line, never a question list: a decis
 |---|---|
 | `plan --before FILE --after FILE --state FILE [--note NOTE]` | the delta, the state, the writes in order with each one's `pending` line, the findings (§3–§6); the page and the draft as markdown or the HTML a page read returns |
 | `record --note NOTE --page-id ID --version N --after FILE [--pending FILE]` | the field `change_sync` of §7 — written through `publications.write_field`, every other byte kept |
+| `coverage --page FILE --state FILE [--note NOTE] [--answers FILE]` | §11: every item with the tasks that trace it and its state, the tasks' counts, the findings; with `--answers` the `trace_task` writes and the `traced` lines to keep |
+| `trace --note NOTE --page FILE --page-id ID --answers FILE` | §11: the answers into the field's `traced`, the record's other fields kept when it is this page's; an answer naming an item the page does not have (or has struck) is refused |
 | `schema` | the kinds, states, operations, findings, fields and commands this file must agree with (`validate-consistency.sh` check 34) |
 
 The state file holds what was read from Jira: `page {id, url, title, version}`, `feature_code`, `tasks: [{key, summary, status, status_category, description}]`. Read text never goes on a command line (`search-protocol.md` §3a). Every command ends with one `SYNC_RESULT {json}` line; exit 2 for a file, a state or a note that does not read, 1 when the note cannot be written. Stdlib only. Tests: `testing/change_sync_test.py` on the fictional Zorg fixtures (`testing/fixtures/change-sync/`).
 
-## 11. What never happens
+## 11. Coverage
+
+Since v4.24.0. «Покажи покриття вимог PROJ-1234.2», «які вимоги ще без задач», "requirements coverage" — `requirements-creator` mode Coverage. It reads what Sync reads (§2 points: the page, the feature's tasks by its label with status category and description, the note's `change_sync`), writes nothing on its own, and answers with one table: item, its text, its state, the tasks with their status; then the counts — «FR: 12, із задачами 9, зроблено 5» and the same for AC.
+
+| Result | What |
+|---|---|
+| `covered` | every live item has a task and every task of the feature names its items |
+| `gaps` | an item without a task, a task without a trace, or another finding below |
+| `blocked` | the page has no numbered FR table, or a number twice — Analyze & Improve first |
+
+| Item state | What |
+|---|---|
+| `uncovered` | no task traces it |
+| `planned` | only tasks not started (`new`) trace it |
+| `in_progress` | a task in progress traces it, or some of its tasks are done and some are not |
+| `done` | every task that traces it is closed |
+| `removed` | its row is struck through — a removed item is not counted |
+
+| Coverage finding | What |
+|---|---|
+| `untraced` | a task of the feature names no item and the note holds no answer for it — the preview asks which items it implements |
+| `other_page` | a task with the feature's label links another requirements page — not counted, never touched |
+| `unknown_item` | a task names an item the page does not have — said, never fixed by a guess |
+| `removed_open` | a task not closed still traces a struck item — Sync's `removed_shipped` is for a closed one |
+| `trace_unwritten` | an open task's items are only in the note (a write that failed last time) — its `trace_task` is planned again |
+| `bad_answer` | an answer names an item the page does not have or has struck, a task already carrying other items, or a key that is not a task of the feature — not used |
+| `no_tasks` | the feature has no tasks yet |
+
+**The answers.** For each `untraced` task the preview asks one question — which items it implements, or none of this page — never proposing items by the task's words. The PM's answers go to `coverage --answers` (a JSON object, key → item ids) and come back as the plan: a task not closed gets one `trace_task` (§6) — only its trace line, so a task in progress is not reworded and its description's edit is the PM's answer for that task (§5 rule kept: the text of the work does not change); a closed task is never edited — its answer lives in the note. One «так» covers the writes; then `trace` keeps every accepted answer in `traced` (§7) — its `--answers` is the same object without the keys `bad_answer` named, the written ones too, so a write that failed comes back as `trace_unwritten` and is planned again. Without a connector the trace lines are a list to paste by hand.
+
+What it does not do: no page write (the coverage is the answer in the chat; a page or a dashboard only after the publication question, `references/artifact-publishing.md`), no task created for an uncovered item — that is `task-creator`, named in one line at the end.
+
+## 12. What never happens
 
 - A write before the «так» of §5, or a write the preview did not show.
 - A closed task edited, or an in-progress task's description changed without the PM's word for it.
 - A task matched to an item by its words — the trace or the PM's answer, nothing else.
+- A closed task edited to carry a trace, or a trace line that changes anything else in a task's description.
 - An item's number moved, or a removed item's row deleted so that the numbers shift.
 - A change without its source, or a change the sources do not support.

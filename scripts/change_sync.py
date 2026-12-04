@@ -8,8 +8,13 @@ since v4.20.0).
            affected item, and what each gets by its status: a task not started is edited, a task in progress gets a
            comment and its edit is held for its own yes, a closed task is never edited — a follow-up task is created;
            an item no task traces gets a new task; nothing planned twice, and a second run without a change is empty
-  record   the note's field `change_sync` (page_id, page_version, fr_sha, pending, recorded) after the writes — what
-           was left unwritten is `pending`, and the next run plans only that (publications.write_field)
+  record   the note's field `change_sync` (page_id, page_version, fr_sha, pending, traced, recorded) after the writes —
+           what was left unwritten is `pending`, and the next run plans only that (publications.write_field)
+  coverage (since v4.24.0) every item of the page with the tasks that trace it and how far they are — uncovered,
+           planned, in progress, done, removed; the tasks that name no item; with the PM's answers (`--answers`) the
+           trace line each open task gets (only that line), a closed task's answer kept in the note, never in Jira
+  trace    (since v4.24.0) the PM's answers into the note's `change_sync.traced`, the other fields kept — the trace of a
+           task whose description cannot carry it (a closed task), read by `coverage` and `plan` alike
   schema   the states, operations, findings, fields and commands the protocol must agree with (check 34)
 
 The page and the draft come as files (markdown or the HTML a page read returns); what was read from Jira comes in a
@@ -26,11 +31,14 @@ import publications as pub  # noqa: E402  — write_field
 
 STATES = ("in_sync", "changes", "pending", "blocked")
 KINDS = ("changed", "added", "removed", "renumbered")
-OPS = ("update_page", "edit_task", "comment_task", "create_task", "link_follow_up")
+OPS = ("update_page", "edit_task", "comment_task", "create_task", "link_follow_up", "trace_task")
 FINDINGS = ("no_fr_table", "duplicate_id", "renumbered", "removed_shipped", "untraced", "other_page", "page_edited",
             "ac_untraced", "no_tasks", "pending_gone")
-FIELDS = ("page_id", "page_version", "fr_sha", "pending", "recorded")
-COMMANDS = ("plan", "record", "schema")
+FIELDS = ("page_id", "page_version", "fr_sha", "pending", "traced", "recorded")
+COMMANDS = ("plan", "record", "coverage", "trace", "schema")
+COV_RESULTS = ("covered", "gaps", "blocked")       # coverage: the page as a whole
+COV_STATES = ("uncovered", "planned", "in_progress", "done", "removed")   # coverage: one item
+COV_FINDINGS = ("untraced", "other_page", "unknown_item", "removed_open", "trace_unwritten", "bad_answer", "no_tasks")
 CATEGORIES = ("new", "indeterminate", "done")         # Jira's status categories: to do, in progress, done
 
 ISSUE_KEY = re.compile(r"^[A-Z][A-Z0-9]{0,19}-\d{1,9}$")
@@ -288,7 +296,8 @@ def trace(desc):
 
 # ------------------------------------------------------------------ the record in the note
 def read_record(note):
-    """The note's `change_sync` field ({} when none): page_id, page_version, fr_sha, pending [{key, op, items}]."""
+    """The note's `change_sync` field ({} when none): page_id, page_version, fr_sha, pending [{key, op, items}],
+    traced {key: [item ids]} (an empty list: the PM said the task implements no item of the page)."""
     if not note:
         return {}
     try:
@@ -298,20 +307,25 @@ def read_record(note):
     m = re.search(r"^change_sync[ \t]*:[ \t]*\n((?:[ \t]+\S.*\n?)+)", fm, re.M)
     if not m:
         return {}
-    rec, in_pending = {"pending": []}, False
+    rec, in_list = {"pending": [], "traced": {}}, None
     for line in m.group(1).split("\n"):
         mm = re.match(r"^[ \t]+(page_id|page_version|fr_sha|recorded)[ \t]*:[ \t]*\"?([^\"]*?)\"?[ \t]*$", line)
         if mm:
-            rec[mm.group(1)], in_pending = mm.group(2), False
+            rec[mm.group(1)], in_list = mm.group(2), None
             continue
-        if re.match(r"^[ \t]+pending[ \t]*:[ \t]*$", line):
-            in_pending = True
+        lm = re.match(r"^[ \t]+(pending|traced)[ \t]*:[ \t]*$", line)
+        if lm:
+            in_list = lm.group(1)
             continue
         pm = re.match(r"^[ \t]+-[ \t]*\"?([^\"]*?)\"?[ \t]*$", line)
-        if in_pending and pm:
+        if in_list == "pending" and pm:
             p = parse_pending(pm.group(1))
             if p:
                 rec["pending"].append(p)
+        elif in_list == "traced" and pm:
+            t = parse_traced(pm.group(1))
+            if t:
+                rec["traced"][t[0]] = t[1]
     if rec.get("page_id") and not PAGE_ID.match(rec["page_id"]):
         rec.pop("page_id")
     if rec.get("page_version"):
@@ -319,6 +333,23 @@ def read_record(note):
     if rec.get("fr_sha") and not SHA.match(rec["fr_sha"]):
         rec.pop("fr_sha")
     return rec
+
+
+def parse_traced(s):
+    """`KEY FR-3,AC-2` or `KEY none` → (key, [ids]), or None."""
+    parts = s.split()
+    if len(parts) != 2 or not ISSUE_KEY.match(parts[0]):
+        return None
+    if parts[1] == "none":
+        return parts[0], []
+    ids = parts[1].split(",")
+    if not all(ITEM.match(i) for i in ids):
+        return None
+    return parts[0], sorted(set(ids), key=_order)
+
+
+def traced_line(key, ids):
+    return "%s %s" % (key, ",".join(ids) if ids else "none")
 
 
 def parse_pending(s):
@@ -387,8 +418,11 @@ def plan(st, before_text, after_text, rec):
         if pages and page["id"] not in pages:
             findings.append({"finding": "other_page", "key": t["key"]})
             continue
+        answered = rec.get("traced", {})
+        if not ids:                                       # the PM's answer kept in the note (a closed task's trace)
+            ids = set(answered.get(t["key"], []))
         if not ids:
-            if affected:
+            if affected and t["key"] not in answered:
                 findings.append({"finding": "untraced", "key": t["key"], "summary": t["summary"]})
             continue
         traced |= ids
@@ -474,34 +508,214 @@ def cmd_record(a):
             if not p:
                 raise Bad("--pending[%d] is not `KEY op ITEM:kind,…`" % i)
             pending.append(pending_line(p))
+    prior = read_record(a.note)
+    traced = prior.get("traced", {}) if prior.get("page_id") == a.page_id else {}
+    vals = {"page_id": a.page_id, "page_version": str(a.version), "fr_sha": fr_fingerprint(its)}
+    return write_record(a.note, vals, pending, traced)
+
+
+def write_record(note, vals, pending, traced):
+    """The field `change_sync` of protocol §7 in the note's frontmatter — every other byte kept."""
     try:
-        text, _, _ = nt.read_note(a.note)
+        text, _, _ = nt.read_note(note)
     except nt.Bad as e:
         raise Bad(str(e))
-    vals = {"page_id": a.page_id, "page_version": str(a.version), "fr_sha": fr_fingerprint(its),
-            "recorded": datetime.date.today().isoformat()}
+    vals = dict(vals, recorded=datetime.date.today().isoformat())
+    lines_t = [traced_line(k, v) for k, v in sorted(traced.items())]
 
     def block(eol):
-        lines = ["change_sync:", '  page_id: "%s"' % vals["page_id"], "  page_version: %s" % vals["page_version"],
-                 '  fr_sha: "%s"' % vals["fr_sha"]]
+        lines = ["change_sync:", '  page_id: "%s"' % vals["page_id"]]
+        if vals.get("page_version"):
+            lines.append("  page_version: %s" % vals["page_version"])
+        if vals.get("fr_sha"):
+            lines.append('  fr_sha: "%s"' % vals["fr_sha"])
         if pending:
             lines.append("  pending:")
             lines += ['    - "%s"' % p for p in pending]
+        if lines_t:
+            lines.append("  traced:")
+            lines += ['    - "%s"' % t for t in lines_t]
         lines.append("  recorded: %s" % vals["recorded"])
         return eol.join(lines) + eol
 
     try:
-        pub.write_field(a.note, text, False, "change_sync", block)
+        pub.write_field(note, text, False, "change_sync", block)
     except OSError as e:
         result(ok=False, error="the note cannot be written: %s" % (e.strerror or type(e).__name__))
         return 1
-    result(ok=True, note=a.note, pending=pending, **vals)
+    result(ok=True, note=note, pending=pending, traced=lines_t, **vals)
     return 0
+
+
+# ------------------------------------------------------------------ coverage (since v4.24.0)
+def load_answers(path):
+    """The PM's answers {task key: [item ids]} — an empty list: the task implements no item of this page."""
+    if not path:
+        return {}
+    try:
+        raw = json.loads(read_file(path, "--answers"))
+    except json.JSONDecodeError:
+        raise Bad("--answers is not JSON")
+    if not isinstance(raw, dict):
+        raise Bad("--answers is not a JSON object of task keys")
+    out = {}
+    for k, v in raw.items():
+        if not isinstance(k, str) or not ISSUE_KEY.match(k):
+            raise Bad("--answers: %r is not an issue key" % (k,))
+        if not isinstance(v, list) or not all(isinstance(i, str) for i in v):
+            raise Bad("--answers[%s] is not a list of item ids" % k)
+        ids = [re.sub(r"^(FR|AC)[\s\-–]*", r"\1-", i.strip().upper()) for i in v]
+        bad = [i for i in ids if not ITEM.match(i)]
+        if bad:
+            raise Bad("--answers[%s]: %s is not FR-n or AC-n" % (k, bad[0]))
+        out[k] = sorted(set(ids), key=_order)
+    return out
+
+
+def trace_text(page, ids):
+    """The `## Requirements` line a task gets (task-creator's form): `[title](url) — FR 1, 2; AC-1`."""
+    fr = [i.split("-", 1)[1] for i in ids if i.startswith("FR-")]
+    ac = [i for i in ids if i.startswith("AC-")]
+    parts = []
+    if fr:
+        parts.append("FR " + ", ".join(fr))
+    if ac:
+        parts.append(", ".join(ac))
+    head = "[%s](%s)" % (page["title"] or page["id"], page["url"]) if page["url"] else (page["title"] or page["id"])
+    return "%s — %s" % (head, "; ".join(parts))
+
+
+def coverage(st, page_text, rec, answers):
+    """Every item of the page with the tasks that trace it (protocol §11); the trace writes the answers bring."""
+    try:
+        its, has = items(page_text)
+    except Bad as e:
+        return {"state": "blocked", "items": [], "actions": [], "findings": [{"finding": "duplicate_id", "what": str(e)}]}
+    if not has:
+        return {"state": "blocked", "items": [], "actions": [],
+                "findings": [{"finding": "no_fr_table", "what": "the page has no numbered functional requirements table"}]}
+    page = st["page"]
+    noted = rec.get("traced", {}) if rec.get("page_id") == page["id"] else {}
+    findings, actions, by_item, counts = [], [], {k: [] for k in its}, {"traced": 0, "untraced": 0, "other_page": 0,
+                                                                         "not_on_page": 0}
+    for t in st["tasks"]:
+        key, cat = t["key"], t["status_category"]
+        ids, pages = trace(t["description"])
+        if pages and page["id"] not in pages:
+            findings.append({"finding": "other_page", "key": key})
+            counts["other_page"] += 1
+            continue
+        via, ans = "description", answers.get(key)
+        if ans is not None:                               # a bad answer is not used: the task reads as if unanswered
+            unknown = [i for i in ans if i not in its or its[i]["struck"]]
+            if unknown:
+                findings.append({"finding": "bad_answer", "key": key, "ids": unknown})
+                ans = None
+            elif ids and set(ids) != set(ans):            # an answer never overrides a trace the task already carries
+                findings.append({"finding": "bad_answer", "key": key, "ids": ans, "what": "the task already names items"})
+                ans = None
+        if ans is not None:
+            if not ids:
+                ids, via = set(ans), "answer"
+                if ans and cat != "done":
+                    actions.append({"op": "trace_task", "key": key, "items": ans, "line": trace_text(page, ans)})
+        elif not ids and key in noted:
+            ids, via = set(noted[key]), "note"
+            if ids and cat != "done":
+                findings.append({"finding": "trace_unwritten", "key": key})
+                actions.append({"op": "trace_task", "key": key, "items": sorted(ids, key=_order),
+                                "line": trace_text(page, sorted(ids, key=_order))})
+        if not ids:
+            if ans is not None or key in noted:
+                counts["not_on_page"] += 1
+            else:
+                findings.append({"finding": "untraced", "key": key, "summary": t["summary"]})
+                counts["untraced"] += 1
+            continue
+        counts["traced"] += 1
+        for i in sorted(ids, key=_order):
+            if i not in its:
+                findings.append({"finding": "unknown_item", "key": key, "id": i})
+                continue
+            by_item[i].append({"key": key, "status_category": cat, "via": via})
+            if its[i]["struck"] and cat != "done":
+                findings.append({"finding": "removed_open", "key": key, "id": i})
+    rows, summary = [], {"FR": {"total": 0, "with_tasks": 0, "done": 0}, "AC": {"total": 0, "with_tasks": 0, "done": 0}}
+    for i in sorted(its, key=_order):
+        tasks = by_item[i]
+        cats = {x["status_category"] for x in tasks}
+        if its[i]["struck"]:
+            state = "removed"
+        elif not tasks:
+            state = "uncovered"
+        elif cats == {"done"}:
+            state = "done"
+        elif cats == {"new"}:
+            state = "planned"
+        else:
+            state = "in_progress"
+        if state != "removed":
+            s = summary[i.split("-")[0]]
+            s["total"] += 1
+            s["with_tasks"] += state != "uncovered"
+            s["done"] += state == "done"
+        rows.append({"id": i, "text": clip(its[i]["text"]), "block": its[i]["block"], "state": state, "tasks": tasks})
+    keys = {t["key"] for t in st["tasks"]}
+    for k in sorted(answers):
+        if k not in keys:
+            findings.append({"finding": "bad_answer", "key": k, "ids": answers[k], "what": "not a task of the feature"})
+    if not st["tasks"]:
+        findings.append({"finding": "no_tasks", "feature_code": st["feature_code"]})
+    gaps = any(r["state"] == "uncovered" for r in rows) or counts["untraced"] or any(
+        f["finding"] in ("unknown_item", "removed_open", "bad_answer", "trace_unwritten") for f in findings)
+    noted_out = dict(noted)
+    for k, v in answers.items():                           # what `trace` keeps: every accepted answer
+        if not any(f["finding"] == "bad_answer" and f["key"] == k for f in findings):
+            noted_out[k] = v
+    return {"state": "gaps" if gaps else "covered", "items": rows, "summary": summary, "tasks": counts,
+            "actions": actions, "findings": findings,
+            "traced": [traced_line(k, v) for k, v in sorted(noted_out.items()) if k in answers]}
+
+
+def cmd_coverage(a):
+    st = load_state(a.state)
+    out = coverage(st, read_file(a.page, "the page (--page)"), read_record(a.note), load_answers(a.answers))
+    result(ok=True, **out)
+    return 0
+
+
+def cmd_trace(a):
+    """The PM's answers into `change_sync.traced`; the record's other fields kept when it is this page's."""
+    if not PAGE_ID.match(a.page_id or ""):
+        raise Bad("--page-id is not a page id")
+    answers = load_answers(a.answers)
+    if not answers:
+        raise Bad("--answers is empty")
+    its, has = items(read_file(a.page, "the page (--page)"))
+    if not has:
+        raise Bad("the page has no numbered functional requirements table")
+    for k, ids in answers.items():
+        for i in ids:
+            if i not in its or its[i]["struck"]:
+                raise Bad("--answers[%s]: %s is not a live item of the page" % (k, i))
+    prior = read_record(a.note)
+    same = prior.get("page_id") == a.page_id
+    traced = dict(prior.get("traced", {})) if same else {}
+    traced.update(answers)
+    vals = {"page_id": a.page_id}
+    if same:
+        if prior.get("page_version"):
+            vals["page_version"] = str(prior["page_version"])
+        if prior.get("fr_sha"):
+            vals["fr_sha"] = prior["fr_sha"]
+    pending = [pending_line(p) for p in prior.get("pending", [])] if same else []
+    return write_record(a.note, vals, pending, traced)
 
 
 def cmd_schema(_a):
     result(ok=True, states=list(STATES), kinds=list(KINDS), ops=list(OPS), findings=list(FINDINGS),
-           fields=list(FIELDS), commands=list(COMMANDS))
+           fields=list(FIELDS), commands=list(COMMANDS), coverage_results=list(COV_RESULTS),
+           coverage_states=list(COV_STATES), coverage_findings=list(COV_FINDINGS))
     return 0
 
 
@@ -527,7 +741,10 @@ def check_protocol(root):
             ("4. States", r"\| Finding \| What \|", FINDINGS, "FINDINGS"),
             ("6. Writes", r"\| Operation \| v2 call \|", OPS, "OPS"),
             ("7. The second run", r"\| Field \| What \|", FIELDS, "FIELDS"),
-            ("10. The script", r"\| Command \| What \|", COMMANDS, "COMMANDS")):
+            ("10. The script", r"\| Command \| What \|", COMMANDS, "COMMANDS"),
+            ("11. Coverage", r"\| Result \| What \|", COV_RESULTS, "COV_RESULTS"),
+            ("11. Coverage", r"\| Item state \| What \|", COV_STATES, "COV_STATES"),
+            ("11. Coverage", r"\| Coverage finding \| What \|", COV_FINDINGS, "COV_FINDINGS")):
         sec = nt.section(proto, head)
         if what == "COMMANDS":
             rows = [nt.cmd_name(r[0]) for r in nt.table_after(sec, header)]
@@ -553,13 +770,24 @@ def main(argv=None):
     p.add_argument("--version", type=int, required=True)
     p.add_argument("--after", required=True)
     p.add_argument("--pending")
+    p = sub.add_parser("coverage")
+    p.add_argument("--page", required=True)
+    p.add_argument("--state", required=True)
+    p.add_argument("--note")
+    p.add_argument("--answers")
+    p = sub.add_parser("trace")
+    p.add_argument("--note", required=True)
+    p.add_argument("--page", required=True)
+    p.add_argument("--page-id", required=True)
+    p.add_argument("--answers", required=True)
     sub.add_parser("schema")
     try:
         a = ap.parse_args(argv)
     except SystemExit as e:
         return 2 if e.code else 0
     try:
-        return {"plan": cmd_plan, "record": cmd_record, "schema": cmd_schema}[a.cmd](a)
+        return {"plan": cmd_plan, "record": cmd_record, "coverage": cmd_coverage, "trace": cmd_trace,
+                "schema": cmd_schema}[a.cmd](a)
     except Bad as e:
         result(ok=False, error=str(e))
         return 2

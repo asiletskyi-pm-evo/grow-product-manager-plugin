@@ -488,6 +488,20 @@ The change sync (`references/change-sync-protocol.md`): carrying a change from a
 | AE6 | обробі запис грумінгу і витягни рішення | meeting-processor — NOT requirements-creator |
 | AE7 | зроби дизайн-рев'ю макета картки товару у Figma | design-bridge — NOT requirements-creator |
 
+### Group AF — Requirements coverage vs neighbours (added 2026-12-04, v4.24.0)
+
+Requirements coverage (`references/change-sync-protocol.md` §11): which items of a requirements page have tasks and how far they are, and the trace of old tasks, is `requirements-creator` mode Coverage; creating tasks stays `task-creator`, a sprint or release report stays `product-reporter`.
+
+| # | Prompt | Expected skill |
+|---|---|---|
+| AF1 | покажи покриття вимог PROJ-1234.2 задачами | requirements-creator |
+| AF2 | які FR у фічі PROJ-1234.2 ще без задач у Jira | requirements-creator — NOT task-creator |
+| AF3 | що з вимог PROJ-1234.2 уже зроблено, а що ще в роботі | requirements-creator — NOT product-reporter |
+| AF4 | прив'яжи старі задачі фічі до номерів FR на сторінці вимог | requirements-creator — NOT task-creator |
+| AF5 | створи задачі на FR 5 і FR 6 фічі PROJ-1234.2 | task-creator — NOT requirements-creator |
+| AF6 | звіт: що виїхало в останньому релізі | product-reporter — NOT requirements-creator |
+| AF7 | requirements coverage for the saved cards spec | requirements-creator |
+
 ## Results log
 
 | Date | Runner | Group accuracies | Failures → action |

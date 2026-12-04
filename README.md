@@ -2,13 +2,15 @@
 
 # Grow Product Manager
 
-**Version:** 4.23.0
+**Version:** 4.24.0
 
 AI assistant plugin for Product Managers. Integrates with Jira, Confluence, Figma, Tableau, and other tools to streamline product management workflows. Includes a Design Bridge that turns concepts, requirements, research, and hypotheses into brand-themed decks, prototypes, and handoffs with WCAG 2.1 AA a11y gates. All brand specifics (Design System, fonts, tokens, pptx templates) are read from your own `local-context.md` — the plugin ships no hardcoded brand assets.
 
 ---
 
 ## Overview
+
+**New in v4.24.0** — **«Покриття вимог»: which requirements have tasks, and how far they are** (33 skills, 3 agents, 7 commands, 12 connectors, 5 hooks). The next step of the programme «Ланцюжок поставки». `requirements-creator` 0.19.0 gets the mode Coverage: «покажи покриття вимог PROJ-1234.2» reads the page and the feature's tasks and answers with one table — every FR and AC, the tasks that trace it, and its state: no tasks, planned, in progress, done, removed — and the counts («FR: 12, із задачами 9, зроблено 5»). A task that names no requirement is asked about, never matched by its words; your answer gives an open task only its trace line, in one «так», and a closed task is never edited — its answer is kept in the requirements note, where the sync reads it too (`references/change-sync-protocol.md` §11, `scripts/change_sync.py coverage` and `trace`).
 
 **New in v4.23.0** — **«Точніші відповіді»: the first answer evals ran, and what they found is fixed** (33 skills, 3 agents, 7 commands, 12 connectors, 5 hooks). On a real vault the plugin's search read 4.6–6.6× fewer characters than plain grep, but missed one side of a conflict. A number taken from one note now gets one more search for its second source (`references/search-protocol.md` §7a). `ctx search --brief` lists the same candidates about a third shorter, and `context-navigator` answers with it. The harness no longer scores a right answer wrong when it names the old value as context, counts a source named in the answer's text, and prints no path in its report.
 
@@ -348,9 +350,9 @@ The plugin is used by more than IC Product Managers. A **role changes defaults, 
 
 ---
 
-### 6. Requirements Creator (v0.18.0)
+### 6. Requirements Creator (v0.19.0)
 
-**Description:** Create structured feature requirements or analyze and improve existing requirement documents using business analyst expertise. Since v4.20.0 the mode Sync carries a change from a grooming, a discussion or a design into the published page and the feature's Jira tasks in one preview: the delta of the numbered items with their sources, each task's write by its status, a closed task never edited.
+**Description:** Create structured feature requirements or analyze and improve existing requirement documents using business analyst expertise. Since v4.20.0 the mode Sync carries a change from a grooming, a discussion or a design into the published page and the feature's Jira tasks in one preview: the delta of the numbered items with their sources, each task's write by its status, a closed task never edited. Since v4.24.0 the mode Coverage shows which numbered requirements and acceptance criteria have tasks and how far they are, and gives an old task its trace in one «так».
 
 **Capabilities:**
 - Generate detailed requirements from concepts
@@ -724,7 +726,7 @@ The second contour of the plugin: **manager → people → goals → communicati
 | Product Research | v0.17.2 | Competitive analysis, user research, market trends, UX benchmarking |
 | Brainstorm Features | v0.15.3 | Interactive feature ideation with ICE scoring + Debate mode (role-based adversarial discussion) |
 | Write Concept | v0.17.0 | Write product concept documents (PRDs) |
-| Requirements Creator | v0.18.0 | Create and analyze feature requirements |
+| Requirements Creator | v0.19.0 | Create and analyze feature requirements |
 | Task Creator | v0.18.0 | Create Jira tasks from requirements |
 | Diagram & Prototype Creator | v0.16.1 | Visualize concepts with diagrams, prototypes, infographics |
 | Flow Walkthrough | v0.6.2 | Walk a customer flow in the real product (web / desktop / iPhone-on-Mac / Android adb): evidence pack + report |
@@ -1172,5 +1174,5 @@ The Grow Product Manager plugin integrates with:
 For questions, issues, or feature requests, please refer to the plugin documentation or contact the plugin author.
 
 **Plugin Author:** Andrii Siletskyi  
-**Version:** 4.23.0  
+**Version:** 4.24.0  
 **Last Updated:** December 2026

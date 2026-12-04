@@ -15,6 +15,12 @@ Fictional «Zorg» feature PROJ-1234.2 (testing/fixtures/change-sync/) in a temp
 - record: only the field `change_sync` changes, every other byte stays (LF and CRLF), a second record replaces it;
 - input: read text comes from files only; a state that is not JSON, a key that is not a key and a bad pending line
   are refused with exit 2;
+- coverage (v4.24.0): every item's state by the tasks that trace it (planned, in progress, done, uncovered, removed),
+  the counts, untraced / other-page / unknown-item / removed-open tasks; the PM's answers → one trace_task per open
+  task (only its trace line, read back as the same trace), a closed task never edited and its answer kept for the
+  note, «none» silences untraced, a bad answer is unused; `trace` keeps the answers in `change_sync.traced` with the
+  other fields, a later `record` keeps them, coverage and plan read them, an open task traced only there is planned
+  again;
 - schema: check 34's check_protocol is clean on the tree and names a drift.
 Stdlib only; run from the repo root:
 
@@ -244,6 +250,146 @@ check("a bad pending line: exit 2", run("record", "--note", note_copy(), "--page
 check("record with a bad page id: exit 2",
       run("record", "--note", note_copy(), "--page-id", "x1", "--version", "1", "--after", AFTER)[0] == 2)
 
+# ------------------------------------------------------------------ coverage (v4.24.0)
+def cov(page=AFTER, st=None, note=None, answers=None):
+    args = ["coverage", "--page", page, "--state", st or state()]
+    if note:
+        args += ["--note", note]
+    if answers is not None:
+        args += ["--answers", write(json.dumps(answers, ensure_ascii=False), ".json")]
+    return run(*args)
+
+
+def item_states(res):
+    return {r["id"]: r["state"] for r in res.get("items", [])}
+
+
+rc, c1, p = cov()
+check("coverage: exit 0, gaps", rc == 0 and c1.get("state") == "gaps", p.stdout + p.stderr)
+check("coverage: item states on the draft page",
+      item_states(c1) == {"FR-1": "planned", "FR-2": "planned", "FR-3": "removed", "FR-4": "in_progress",
+                          "FR-5": "uncovered", "AC-1": "planned", "AC-2": "in_progress"}, item_states(c1))
+check("coverage: a struck item a closed task traced is not removed_open", not findings(c1, "removed_open"))
+check("coverage: counts — FR 4 live, 3 with tasks, 0 done; AC 2/2",
+      c1["summary"] == {"FR": {"total": 4, "with_tasks": 3, "done": 0}, "AC": {"total": 2, "with_tasks": 2, "done": 0}},
+      c1["summary"])
+check("coverage: untraced and other_page tasks", [f["key"] for f in findings(c1, "untraced")] == ["PROJ-1304"]
+      and [f["key"] for f in findings(c1, "other_page")] == ["PROJ-1305"]
+      and c1["tasks"] == {"traced": 3, "untraced": 1, "other_page": 1, "not_on_page": 0})
+check("coverage: no answers, no writes", c1["actions"] == [] and c1["traced"] == [])
+rc, c2, _ = cov(page=BEFORE)
+check("coverage on the page before: FR-3 done by the closed task", item_states(c2)["FR-3"] == "done")
+# an open task on a struck item
+st = json.loads(json.dumps(STATE))
+st["tasks"][0]["description"] += "\nFR 3"
+rc, c3, _ = cov(st=write(json.dumps(st, ensure_ascii=False), ".json"))
+check("coverage: an open task tracing a struck item → removed_open",
+      [(f["key"], f["id"]) for f in findings(c3, "removed_open")] == [("PROJ-1301", "FR-3")])
+st["tasks"][0]["description"] += "\nFR 9"
+rc, c4, _ = cov(st=write(json.dumps(st, ensure_ascii=False), ".json"))
+check("coverage: an item the page lacks → unknown_item", [f["id"] for f in findings(c4, "unknown_item")] == ["FR-9"])
+# a mixed item: one task done, one not → in_progress; all done → done
+st = json.loads(json.dumps(STATE))
+st["tasks"][2]["description"] += "\nFR 1"
+rc, c5, _ = cov(st=write(json.dumps(st, ensure_ascii=False), ".json"))
+check("coverage: one task done, one not started → in_progress", item_states(c5)["FR-1"] == "in_progress")
+st["tasks"][0]["status_category"] = "done"
+rc, c6, _ = cov(st=write(json.dumps(st, ensure_ascii=False), ".json"))
+check("coverage: every task closed → done, counted", item_states(c6)["FR-1"] == "done" and c6["summary"]["FR"]["done"] >= 1)
+rc, c7, _ = cov(st=state(tasks=[]))
+check("coverage: no tasks → every live item uncovered, no_tasks",
+      set(item_states(c7).values()) == {"uncovered", "removed"} and findings(c7, "no_tasks"))
+rc, c8, _ = cov(page=write("# Нотатка\n"))
+check("coverage: no FR table → blocked", c8.get("state") == "blocked" and findings(c8, "no_fr_table"))
+B2 = """| № | Блок | Вимоги |
+|---|---|---|
+| 1 | A | Перший пункт |
+"""
+st_full = state(tasks=[{"key": "PROJ-1", "status_category": "done",
+                        "description": "[x](https://zorg.example/wiki/spaces/SPACE/pages/900100) — FR 1"}])
+rc, c9, _ = cov(page=write(B2), st=st_full)
+check("coverage: every item done and every task traced → covered", c9.get("state") == "covered", c9)
+
+# the answers
+ans = {"PROJ-1304": ["FR 1", "ac-1"]}
+rc, a1, _ = cov(answers=ans)
+tr = ops(a1, "trace_task")
+check("answers: an open untraced task gets one trace_task with only the trace line",
+      len(tr) == 1 and tr[0]["key"] == "PROJ-1304" and tr[0]["items"] == ["FR-1", "AC-1"]
+      and tr[0]["line"] == "[PROJ-1234.2 - Zorg: збережені картки](https://zorg.example/wiki/spaces/SPACE/pages/900100/PROJ-1234.2) — FR 1; AC-1",
+      tr)
+check("answers: the answered task counts, no untraced", not findings(a1, "untraced")
+      and {"key": "PROJ-1304", "status_category": "new", "via": "answer"} in a1["items"][0]["tasks"])
+check("answers: the traced line to keep", a1["traced"] == ["PROJ-1304 FR-1,AC-1"])
+check("answers: the written line reads back as the same trace",
+      change_sync.trace(tr[0]["line"])[0] == {"FR-1", "AC-1"} and "900100" in change_sync.trace(tr[0]["line"])[1])
+st = json.loads(json.dumps(STATE))
+st["tasks"][3]["status_category"] = "done"
+rc, a2, _ = cov(st=write(json.dumps(st, ensure_ascii=False), ".json"), answers={"PROJ-1304": ["FR-5"]})
+check("answers: a closed task is never edited — no trace_task, the answer kept for the note",
+      not ops(a2, "trace_task") and a2["traced"] == ["PROJ-1304 FR-5"] and item_states(a2)["FR-5"] == "done")
+rc, a3, _ = cov(answers={"PROJ-1304": []})
+check("answers: none of this page → not untraced, not counted, no write",
+      not findings(a3, "untraced") and not a3["actions"] and a3["tasks"]["not_on_page"] == 1 and a3["traced"] == ["PROJ-1304 none"])
+rc, a4, _ = cov(answers={"PROJ-1304": ["FR-3"], "PROJ-1301": ["FR-5"], "PROJ-1999": ["FR-1"]})
+bad = {(f["key"], f.get("what", "")) for f in findings(a4, "bad_answer")}
+check("answers: a struck item, a task already traced, a key not of the feature → bad_answer, unused",
+      {k for k, _ in bad} == {"PROJ-1304", "PROJ-1301", "PROJ-1999"} and not ops(a4, "trace_task") and a4["traced"] == [], bad)
+check("a bad answer leaves the task as it was: still untraced, a traced task still counted on its own trace",
+      [f["key"] for f in findings(a4, "untraced")] == ["PROJ-1304"] and item_states(a4)["FR-1"] == "planned"
+      and a4["tasks"]["traced"] == 3)
+check("answers: not JSON / not an item → exit 2", cov(answers={"PROJ-1304": ["Story 1"]})[0] == 2
+      and run("coverage", "--page", AFTER, "--state", state(), "--answers", write("[1", ".json"))[0] == 2)
+
+# trace: the note keeps the answers; coverage and plan read them
+note = note_copy()
+rc, rr, _ = run("record", "--note", note, "--page-id", "900100", "--version", "8", "--after", AFTER)
+st_closed = json.loads(json.dumps(STATE))
+st_closed["tasks"][3]["status_category"] = "done"
+st_closed_f = write(json.dumps(st_closed, ensure_ascii=False), ".json")
+afile = write(json.dumps({"PROJ-1304": ["FR-2"]}), ".json")
+rc, t1, p = run("trace", "--note", note, "--page", AFTER, "--page-id", "900100", "--answers", afile)
+with open(note, encoding="utf-8", newline="") as f:
+    tn = f.read()
+check("trace: exit 0, traced kept, page_version and fr_sha kept",
+      rc == 0 and '    - "PROJ-1304 FR-2"' in tn and "page_version: 8" in tn and "fr_sha:" in tn and tn.count("change_sync:") == 1,
+      p.stdout + tn)
+rc, t2, _ = cov(st=st_closed_f, note=note)
+check("coverage reads the note: the closed task traced via the note, no untraced",
+      not findings(t2, "untraced") and {"key": "PROJ-1304", "status_category": "done", "via": "note"} in
+      [t for r in t2["items"] if r["id"] == "FR-2" for t in r["tasks"]])
+rc, t3, _ = cov(note=note)
+check("an open task traced only in the note → trace_unwritten, its trace_task planned again",
+      findings(t3, "trace_unwritten") and [a["key"] for a in ops(t3, "trace_task")] == ["PROJ-1304"])
+st_closed2 = json.loads(json.dumps(st_closed))
+st_closed2["tasks"][0]["description"] = st_closed2["tasks"][0]["description"].replace("FR 1, 2", "FR 1")
+rc, t4, _ = plan(before=BEFORE, after=AFTER, st=write(json.dumps(st_closed2, ensure_ascii=False), ".json"), note=note)
+check("plan reads the note: the closed task's FR-2 change → its follow-up, no untraced",
+      not findings(t4, "untraced") and [a["op"] for a in ops(t4, key="PROJ-1304")] == ["create_task", "link_follow_up"],
+      t4.get("actions"))
+rc, _, _ = run("record", "--note", note, "--page-id", "900100", "--version", "9", "--after", AFTER)
+with open(note, encoding="utf-8", newline="") as f:
+    tn2 = f.read()
+check("a later record keeps traced", '    - "PROJ-1304 FR-2"' in tn2 and "page_version: 9" in tn2)
+rc, _, _ = run("trace", "--note", note, "--page", AFTER, "--page-id", "900100",
+               "--answers", write(json.dumps({"PROJ-1304": ["FR-1"], "PROJ-1310": []}), ".json"))
+with open(note, encoding="utf-8", newline="") as f:
+    tn3 = f.read()
+check("trace again: an answer replaces the task's line, a new one is added",
+      '"PROJ-1304 FR-1"' in tn3 and '"PROJ-1304 FR-2"' not in tn3 and '"PROJ-1310 none"' in tn3)
+check("trace: an item the page does not have → exit 2",
+      run("trace", "--note", note, "--page", AFTER, "--page-id", "900100",
+          "--answers", write(json.dumps({"PROJ-1304": ["FR-3"]}), ".json"))[0] == 2)
+other = note_copy()
+run("record", "--note", other, "--page-id", "900777", "--version", "3", "--after", AFTER)
+run("trace", "--note", other, "--page", AFTER, "--page-id", "900100", "--answers", afile)
+with open(other, encoding="utf-8", newline="") as f:
+    on = f.read()
+check("trace on a note of another page: a fresh record of this page, nothing of the other kept",
+      'page_id: "900100"' in on and "900777" not in on and "page_version" not in on)
+rc, t5, _ = cov(st=st_closed_f, note=other)
+check("a record with no page_version still reads", not findings(t5, "untraced"))
+
 # ------------------------------------------------------------------ schema
 errs = change_sync.check_protocol(ROOT)
 check("check_protocol: clean on the tree", errs == [], errs)
@@ -252,6 +398,11 @@ change_sync.FINDINGS = orig_f + ("extra",)
 check("check_protocol: a finding the protocol lacks is named",
       any("FINDINGS" in e for e in change_sync.check_protocol(ROOT)))
 change_sync.FINDINGS = orig_f
+orig_c = change_sync.COV_STATES
+change_sync.COV_STATES = orig_c + ("blocked_item",)
+check("check_protocol: a coverage state the protocol lacks is named",
+      any("COV_STATES" in e for e in change_sync.check_protocol(ROOT)))
+change_sync.COV_STATES = orig_c
 
 shutil.rmtree(TMP, ignore_errors=True)
 print("\n%s — %d failed" % ("GREEN ✅" if not fails else "RED ❌", fails))
