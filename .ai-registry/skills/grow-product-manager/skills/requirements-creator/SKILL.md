@@ -1,7 +1,7 @@
 ---
 name: requirements-creator
-version: 0.18.0
-description: Write, review or sync a requirements document with numbered functional requirements, incl. A/B test and AI-feature specs. Not a high-level concept/PRD (write-concept), not Jira tasks (task-creator). UA — «напиши вимоги», «вимоги до A/B-тесту», «синхронізуй вимоги». EN — "check my spec".
+version: 0.19.0
+description: Write, review or sync a requirements document with numbered functional requirements, incl. A/B test and AI-feature specs. Not a high-level concept/PRD (write-concept), not Jira tasks (task-creator). UA — «напиши вимоги», «вимоги до A/B-тесту», «синхронізуй вимоги», «покриття вимог».
 ---
 
 # Feature and Hypothesis Requirements Creator
@@ -52,6 +52,7 @@ At the start of execution, determine which mode to use — ask via AskUserQuesti
 | **Create** | Writing new requirements from scratch or based on a concept/research | "write requirements", "create spec", "describe a feature", "A/B test requirements" |
 | **Analyze & Improve** | Reviewing and improving existing requirements | "review requirements", "analyze spec", "improve requirements", "check my spec", user provides a link to existing requirements |
 | **Sync** (since v4.20.0) | Bringing a published page and the feature's Jira tasks to a change from a grooming, a discussion or a design | «синхронізуй вимоги з грумінгом», «онови вимоги й задачі після обговорення», "sync the spec with the tasks" |
+| **Coverage** (since v4.24.0) | Which items of a published page have tasks and how far they are; giving old tasks their trace | «покажи покриття вимог», «які вимоги ще без задач», "requirements coverage" |
 
 If the user provides a Confluence link, file, or pastes existing requirements text — automatically enter **Analyze & Improve** mode, unless the request names a change to carry (a meeting, a design, «після грумінгу») — then **Sync**.
 
@@ -321,7 +322,7 @@ The full procedure — the offer wording, the exact `design-bridge` parameters p
 
 IF vault_level > L0 AND vault sync_mode != "off":
 
-1. `vault_save({ type: "requirements", product: active_product, skill: "requirements-creator", skill_version: "0.18.0", tags: [feature area, platforms, subtype (default/ab-test/ai-feature)], content: final requirements document, related: [[source concept]], extra_frontmatter: { confluence_url (if published), subtype } })`
+1. `vault_save({ type: "requirements", product: active_product, skill: "requirements-creator", skill_version: "0.19.0", tags: [feature area, platforms, subtype (default/ab-test/ai-feature)], content: final requirements document, related: [[source concept]], extra_frontmatter: { confluence_url (if published), subtype } })`
 2. IF the source concept came from Vault — update it: add this artifact as `children` link.
 3. Display: "Saved to Vault: Requirements/{product}/…"
 
@@ -346,6 +347,14 @@ Carry a change from a grooming, a discussion, a design or the PM's words into th
 3. **S3 — Plan.** `scripts/change_sync.py plan` with the page, the draft and the state file (§10); `blocked` → name the finding and offer Analyze & Improve.
 4. **S4 — Preview** (§5): one message, the findings as questions, new tasks drafted by `task-creator`'s rules, the decision-log offer when a change is a decision. The gate of Step 4.5 runs on the changed rows only.
 5. **S5 — Write and record** (§6–§7): in the plan's order after «так»; then `change_sync.py record`, with the `pending` lines of what failed. One next step in a line (§9).
+
+## Mode: Coverage — Workflow (since v4.24.0)
+
+Which items of the page have tasks, which are done, which have none — and the old tasks with no trace get one. The procedure is `references/change-sync-protocol.md` §11.
+
+1. **C1 — Read** as Sync's S1, without the sources of a change; `change_sync.py coverage` with the page and the state file → the table and the counts in the chat (§11). `blocked` → Analyze & Improve.
+2. **C2 — Answers.** `untraced` tasks → one question each, «which items, or none of this page», never a guess by the task's words; then `coverage --answers` → the `trace_task` writes, shown in one preview with the write checklist.
+3. **C3 — Write and keep** after «так»: the `trace_task` writes (only the trace line); then `change_sync.py trace` with the accepted answers. An `uncovered` item → `task-creator` in one line.
 
 ## Quality standards
 
@@ -383,3 +392,5 @@ The `description` above is short on purpose: a host with many skills shows only 
 > Write, review or sync a requirements document with numbered functional requirements, incl. A/B test and AI-feature specs. Not a high-level concept/PRD (write-concept), not Jira tasks (task-creator). UA — «напиши вимоги», «вимоги до A/B-тесту», «перевір мою специфікацію», «опиши фічу як вимоги». EN — "write requirements", "create feature spec", "write A/B test requirements", "review / analyze / improve requirements", "check my spec". Also UA — «створи специфікацію фічі», «переглянь вимоги», «покращ вимоги». A concept from write-concept is the input; task-creator consumes the output.
 
 Sync (since v4.20.0): UA — «синхронізуй вимоги з грумінгом», «онови вимоги й задачі після обговорення», «внеси зміни з дизайну у вимоги і задачі», «що змінилось після грумінгу — онови специфікацію»; EN — "sync the spec with the grooming", "update the requirements and the tasks after the design review". The procedure is `references/change-sync-protocol.md`; not creating the first tasks of a feature (`task-creator`), not a quality review of the text (Analyze & Improve).
+
+Coverage (since v4.24.0): UA — «покажи покриття вимог», «які вимоги ще без задач», «що з вимог уже зроблено», «прив'яжи старі задачі до FR»; EN — "requirements coverage", "which requirements have no tasks". The procedure is `references/change-sync-protocol.md` §11; not a sprint or a release report (`product-reporter`), not creating tasks for uncovered items (`task-creator`).
