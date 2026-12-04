@@ -1,7 +1,7 @@
 ---
 name: design-bridge
 version: 0.12.0
-description: Decks, hi-fi prototypes and design handoffs on your Design System or external design toolkit (Claude Design skills + Figma). Not quick diagrams, Mermaid or wireframes (diagram-prototyper). UA — «створи деку», «опублікуй деку», «hi-fi прототип/екран», «через мій дизайн-тулкіт», «дизайн-рев'ю макета у Figma». EN — "create a deck", "design review".
+description: Decks, hi-fi prototypes and design handoffs on your Design System or design toolkit (Claude Design + Figma). Not quick diagrams, Mermaid or wireframes (diagram-prototyper), nor syncing a spec to the design (requirements-creator). UA — «створи деку», «опублікуй деку», «hi-fi прототип/екран», «через мій дизайн-тулкіт», «дизайн-рев'ю макета у Figma». EN — "create a deck", "design review".
 ---
 
 # Design Bridge
@@ -396,3 +396,5 @@ The `description` above is short on purpose: a host with many skills shows only 
 > Decks, hi-fi prototypes and design handoffs on your Design System or external design toolkit (Claude Design skills + Figma). Not quick diagrams, Mermaid or wireframes (diagram-prototyper). UA — «створи деку/презентацію», «hi-fi прототип/екран», «design handoff», «дизайн-рев'ю», «через мій дизайн-тулкіт». EN — "create a deck", "make a presentation", "build a prototype on our DS", "generate a hi-fi screen", "use my design toolkit", "generate handoff", "design review". Also UA — «передати дизайн у розробку». Orchestrates research-synthesis, ux-copy, design-critique, design-system, accessibility-review, design-handoff and Figma MCP; the next step after write-concept, requirements-creator, brainstorm-features or product-research when a deck or prototype is needed.
 
 Since v0.10.0 also UA — «опублікуй деку», «онови деку в Atlassian», «зроби HTML-деку»; EN — "publish the deck", "update the deck in Atlassian".
+
+Not here (since v0.12.0): carrying what changed in a Figma frame into the requirements and the tasks — «порівняй макет з тим, що було на передачі, і синхронізуй специфікацію», «що змінилось у макеті — онови вимоги» — is `requirements-creator` mode Sync (`references/change-sync-protocol.md` §12); this skill only takes the frames' snapshot at a handoff or a review.

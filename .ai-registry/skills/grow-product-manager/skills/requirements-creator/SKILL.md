@@ -1,7 +1,7 @@
 ---
 name: requirements-creator
 version: 0.20.0
-description: Write, review or sync a requirements document with numbered functional requirements, incl. A/B test and AI-feature specs. Not a high-level concept/PRD (write-concept), not Jira tasks (task-creator). UA — «напиши вимоги», «вимоги до A/B-тесту», «синхронізуй вимоги», «покриття вимог».
+description: Write, review or sync requirements with numbered FRs, incl. A/B-test and AI-feature specs. Not a concept/PRD (write-concept), not Jira tasks (task-creator). UA — «напиши вимоги», «вимоги до A/B-тесту», «синхронізуй вимоги з макетом», «покриття вимог».
 ---
 
 # Feature and Hypothesis Requirements Creator
@@ -392,6 +392,6 @@ The `description` above is short on purpose: a host with many skills shows only 
 
 > Write, review or sync a requirements document with numbered functional requirements, incl. A/B test and AI-feature specs. Not a high-level concept/PRD (write-concept), not Jira tasks (task-creator). UA — «напиши вимоги», «вимоги до A/B-тесту», «перевір мою специфікацію», «опиши фічу як вимоги». EN — "write requirements", "create feature spec", "write A/B test requirements", "review / analyze / improve requirements", "check my spec". Also UA — «створи специфікацію фічі», «переглянь вимоги», «покращ вимоги». A concept from write-concept is the input; task-creator consumes the output.
 
-Sync (since v4.20.0): UA — «синхронізуй вимоги з грумінгом», «онови вимоги й задачі після обговорення», «внеси зміни з дизайну у вимоги і задачі», «що змінилось у макеті — онови вимоги» (since v4.25.0 the frame's own changes, `references/change-sync-protocol.md` §12), «що змінилось після грумінгу — онови специфікацію»; EN — "sync the spec with the grooming", "update the requirements and the tasks after the design review". The procedure is `references/change-sync-protocol.md`; not creating the first tasks of a feature (`task-creator`), not a quality review of the text (Analyze & Improve).
+Sync (since v4.20.0): UA — «синхронізуй вимоги з грумінгом», «онови вимоги й задачі після обговорення», «внеси зміни з дизайну у вимоги і задачі», «що змінилось у макеті — онови вимоги», «порівняй макет з тим, що було на передачі, і синхронізуй специфікацію» (since v4.25.0 the frame's own changes, `references/change-sync-protocol.md` §12), «що змінилось після грумінгу — онови специфікацію»; EN — "sync the spec with the grooming", "update the requirements and the tasks after the design review". The procedure is `references/change-sync-protocol.md`; not creating the first tasks of a feature (`task-creator`), not a quality review of the text (Analyze & Improve).
 
 Coverage (since v4.24.0): UA — «покажи покриття вимог», «які вимоги ще без задач», «що з вимог уже зроблено», «прив'яжи старі задачі до FR»; EN — "requirements coverage", "which requirements have no tasks". The procedure is `references/change-sync-protocol.md` §11; not a sprint or a release report (`product-reporter`), not creating tasks for uncovered items (`task-creator`).

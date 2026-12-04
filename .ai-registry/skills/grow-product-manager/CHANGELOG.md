@@ -32,6 +32,7 @@ On 2026-12-04, on a test file in the maintainer's drafts (the fictional Zorg scr
 - **`requirements-creator` 0.20.0, Sync** — S1 reads the frames named or listed in `design_frames` and runs `diff` with the page; S5 takes a new snapshot of each frame after the writes. Routing: «що змінилось у макеті — онови вимоги».
 - **`design-bridge` 0.12.0** — a handoff or a design review of a feature with a requirements note takes a snapshot of each frame it covered, so the next Sync has something to compare with.
 - **Check 36** — the protocol's §12 tables and the script agree, and both skills name the script.
+- **Routing.** The first run of Group AG on the Mac sent AG3 («порівняй макет з тим, що було на передачі, і синхронізуй специфікацію») to `design-bridge`, in the visible and the real mode alike. So it was the descriptions: `requirements-creator`'s now says «синхронізуй вимоги з макетом», and `design-bridge`'s says what it is not — syncing a spec to the design. Both `## Routing` sections carry the phrase. To stay inside the 10 000-character budget, two descriptions got shorter, with the same meaning: «a requirements document with numbered functional requirements» → «requirements with numbered FRs», and «external design toolkit (Claude Design skills + Figma)» → «design toolkit (Claude Design + Figma)».
 
 ### Files
 
@@ -51,7 +52,7 @@ On 2026-12-04, on a test file in the maintainer's drafts (the fictional Zorg scr
 - **Layers and texts only.** A colour, a size or a picture that changed is not seen; nothing compares images.
 - **The first sync of a frame has nothing to compare.** It takes the snapshot and the change is named in words, as before.
 - **The code source is weaker.** Without the script tool an instance's id is its component and its place, so an instance moved reads as its texts changed (`weak_ids`, said once in the preview).
-- **Group AG is not measured yet**; the routing map gets no entry until a phrase misroutes by name.
+- **Group AG.** The first run found AG3 misrouted, and the descriptions were fixed; the second run is in the Checks of the pull request. The routing map gets no entry, because the miss was in the visible mode too: the descriptions were the cause, not the names.
 - **No live run.** TC-design-4250-live waits for the maintainer's word.
 
 ### Backwards compatibility
