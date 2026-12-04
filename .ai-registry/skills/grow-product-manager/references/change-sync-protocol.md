@@ -204,7 +204,7 @@ The result is saved to a file as it came and given to `--rows`; the frame's text
 
 | Design result | What |
 |---|---|
-| `first` | no snapshot of this frame yet — nothing to compare; the snapshot is taken now and the change is the words that name it |
+| `first` | no snapshot of this frame yet — nothing to compare; the snapshot is taken at once (a local file; the note's line after the sync's writes) and the change is the words that name it |
 | `same` | nothing changed but minor kinds |
 | `changed` | the changes, in the frame's order |
 | `blocked` | the snapshot cannot be compared — a finding below says why |

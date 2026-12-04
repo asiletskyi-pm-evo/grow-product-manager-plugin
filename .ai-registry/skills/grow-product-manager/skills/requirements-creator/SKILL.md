@@ -343,11 +343,11 @@ The full A1–A9 workflow lives in the skill-local `references/analyze-improve-m
 Carry a change from a grooming, a discussion, a design or the PM's words into the published page **and** the feature's Jira tasks, in one preview and one «так». Analyze & Improve checks the quality of the text; Sync applies a change that came from elsewhere. Read `references/change-sync-protocol.md` before the first step — it is the procedure; this section only orders it.
 
 1. **S1 — Read.** The page (`getConfluenceContent`, `detail: "full"`), the sources of the change (§2: the processed meeting, the frames named or listed in the note's `design_frames`, the page's comments, the chat), the feature's tasks by its label with their status category and description, and the note's field `change_sync` when the note exists.
-   A frame (since v4.25.0, §12): read now by the read-only Figma script (or `get_design_context` without the script tool), then `scripts/design_snapshot.py diff` with the page → its changes with their links and the items that quote them; the PM says which item each change touches; `first` → the change in words, and the snapshot is taken in S5.
+   A frame (since v4.25.0, §12): read now by the read-only Figma script (or `get_design_context` without the script tool), then `scripts/design_snapshot.py diff` with the page → its changes with their links and the items that quote them; the PM says which item each change touches; `first` → the change in words, and the frame's snapshot is taken at once (a local file).
 2. **S2 — Draft.** The page with the changes applied by the numbering rules of §2; each changed row with its source. A change the sources do not support is not made.
 3. **S3 — Plan.** `scripts/change_sync.py plan` with the page, the draft and the state file (§10); `blocked` → name the finding and offer Analyze & Improve.
 4. **S4 — Preview** (§5): one message, the findings as questions, new tasks drafted by `task-creator`'s rules, the decision-log offer when a change is a decision. The gate of Step 4.5 runs on the changed rows only.
-5. **S5 — Write and record** (§6–§7): in the plan's order after «так»; then `change_sync.py record`, with the `pending` lines of what failed; each frame read in S1 → `design_snapshot.py snapshot --note` (§12), so the next sync compares with the design as it is now. One next step in a line (§9).
+5. **S5 — Write and record** (§6–§7): in the plan's order after «так»; then `change_sync.py record`, with the `pending` lines of what failed; each frame read in S1 → `design_snapshot.py snapshot` (§12; `--note` when the note exists), so the next sync compares with the design as it is now. One next step in a line (§9).
 
 ## Mode: Coverage — Workflow (since v4.24.0)
 
