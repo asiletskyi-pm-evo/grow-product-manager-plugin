@@ -1,6 +1,6 @@
 ---
 name: design-bridge
-version: 0.12.0
+version: 0.13.0
 description: Decks, hi-fi prototypes and design handoffs on your Design System or design toolkit (Claude Design + Figma). Not quick diagrams, Mermaid or wireframes (diagram-prototyper), nor syncing a spec to the design (requirements-creator). UA — «створи деку», «опублікуй деку», «hi-fi прототип/екран», «через мій дизайн-тулкіт», «дизайн-рев'ю макета у Figma». EN — "create a deck", "design review".
 ---
 
@@ -313,7 +313,7 @@ Then:
 - Add `design_sources` to the artifact frontmatter (Figma URLs, screenshot paths)
 - Return a user-friendly summary with computer:// links
 - A design review that changes a feature's behaviour, and the feature has a requirements page (since v4.20.0): one line «синхронізувати вимоги {feature} і задачі?» → `requirements-creator` mode Sync with the frames and the review's findings as its source (`references/change-sync-protocol.md` §2)
-- A handoff or a design review of a feature with a requirements note (since v4.25.0): each frame it covered → `scripts/design_snapshot.py snapshot` (`references/change-sync-protocol.md` §12) — the frame read by the read-only Figma script, or `get_design_context` without it; a local file, and `--note <the requirements note>` only when the vault is on (Step 8's condition); nothing leaves the machine. The next Sync compares the frames with it
+- A handoff or a design review of a feature with a requirements note (since v4.25.0): each frame it covered → `scripts/design_snapshot.py snapshot` (`references/change-sync-protocol.md` §12) — the frame read by the read-only Figma script, or `get_design_context` without it; a local file, and `--note <the requirements note>` only when the vault is on (Step 8's condition); nothing leaves the machine. The next Sync compares the frames with it. A prototype handed off as an artifact or an HTML file (since v4.26.0): each of its states → `design_snapshot.py snapshot --artifact --state --render`, rendered offline by the protocol's extractor (§12 «A prototype»)
 
 ## Step 8 — Vault save (optional)
 
@@ -324,7 +324,7 @@ vault_save({
   type: "presentation" | "prototype" | "handoff",
   product: active_product,
   skill: "design-bridge",
-  skill_version: "0.12.0",
+  skill_version: "0.13.0",
   tags: [subtype, audience, language, figma_embeds?],
   content: artifact_content,
   related: [upstream_artifact_id, figma_urls],

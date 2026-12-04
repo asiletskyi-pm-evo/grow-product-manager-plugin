@@ -514,6 +514,8 @@ A change in a Figma frame carried into the requirements and the tasks (`referenc
 | AG4 | зроби дизайн-рев'ю макета збережених карток у Figma | design-bridge — NOT requirements-creator |
 | AG5 | передай дизайн збережених карток у розробку | design-bridge — NOT requirements-creator |
 | AG6 | sync the spec with what changed in the Figma frame | requirements-creator |
+| AG7 | дизайнер змінив прототип в артефакті після грумінгу — онови вимоги | requirements-creator — NOT design-bridge (since v4.26.0) |
+| AG8 | порівняй прототип-артефакт з вимогами фічі і скажи, що відстає | requirements-creator — NOT design-bridge (since v4.26.0) |
 
 ## Results log
 

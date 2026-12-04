@@ -1,0 +1,118 @@
+{
+ "rows": [
+  {
+   "id": "div:1",
+   "tag": "div",
+   "text": "",
+   "label": "Ширина"
+  },
+  {
+   "id": "div:1>span:1",
+   "tag": "span",
+   "text": "Ширина",
+   "label": ""
+  },
+  {
+   "id": "div:1>button:1",
+   "tag": "button",
+   "text": "Десктоп · 1200",
+   "label": ""
+  },
+  {
+   "id": "div:1>button:2",
+   "tag": "button",
+   "text": "Мобільна · 390",
+   "label": ""
+  },
+  {
+   "id": "iframe:1",
+   "tag": "iframe",
+   "text": "",
+   "label": "Прототип: збережені картки"
+  },
+  {
+   "id": "iframe:1/header:1>h1:1",
+   "tag": "h1",
+   "text": "Мої картки",
+   "label": ""
+  },
+  {
+   "id": "iframe:1/main:1>section:1",
+   "tag": "section",
+   "text": "",
+   "label": "Картки"
+  },
+  {
+   "id": "iframe:1/main:1>section:1>label:1",
+   "tag": "label",
+   "text": "Зберегти картку для наступних покупок",
+   "label": ""
+  },
+  {
+   "id": "iframe:1/main:1>section:1>article:1>span:1",
+   "tag": "span",
+   "text": "•••• 4242",
+   "label": ""
+  },
+  {
+   "id": "iframe:1/main:1>section:1>article:1>span:2",
+   "tag": "span",
+   "text": "до 08/27",
+   "label": ""
+  },
+  {
+   "id": "iframe:1/main:1>section:1>article:1>button:1",
+   "tag": "button",
+   "text": "Оплатити",
+   "label": ""
+  },
+  {
+   "id": "iframe:1/main:1>section:1>article:2>span:1",
+   "tag": "span",
+   "text": "•••• 5100",
+   "label": ""
+  },
+  {
+   "id": "iframe:1/main:1>section:1>article:2>span:2",
+   "tag": "span",
+   "text": "до 11/29",
+   "label": ""
+  },
+  {
+   "id": "iframe:1/main:1>section:1>article:2>button:1",
+   "tag": "button",
+   "text": "Оплатити",
+   "label": ""
+  },
+  {
+   "id": "iframe:1/main:1>section:1>article:3>span:1",
+   "tag": "span",
+   "text": "•••• 1881",
+   "label": ""
+  },
+  {
+   "id": "iframe:1/main:1>section:1>article:3>span:2",
+   "tag": "span",
+   "text": "до 03/28",
+   "label": ""
+  },
+  {
+   "id": "iframe:1/main:1>section:1>article:3>button:1",
+   "tag": "button",
+   "text": "Оплатити",
+   "label": ""
+  },
+  {
+   "id": "iframe:1/main:1>section:1>button:1",
+   "tag": "button",
+   "text": "+",
+   "label": "Додати нову картку"
+  },
+  {
+   "id": "iframe:1/main:1>section:1>p:1",
+   "tag": "p",
+   "text": "Картку не збережено. Спробуйте ще раз.",
+   "label": ""
+  }
+ ]
+}
