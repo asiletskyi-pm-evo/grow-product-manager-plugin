@@ -254,8 +254,9 @@ def from_code(text, node):
 
 # ------------------------------------------------------------------ input: a rendered prototype's rows
 def from_render(text, state):
-    """Elements of one state of a prototype from the extractor of protocol §12 «A prototype», run in a browser in the
-    page and in each of its frames: [{id, tag, text?, label?, hidden?}] (or {"rows": [...]}) in reading order. The
+    """(nodes, url) of one state of a prototype from the extractor of protocol §12 «A prototype», run in a browser in
+    the page and in each of its frames: [{id, tag, text?, label?, hidden?}] in reading order, or {"rows": [...],
+    "label": the state as the PM reads it, "url": the prototype's link} — read text stays in the file. The
     id is the element's path in the page (a frame's path, `/`, the path inside it) — a place, not an identity, so
     the difference pairs elements by order and text (`weak_ids`). An element's text is its own text and its labels
     (aria-label, title, alt, a tooltip), joined by « · »."""
@@ -263,13 +264,22 @@ def from_render(text, state):
         raw = json.loads(text)
     except json.JSONDecodeError:
         raise Bad("--render is not JSON")
+    label, url = state, ""
     if isinstance(raw, dict):
+        if raw.get("label") is not None:
+            if not isinstance(raw["label"], str) or not squash(raw["label"]):
+                raise Bad("--render's label is not a text")
+            label = squash(raw["label"])[:200]
+        if raw.get("url") is not None:
+            if not isinstance(raw["url"], str) or not re.match(r"^https://[^\s\"'<>`]{1,500}$", raw["url"]):
+                raise Bad("--render's url is not an https link")
+            url = raw["url"]
         raw = raw.get("rows")
     if not isinstance(raw, list):
         raise Bad("--render is not a list of elements")
     if len(raw) > MAX_NODES:
         raise Bad("--render has more than %d elements — name a smaller state" % MAX_NODES)
-    nodes = [{"id": "state", "type": "STATE", "name": state, "parent": None, "index": 0}]
+    nodes = [{"id": "state", "type": "STATE", "name": label, "parent": None, "index": 0}]
     seen = set()
     for i, r in enumerate(raw):
         if not isinstance(r, dict):
@@ -297,7 +307,7 @@ def from_render(text, state):
         if r.get("hidden") is True:
             n["hidden"] = True
         nodes.append(n)
-    return nodes
+    return nodes, url
 
 
 # ------------------------------------------------------------------ the snapshot file
@@ -344,8 +354,8 @@ def read_now(a, node):
 
 
 def target(a):
-    """(source, key, node, nodes, the note's key) — a Figma frame (`--file-key --node` and `--rows` or `--code`) or a
-    prototype's state (`--artifact --state --render`), never a mix."""
+    """(source, key, node, nodes, the note's key, the link) — a Figma frame (`--file-key --node` and `--rows` or
+    `--code`) or a prototype's state (`--artifact --state --render`), never a mix."""
     proto = [x for x in (a.artifact, a.state, a.render) if x]
     if proto:
         if len(proto) < 3 or a.file_key or a.node or a.rows or a.code:
@@ -353,23 +363,20 @@ def target(a):
         if not ARTIFACT_ID.match(a.artifact):
             raise Bad("--artifact is not an artifact id")
         if not STATE.match(a.state):
-            raise Bad("--state is not a state name like desktop/name/tires")
-        if a.url and not re.match(r"^https://[^\s\"<>]{1,500}$", a.url):
-            raise Bad("--url is not an https link")
-        return "render", a.artifact, a.state, from_render(read_file(a.render, "--render"), a.state), PROTO + a.artifact
-    if a.url:
-        raise Bad("--url is for a prototype; a Figma frame's links are made from its file key")
+            raise Bad("--state is not a state name like 1200/2/4")
+        nodes, url = from_render(read_file(a.render, "--render"), a.state)
+        return "render", a.artifact, a.state, nodes, PROTO + a.artifact, url
     if not (a.file_key and a.node):
         raise Bad("name the frame (--file-key K --node ID) or the prototype's state (--artifact A --state S)")
     if not FILE_KEY.match(a.file_key):
         raise Bad("--file-key is not a Figma file key")
     node = frame_id(a.node)
     source, nodes = read_now(a, node)
-    return source, a.file_key, node, nodes, a.file_key
+    return source, a.file_key, node, nodes, a.file_key, ""
 
 
 def cmd_snapshot(a):
-    source, key, node, nodes, note_key = target(a)
+    source, key, node, nodes, note_key, _ = target(a)
     path = snap_path(store_dir(a.store), key, node)
     sha = fingerprint(nodes)
     prior = None
@@ -782,7 +789,7 @@ def quotes(changes, page_text):
 
 
 def cmd_diff(a):
-    source, key, node, now, _ = target(a)
+    source, key, node, now, _, url = target(a)
     page = read_file(a.page, "--page") if a.page else None
     path = a.before or snap_path(store_dir(a.store), key, node)
     findings = ["weak_ids"] if source in ("code", "render") else []
@@ -800,7 +807,7 @@ def cmd_diff(a):
         result(result="blocked", findings=["source_differs"] + findings, changes=[], snapshot=path,
                snapshot_source=snap["source"], source=source)
         return 0
-    changes = diff_render(snap["nodes"], now, a.url) if source == "render" else diff(snap["nodes"], now, key)
+    changes = diff_render(snap["nodes"], now, url) if source == "render" else diff(snap["nodes"], now, key)
     if page is not None:
         changes = quotes(changes, page)
     real = [c for c in changes if not c.get("minor")]
@@ -864,7 +871,6 @@ def main(argv=None):
         p.add_argument("--artifact")
         p.add_argument("--state")
         p.add_argument("--render")
-        p.add_argument("--url")
         p.add_argument("--store")
         if name == "snapshot":
             p.add_argument("--note")
