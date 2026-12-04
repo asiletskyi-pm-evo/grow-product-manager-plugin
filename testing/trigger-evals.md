@@ -502,6 +502,19 @@ Requirements coverage (`references/change-sync-protocol.md` §11): which items o
 | AF6 | звіт: що виїхало в останньому релізі | product-reporter — NOT requirements-creator |
 | AF7 | requirements coverage for the saved cards spec | requirements-creator |
 
+### Group AG — Design changes from Figma vs neighbours (added 2026-12-04, v4.25.0)
+
+A change in a Figma frame carried into the requirements and the tasks (`references/change-sync-protocol.md` §12) is `requirements-creator` mode Sync; reviewing or handing off the design itself stays `design-bridge`.
+
+| # | Prompt | Expected skill |
+|---|---|---|
+| AG1 | що змінилось у макеті збережених карток — онови вимоги PROJ-1234.2 | requirements-creator — NOT design-bridge |
+| AG2 | дизайнер поправив кадр у Figma, перенеси зміни у вимоги і задачі | requirements-creator — NOT design-bridge |
+| AG3 | порівняй макет з тим, що було на передачі, і синхронізуй специфікацію | requirements-creator |
+| AG4 | зроби дизайн-рев'ю макета збережених карток у Figma | design-bridge — NOT requirements-creator |
+| AG5 | передай дизайн збережених карток у розробку | design-bridge — NOT requirements-creator |
+| AG6 | sync the spec with what changed in the Figma frame | requirements-creator |
+
 ## Results log
 
 | Date | Runner | Group accuracies | Failures → action |
@@ -545,6 +558,8 @@ Requirements coverage (`references/change-sync-protocol.md` §11): which items o
 | 2026-12-02 (2) | **Claude Code, live, the maintainer's Mac** (`python3 testing/trigger_claude.py --mode real --groups AD --repeat 3`, model claude-opus-5-5: the account's Fable limit was spent), v4.21.0 at 339d9c5 and `main` d833eca | AD real: branch 21/21 · `main` 9/21 | On `main` AD1–AD3 and AD7 go to task-creator 3/3 each — the gap of v4.19.0 reproduced on this model; on the branch every row 3/3. |
 | 2026-12-02 (3) | **Claude Code, live, the Mac at 339d9c5, then the cloud after the fix** (`trigger_claude.py`, model claude-opus-5-5), v4.21.0 — all 284 phrases in `names` and `visible` on the branch and `main`; misses re-run 3× | Mac: names branch 274/284 · `main` 207/284; visible branch 281/284. Cloud after the fix: E, H, J, L, N, O, R, S, T, U, V, Y, AC, AD in both modes | The map broke three phrases by majority: S5 «AI feature spec …» → write-concept, R8 «яка моя роль у плагіні» → context-navigator (names), N7 «підготуй мене до 1-1 з продавцем» → product-research (visible, 1/3 against 3/3 on `main`). Fix: requirements-creator names an AI feature's spec, plugin-configurator «моя роль у ньому», product-research «інтерв'ю з користувачами» → each 3/3. Removing «дизайн-бриф» from write-concept to make room sent R15 to design-bridge; restored. Left, the same on `main`: L5, O4, O8, R4, R20, U12 (names), S10 (visible), K8, AB7 (Mac visible; AB7 to other installed plugins). |
 | 2026-12-04 | `testing/trigger_claude.py --groups AF`, Mac, claude-fable-5-2, pre-release v4.24.0 (9f2e2df) | AF visible 7/7, real 7/7 | None. AF1–AF4 and AF7 → requirements-creator, AF5 → task-creator, AF6 → product-reporter; no routing-map entry needed. |
+| 2026-12-04 | `testing/trigger_claude.py --groups AG`, Mac, claude-fable-5-2, pre-release v4.25.0 (5692bd6) | AG visible 5/6, real 5/6 | AG3 «порівняй макет з тим, що було на передачі, і синхронізуй специфікацію» → design-bridge in both modes: the descriptions, not the names. requirements-creator's description gets «синхронізуй вимоги з макетом», design-bridge's its boundary «nor syncing a spec to the design»; both Routing sections carry the phrase (f5f73ad). |
+| 2026-12-04 | `testing/trigger_claude.py --groups AG,AE`, Mac, claude-fable-5-2, pre-release v4.25.0 (f5f73ad) | AG visible 6/6, real 6/6; AE 7/7, 7/7 | None. AG3 → requirements-creator; the neighbours of Group AE unchanged; no routing-map entry needed. |
 
 ## Maintenance
 

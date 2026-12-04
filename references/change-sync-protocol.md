@@ -1,6 +1,6 @@
 # change-sync-protocol.md
 
-> Shared reference (since v4.20.0). The change sync: after a grooming, a discussion or a design change, the requirements page and the feature's Jira tasks are brought to the new truth together — the delta of the numbered items, the tasks that trace them, one preview and one «так», and a second run that writes nothing new. Who does what is §1; the planner is `scripts/change_sync.py` (§10). Since v4.24.0 the same planner shows the page's **coverage** — which items have tasks and how far they are — and lets the PM give an old task its trace in one «так» (§11).
+> Shared reference (since v4.20.0). The change sync: after a grooming, a discussion or a design change, the requirements page and the feature's Jira tasks are brought to the new truth together — the delta of the numbered items, the tasks that trace them, one preview and one «так», and a second run that writes nothing new. Who does what is §1; the planner is `scripts/change_sync.py` (§10). Since v4.24.0 the same planner shows the page's **coverage** — which items have tasks and how far they are — and lets the PM give an old task its trace in one «так» (§11). Since v4.25.0 a design change comes from the frame itself: a snapshot of its layers and texts, and the difference of the frame now against it (§12, `scripts/design_snapshot.py`).
 >
 > **Rule of the file:** nothing is written before the PM's «так» on the one preview of §5; nothing is guessed — a task that names no item is asked about, never matched by its words (§4); a closed task is never edited; every change in the delta carries its source, and a change without one is not proposed.
 
@@ -12,6 +12,7 @@
 | Sync | `requirements-creator` mode **Sync** | §2–§7: the sources, the draft, the delta, the tasks, the one preview, the writes, the record in the note |
 | Tasks of new items | `task-creator` rules | the work types, titles, fields and labels of a task the sync creates (`task-creator` Step 7, `skills/task-creator/references/task-format.md`) — drafted inside the sync's preview, not in a second run |
 | The trace | `task-creator` | every task it creates names the items it implements on its `## Requirements` line (§3) |
+| Snapshot of the frames (since v4.25.0) | `design-bridge` (handoff, design review), `requirements-creator` Sync after its writes | §12: what the frames hold now, kept to compare with next time |
 | A decision behind a change | `decision-log` | offered once in the preview when a change is a decision (an option chosen, a scope cut), not a clarification |
 | Coverage (since v4.24.0) | `requirements-creator` mode **Coverage** | §11: every item with its tasks and their progress, the tasks with no trace, the PM's answers as trace lines |
 
@@ -22,7 +23,7 @@ One phrase («синхронізуй вимоги PROJ-1234.2 з підсумк�
 A change comes from what the PM points to, read — never written — before the draft:
 
 1. A meeting: the processed summary (`meeting-processor`) or a transcript — the decisions and the changed scope, each with its line.
-2. A design: the frames the PM or the designer named, and what they said changed. What a frame's comparison can show on its own is not measured yet — until it is, a design change is the words that name it, with the frame's link as its source.
+2. A design: the frames the PM or the designer named, or the frames the note's `design_frames` lists. Since v4.25.0 a frame with a snapshot gives its own changes — the frame read now against what the plugin saw last (§12), each change with its node's link as its source; a frame without one is the words that name the change, with the frame's link, and its first snapshot is taken.
 3. The page itself: comments on it (`getConfluenceContent` with the comments) that ask for a change.
 4. The PM's own words in the chat.
 
@@ -159,7 +160,73 @@ Since v4.24.0. «Покажи покриття вимог PROJ-1234.2», «як�
 
 What it does not do: no page write (the coverage is the answer in the chat; a page or a dashboard only after the publication question, `references/artifact-publishing.md`), no task created for an uncovered item — that is `task-creator`, named in one line at the end.
 
-## 12. What never happens
+## 12. The design snapshot
+
+Since v4.25.0. The Figma connector reads a frame only as it is now — it has no version history. So the plugin keeps what it saw: a **snapshot** of a frame's layers and texts when a design is handed off or reviewed (`design-bridge`) and after each sync's writes (S5), in `~/.grow-pm/design-snapshots/<fileKey>/<node>.json` (the one before kept as `.prev.json`), the frame's line in the requirements note's field `design_frames` (`fileKey node day`, one line per frame). The next sync reads the same frames again and `diff` gives what changed. Measured on 2026-12-04 on a test file: a node keeps its id through a text edit, a move and a rename; a layer inside an instance has the id `I<instance>;<layer>`; a deleted layer's id is gone and a new one takes a new id.
+
+How the frame is read:
+
+| Source | What |
+|---|---|
+| `plugin` | the read-only script below run with the host's Figma script tool (`use_figma`): every layer with its id, type, name, parent, place and text — inside instances too; the exact source, used whenever the tool is there |
+| `code` | the code `get_design_context` returns: an element with `data-node-id` is a layer, a text element's literal text its text, a component call an instance whose string props are its texts — an instance's id is its component and its place, so an instance moved reads as changed (`weak_ids`) |
+
+The script (read-only; nothing in the file changes; `FRAME` is the frame's id):
+
+```js
+const root = await figma.getNodeByIdAsync("FRAME");
+const out = [];
+function walk(n) {
+  const row = { id: n.id, type: n.type, name: n.name, parent: n.parent ? n.parent.id : null,
+    index: n.parent && "children" in n.parent ? n.parent.children.indexOf(n) : 0 };
+  if (n.type === "TEXT") row.text = n.characters;
+  if (n.type === "INSTANCE") row.component = n.mainComponent ? n.mainComponent.name : null;
+  if (n.visible === false) row.hidden = true;
+  out.push(row);
+  if ("children" in n) for (const c of n.children) walk(c);
+}
+walk(root);
+return { rows: out };
+```
+
+The result is saved to a file as it came and given to `--rows`; the frame's texts never go on a command line.
+
+| Design change | What |
+|---|---|
+| `text_changed` | a layer's text is another — the copy changed |
+| `added` | a layer the snapshot did not have, with the texts inside it |
+| `removed` | a layer the snapshot had, with the texts it held |
+| `moved` | a layer in another parent, or out of its order among the layers that stayed |
+| `visibility` | a layer shown or hidden — an error or a hint that appears is a requirement's state |
+| `swapped` | an instance of another component |
+| `renamed` | a layer's name only — minor: listed, never proposed as a change of the requirements |
+| `recreated` | a layer deleted and made again as it was (a new id, the same place, name and texts) — minor |
+
+| Design result | What |
+|---|---|
+| `first` | no snapshot of this frame yet — nothing to compare; the snapshot is taken at once (a local file; the note's line after the sync's writes) and the change is the words that name it |
+| `same` | nothing changed but minor kinds |
+| `changed` | the changes, in the frame's order |
+| `blocked` | the snapshot cannot be compared — a finding below says why |
+
+| Design finding | What |
+|---|---|
+| `frame_mismatch` | the snapshot given is of another file or frame |
+| `source_differs` | the snapshot was read by the other source — the frame is read again by that one, or a new snapshot taken and the change named in words |
+| `empty_frame` | the frame read holds nothing — a wrong node id, most often |
+| `weak_ids` | the source is `code` — an instance moved can read as its texts changed; said once in the preview |
+
+**From a design change to the draft.** Each change that is not minor goes into the preview of §5 as a row: the frame and the layer's path, before → after, its node's link as its source. With `--page` the script lists the items whose text quotes the old or the new text (`quotes`) — a quote is a candidate, never a decision: the PM says which item each change touches, or that it touches none (a placeholder, a demo number); only what the PM confirms becomes a change of the draft, and §3–§6 run on it as on any other source. A change no item quotes is asked about, never matched by its words.
+
+| Design command | What |
+|---|---|
+| `snapshot --file-key K --node ID (--rows FILE \| --code FILE) [--store DIR] [--note NOTE]` | the frame's snapshot; with `--note` its line in `design_frames` (`publications.write_field`, every other byte kept) |
+| `diff --file-key K --node ID (--rows FILE \| --code FILE) [--store DIR] [--before FILE] [--page FILE]` | the frame now against its snapshot — the result, the changes with their links, the quotes; writes nothing |
+| `schema` | the sources, kinds, results, findings and commands this section must agree with (`validate-consistency.sh` check 36) |
+
+Every command ends with one `DESIGN_RESULT {json}` line; exit 2 for an argument or a file that does not read, 1 when the snapshot or the note cannot be written. Stdlib only. Tests: `testing/design_snapshot_test.py` on the fictional Zorg screen (`testing/fixtures/design-snapshot/`). What it does not do: compare pictures (only layers and texts), read Figma's version history, write to Figma.
+
+## 13. What never happens
 
 - A write before the «так» of §5, or a write the preview did not show.
 - A closed task edited, or an in-progress task's description changed without the PM's word for it.
@@ -167,3 +234,4 @@ What it does not do: no page write (the coverage is the answer in the chat; a pa
 - A closed task edited to carry a trace, or a trace line that changes anything else in a task's description.
 - An item's number moved, or a removed item's row deleted so that the numbers shift.
 - A change without its source, or a change the sources do not support.
+- A design change made a change of the requirements without the PM's word on which item it touches, or a frame's text put on a command line.

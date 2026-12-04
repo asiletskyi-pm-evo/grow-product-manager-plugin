@@ -12,6 +12,55 @@ When a skill changes, its version is bumped independently. The plugin version is
 
 ---
 
+## v4.25.0 «Зміни макета з Figma» (2026-12-04)
+
+**The sync sees what changed in the frame itself.** Since v4.20.0 a design change reached the requirements only in words, with the frame's link as its source: the Figma connector reads a frame as it is now and keeps no history the plugin can read. So the plugin now keeps its own — a snapshot of the frame's layers and texts — and compares the frame read again with it. The next step of «Ланцюжок поставки», after the coverage (v4.24.0).
+
+### Measured first
+
+On 2026-12-04, on a test file in the maintainer's drafts (the fictional Zorg screen «Збережені картки»), through the Figma connector:
+
+- a read-only Plugin API script (`use_figma`) gives every layer with its id, type, name, parent, place and text — inside instances too, where a layer's id is `I<instance>;<layer>`;
+- an id stays the same through a text edit, a move and a rename; a deleted layer's id is gone, a new layer takes a new one;
+- `get_design_context` gives the texts as literals with `data-node-id`, but an instance's texts only as its props, with no id of the instance — usable, weaker;
+- `get_metadata` gives no text at all.
+
+### What changes
+
+- **`scripts/design_snapshot.py`** (new) — `snapshot` keeps a frame as one file (`~/.grow-pm/design-snapshots/<fileKey>/<node>.json`, the one before as `.prev.json`) and, with `--note`, its line in the requirements note's field `design_frames`; `diff` compares the frame now with it: `text_changed`, `added`, `removed`, `moved`, `visibility`, `swapped`, and the minor `renamed` and `recreated` (a layer deleted and made again as it was). Each change carries its path in the frame and its node's link. With `--page` it lists the requirements items whose text quotes the old or the new text — a candidate, never a decision. The frame comes from the script's rows (`--rows`) or, without the script tool, from `get_design_context` (`--code`, finding `weak_ids`). Results `first`, `same`, `changed`, `blocked` (`frame_mismatch`, `source_differs`, `empty_frame`).
+- **`references/change-sync-protocol.md` §12 «The design snapshot»** (new; «What never happens» is §13 now) — the sources, the read-only script itself, the kinds, results, findings and commands, and how a change reaches the draft: the PM says which item each change touches, or none; only that goes into §5's preview. §2 point 2: a frame with a snapshot gives its own changes. §1: who takes the snapshot.
+- **`requirements-creator` 0.20.0, Sync** — S1 reads the frames named or listed in `design_frames` and runs `diff` with the page; S5 takes a new snapshot of each frame after the writes. Routing: «що змінилось у макеті — онови вимоги».
+- **`design-bridge` 0.12.0** — a handoff or a design review of a feature with a requirements note takes a snapshot of each frame it covered, so the next Sync has something to compare with.
+- **Check 36** — the protocol's §12 tables and the script agree, and both skills name the script.
+- **Routing.** The first run of Group AG on the Mac sent AG3 («порівняй макет з тим, що було на передачі, і синхронізуй специфікацію») to `design-bridge`, in the visible and the real mode alike. So it was the descriptions: `requirements-creator`'s now says «синхронізуй вимоги з макетом», and `design-bridge`'s says what it is not — syncing a spec to the design. Both `## Routing` sections carry the phrase. To stay inside the 10 000-character budget, two descriptions got shorter, with the same meaning: «a requirements document with numbered functional requirements» → «requirements with numbered FRs», and «external design toolkit (Claude Design skills + Figma)» → «design toolkit (Claude Design + Figma)».
+
+### Files
+
+| File | Change |
+|---|---|
+| `scripts/design_snapshot.py` | new: `snapshot`, `diff`, `schema`, `check_protocol` |
+| `references/change-sync-protocol.md` | §1 row, §2 point 2, §12 (new), §13 one more line |
+| `skills/requirements-creator/SKILL.md` | 0.20.0: Sync S1 and S5, routing |
+| `skills/design-bridge/SKILL.md` | 0.12.0: the snapshot at a handoff or a review |
+| `testing/design_snapshot_test.py`, `testing/fixtures/design-snapshot/` | the measured edits as rows and as code, the other kinds, blocked, the note, input, check 36 |
+| `testing/validate-consistency.sh` | check 36 |
+| `testing/test-cases.md`, `testing/trigger-evals.md` | TC-design-4250-*, Group AG |
+| `AGENTS.md`, `README.md` | the design snapshot row, «New in v4.25.0» |
+
+### Known limits
+
+- **Layers and texts only.** A colour, a size or a picture that changed is not seen; nothing compares images.
+- **The first sync of a frame has nothing to compare.** It takes the snapshot and the change is named in words, as before.
+- **The code source is weaker.** Without the script tool an instance's id is its component and its place, so an instance moved reads as its texts changed (`weak_ids`, said once in the preview).
+- **Group AG.** The first run found AG3 misrouted, and the descriptions were fixed; the second run passed 6/6 visible and real, with Group AE 7/7. The routing map gets no entry, because the miss was in the visible mode too: the descriptions were the cause, not the names.
+- **No live run.** TC-design-4250-live waits for the maintainer's word.
+
+### Backwards compatibility
+
+Nothing a user saved changes. A note without `design_frames` and a sync without a frame work as in v4.24.0; the snapshot files are new and local.
+
+---
+
 ## v4.24.0 «Покриття вимог» (2026-12-04)
 
 **Which requirements have tasks, and how far they are.** The next step of the programme «Ланцюжок поставки», after the change sync (v4.20.0). Since v4.20.0 every task `task-creator` writes names the requirements it implements on its `## Requirements` line. This release reads that trace the other way: from the page to its tasks. It also gives the tasks written before v4.20.0 their trace, on the PM's answer, never by a guess.
