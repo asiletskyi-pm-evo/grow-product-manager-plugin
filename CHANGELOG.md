@@ -52,7 +52,7 @@ On 2026-12-04, on a test file in the maintainer's drafts (the fictional Zorg scr
 - **Layers and texts only.** A colour, a size or a picture that changed is not seen; nothing compares images.
 - **The first sync of a frame has nothing to compare.** It takes the snapshot and the change is named in words, as before.
 - **The code source is weaker.** Without the script tool an instance's id is its component and its place, so an instance moved reads as its texts changed (`weak_ids`, said once in the preview).
-- **Group AG.** The first run found AG3 misrouted, and the descriptions were fixed; the second run is in the Checks of the pull request. The routing map gets no entry, because the miss was in the visible mode too: the descriptions were the cause, not the names.
+- **Group AG.** The first run found AG3 misrouted, and the descriptions were fixed; the second run passed 6/6 visible and real, with Group AE 7/7. The routing map gets no entry, because the miss was in the visible mode too: the descriptions were the cause, not the names.
 - **No live run.** TC-design-4250-live waits for the maintainer's word.
 
 ### Backwards compatibility
