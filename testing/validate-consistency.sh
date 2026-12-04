@@ -759,6 +759,19 @@ else
   ok "routing map: $(python3 -c "import sys; sys.path.insert(0, 'scripts'); import session_start as s; e = s.routing_entries('.'); print('%d entries, %d of %d characters' % (len(e), len(' | '.join('%s — %s' % x for x in e)), s.ROUTING_MAX))")"
 fi
 
+# --- 36. The design snapshot is one schema (v4.25.0) -------------------------------
+# A source, a kind of design change, a result, a finding or a command added to design_snapshot.py or to
+# change-sync-protocol.md §12 alone would have Sync act on a change the protocol never names. Also:
+# requirements-creator and design-bridge name the script they run.
+DESIGN_ERRS=$(python3 -c "import sys; sys.path.insert(0, 'scripts'); import design_snapshot; print('\n'.join(design_snapshot.check_protocol('.')))" 2>&1)
+if [ -n "$DESIGN_ERRS" ]; then
+  while IFS= read -r line; do err "design snapshot: $line"; done <<EOF
+$DESIGN_ERRS
+EOF
+else
+  ok "design snapshot: change-sync-protocol.md §12, design_snapshot.py and the two skills agree"
+fi
+
 # --- 10. Component counts in README ------------------------------------------
 # "33 skills, 3 agents, …" lives in README alone since v3.20.0: the manifests'
 # description is one sentence with no counts (check 1). Grep every count.

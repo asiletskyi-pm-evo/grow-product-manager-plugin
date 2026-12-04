@@ -502,6 +502,19 @@ Requirements coverage (`references/change-sync-protocol.md` §11): which items o
 | AF6 | звіт: що виїхало в останньому релізі | product-reporter — NOT requirements-creator |
 | AF7 | requirements coverage for the saved cards spec | requirements-creator |
 
+### Group AG — Design changes from Figma vs neighbours (added 2026-12-04, v4.25.0)
+
+A change in a Figma frame carried into the requirements and the tasks (`references/change-sync-protocol.md` §12) is `requirements-creator` mode Sync; reviewing or handing off the design itself stays `design-bridge`.
+
+| # | Prompt | Expected skill |
+|---|---|---|
+| AG1 | що змінилось у макеті збережених карток — онови вимоги PROJ-1234.2 | requirements-creator — NOT design-bridge |
+| AG2 | дизайнер поправив кадр у Figma, перенеси зміни у вимоги і задачі | requirements-creator — NOT design-bridge |
+| AG3 | порівняй макет з тим, що було на передачі, і синхронізуй специфікацію | requirements-creator |
+| AG4 | зроби дизайн-рев'ю макета збережених карток у Figma | design-bridge — NOT requirements-creator |
+| AG5 | передай дизайн збережених карток у розробку | design-bridge — NOT requirements-creator |
+| AG6 | sync the spec with what changed in the Figma frame | requirements-creator |
+
 ## Results log
 
 | Date | Runner | Group accuracies | Failures → action |

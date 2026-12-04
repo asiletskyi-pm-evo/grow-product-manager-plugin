@@ -2,13 +2,15 @@
 
 # Grow Product Manager
 
-**Version:** 4.24.0
+**Version:** 4.25.0
 
 AI assistant plugin for Product Managers. Integrates with Jira, Confluence, Figma, Tableau, and other tools to streamline product management workflows. Includes a Design Bridge that turns concepts, requirements, research, and hypotheses into brand-themed decks, prototypes, and handoffs with WCAG 2.1 AA a11y gates. All brand specifics (Design System, fonts, tokens, pptx templates) are read from your own `local-context.md` — the plugin ships no hardcoded brand assets.
 
 ---
 
 ## Overview
+
+**New in v4.25.0** — **«Зміни макета з Figma»: the sync sees what changed in the frame itself** (33 skills, 3 agents, 7 commands, 12 connectors, 5 hooks). Figma keeps no history the plugin can read, so the plugin keeps its own: a snapshot of a frame's layers and texts when `design-bridge` 0.12.0 hands a design off or reviews it, and after each sync. «Що змінилось у макеті — онови вимоги» in `requirements-creator` 0.20.0 Sync reads the same frames again and lists every change — a text changed, a layer added, removed, moved, shown or hidden, a component swapped — with its link to the node, and the requirements whose text quotes the old or the new copy. You say which requirement each change touches; only that goes into the usual preview and one «так» (`references/change-sync-protocol.md` §12, `scripts/design_snapshot.py`).
 
 **New in v4.24.0** — **«Покриття вимог»: which requirements have tasks, and how far they are** (33 skills, 3 agents, 7 commands, 12 connectors, 5 hooks). The next step of the programme «Ланцюжок поставки». `requirements-creator` 0.19.0 gets the mode Coverage: «покажи покриття вимог PROJ-1234.2» reads the page and the feature's tasks and answers with one table — every FR and AC, the tasks that trace it, and its state: no tasks, planned, in progress, done, removed — and the counts («FR: 12, із задачами 9, зроблено 5»). A task that names no requirement is asked about, never matched by its words; your answer gives an open task only its trace line, in one «так», and a closed task is never edited — its answer is kept in the requirements note, where the sync reads it too (`references/change-sync-protocol.md` §11, `scripts/change_sync.py coverage` and `trace`).
 
@@ -350,9 +352,9 @@ The plugin is used by more than IC Product Managers. A **role changes defaults, 
 
 ---
 
-### 6. Requirements Creator (v0.19.0)
+### 6. Requirements Creator (v0.20.0)
 
-**Description:** Create structured feature requirements or analyze and improve existing requirement documents using business analyst expertise. Since v4.20.0 the mode Sync carries a change from a grooming, a discussion or a design into the published page and the feature's Jira tasks in one preview: the delta of the numbered items with their sources, each task's write by its status, a closed task never edited. Since v4.24.0 the mode Coverage shows which numbered requirements and acceptance criteria have tasks and how far they are, and gives an old task its trace in one «так».
+**Description:** Create structured feature requirements or analyze and improve existing requirement documents using business analyst expertise. Since v4.20.0 the mode Sync carries a change from a grooming, a discussion or a design into the published page and the feature's Jira tasks in one preview: the delta of the numbered items with their sources, each task's write by its status, a closed task never edited. Since v4.24.0 the mode Coverage shows which numbered requirements and acceptance criteria have tasks and how far they are, and gives an old task its trace in one «так». Since v4.25.0 a design change comes from the Figma frame itself: the frame read now against the snapshot taken at the handoff or the last sync — texts changed, layers added, removed, moved — each change with its link, and the requirements that quote it as candidates for you to confirm.
 
 **Capabilities:**
 - Generate detailed requirements from concepts
@@ -500,7 +502,7 @@ The plugin is used by more than IC Product Managers. A **role changes defaults, 
 
 ---
 
-### 13. Design Bridge (v0.11.0) — brand-agnostic since v1.11.0
+### 13. Design Bridge (v0.12.0) — brand-agnostic since v1.11.0
 
 **Description:** Orchestrator skill that turns concepts, requirements, research, and hypotheses into brand-themed design deliverables (decks, prototypes, handoffs, research enrichment). Invoked either directly ("create deck from concept", "build prototype", "run design handoff") or as an optional **Step D** hook from other skills (write-concept, requirements-creator, brainstorm-features, product-research).
 
@@ -726,7 +728,7 @@ The second contour of the plugin: **manager → people → goals → communicati
 | Product Research | v0.17.2 | Competitive analysis, user research, market trends, UX benchmarking |
 | Brainstorm Features | v0.15.3 | Interactive feature ideation with ICE scoring + Debate mode (role-based adversarial discussion) |
 | Write Concept | v0.17.0 | Write product concept documents (PRDs) |
-| Requirements Creator | v0.19.0 | Create and analyze feature requirements |
+| Requirements Creator | v0.20.0 | Create and analyze feature requirements |
 | Task Creator | v0.18.0 | Create Jira tasks from requirements |
 | Diagram & Prototype Creator | v0.16.1 | Visualize concepts with diagrams, prototypes, infographics |
 | Flow Walkthrough | v0.6.2 | Walk a customer flow in the real product (web / desktop / iPhone-on-Mac / Android adb): evidence pack + report |
@@ -735,7 +737,7 @@ The second contour of the plugin: **manager → people → goals → communicati
 | Plugin Configurator | v2.17.4 | Configure plugin for your organization |
 | Knowledge Library | v0.11.0 | Manage curated knowledge sources and the tools registry |
 | Template Library | v0.3.4 | Manage multilingual artifact templates with per-product scope |
-| Design Bridge | v0.11.0 | Orchestrate brand-themed decks, prototypes, handoffs, and research enrichment (brand config in `local-context.md`) |
+| Design Bridge | v0.12.0 | Orchestrate brand-themed decks, prototypes, handoffs, and research enrichment (brand config in `local-context.md`) |
 | Product Reporter | v0.12.3 | Operational Jira reports (sprint plan/review, quarter review, initiative status, member review) + goal-report (3T5F) mode — renamed from team-ops-reporter |
 | Roadmap Architect | v0.9.0 | Canonical work structure: goal → initiative → epic → feature, labeling, gaps, roadmap tree, user story map with release slices |
 | Project Planning | v0.7.0 | Multi-quarter delivery forecast: scope, dependencies, critical path, rolling-reforecast; a story map's slices as milestones |
@@ -1174,5 +1176,5 @@ The Grow Product Manager plugin integrates with:
 For questions, issues, or feature requests, please refer to the plugin documentation or contact the plugin author.
 
 **Plugin Author:** Andrii Siletskyi  
-**Version:** 4.24.0  
+**Version:** 4.25.0  
 **Last Updated:** December 2026
