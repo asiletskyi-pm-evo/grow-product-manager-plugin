@@ -1174,12 +1174,12 @@ def _public(c, terms):
             **({"twins": list(c["twins"])} if c.get("twins") else {})}
 
 
-BRIEF_W = 120                   # a snippet's characters at most under `--brief` (since v4.22.0)
+BRIEF_W = 120                   # a snippet's characters at most under `--brief` (since v4.23.0)
 BRIEF_KEYS = ("id", "path", "heading", "title", "type", "date", "source", "flags", "snippet")
 
 
 def brief(c):
-    """A printed candidate (`_public`) under `ctx search --brief` (since v4.22.0): the keys rating and `--get` need —
+    """A printed candidate (`_public`) under `ctx search --brief` (since v4.23.0): the keys rating and `--get` need —
     id, path, heading, title, type, date, source, flags — the snippet cut to BRIEF_W, and a second section by its id
     and heading alone; no score, no matched variants, no twins. The pool, its order and the marks are the same: a
     shorter line to read, measured in the answer evals, where the list of candidates was most of what the base read."""
@@ -2252,7 +2252,7 @@ def render(res, queries):
             lines.append("   " + c["snippet"])
         if "matched" in c:
             lines.append("   id %s · варіанти %s" % (c["id"], ",".join(str(v) for v in c["matched"]) or "—"))
-        else:                                               # --brief (since v4.22.0)
+        else:                                               # --brief (since v4.23.0)
             lines.append("   id %s" % c["id"])
         also = c.get("sections", [])[1:] or ([c["also"]] if c.get("also") else [])
         for s in also:

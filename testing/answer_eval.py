@@ -22,7 +22,7 @@ It holds no data of any organisation: every question, point and source comes fro
       agent. Prints a block per arm (a table side by side when there are two) and ends with `SCORE {json}`:
         correct        the share of the rows with an answer where every `must` point is said, no `must_not` is, and
                        the agent did not give up — a `must_not` said beside every `must` point is context, not wrong
-                       (since v4.22.0)
+                       (since v4.23.0)
         correct_cited  …and a source of the row is cited: in `cited`, or its title named in the answer's text
         judged         `correct`, with an answer's `judge_ok` (an LM judge's verdict on a paraphrase) where it has one
         points         the share of every `must` point said, over the rows with an answer
@@ -225,7 +225,7 @@ TITLE_MIN = 4       # a source's title named in an answer's text counts as its c
 
 def _cites(cited, ids, sources, text=""):
     """Whether the answer cites one of the sources `ids`: one of `cited` names it by id, by ref, or by the ref's file
-    name — or (since v4.22.0) the answer's `text` names the source's title, the ref's file name without its extension,
+    name — or (since v4.23.0) the answer's `text` names the source's title, the ref's file name without its extension,
     as a brief asks («every value with its source note and day») and as a wiki writes it (`[<title>|<day>]`). A base
     arm cites the wiki note it read; the title of the raw document behind the value is in its text."""
     names, titles = set(), set()
@@ -246,7 +246,7 @@ def _cites(cited, ids, sources, text=""):
 
 
 def _wrong(row, text, hits):
-    """The `must_not` statements an answer makes wrong (since v4.22.0): one said counts only where it stands in for the
+    """The `must_not` statements an answer makes wrong (since v4.23.0): one said counts only where it stands in for the
     answer — on an empty row always, elsewhere when a `must` point is missing. A right answer that also names the value
     a `must_not` holds as context («18%, у вересні було 16%»; «4%, була 5%») is not wrong."""
     said_ = [p for p in row["must_not"] if said(p, text)]
@@ -392,7 +392,7 @@ def report(res):
         r = res[n]
         if r["missing"]:
             lines.append("%s: без відповіді %d" % (n, r["missing"]))
-        if r["unknown_reads"]:      # a count only: a path of a real vault never leaves the report (since v4.22.0)
+        if r["unknown_reads"]:      # a count only: a path of a real vault never leaves the report (since v4.23.0)
             lines.append("%s: не знайдено для ціни %d шляхів (вони — у --json)" % (n, len(r["unknown_reads"])))
     return "\n".join(lines)
 

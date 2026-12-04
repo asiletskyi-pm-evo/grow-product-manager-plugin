@@ -1,6 +1,6 @@
 ---
 name: one-on-one
-version: 0.2.4
+version: 0.3.0
 description: Prepare and analyze 1-1s — a meeting for and about the person — agenda, NVC feedback, burnout signals. Not status meetings (meeting-processor), not a formal review (performance-review). UA — «підготуй мене до 1-1», «розбери 1-1», «з ким давно не було 1-1». EN — "prepare for a 1-1".
 ---
 
@@ -20,6 +20,7 @@ A 1-1 is a regular manager↔person meeting for **feedback, the person's problem
 - `references/template-protocol.md` — **Step T** (`one-on-one-notes`, `followup-arcv` templates).
 - `references/data-policy.md` — 1-1 notes are People-data (local/vault only).
 - `references/self-improvement.md`.
+- `references/growth-block-protocol.md` — **Step G**, only when the 1-1 is the user's own with their manager: the growth block of their own `local-context.md` (since v4.22.0).
 
 ## Modes
 
@@ -43,6 +44,9 @@ Per `local-context-protocol.md`.
 
 ### Step P — Person context
 Per `people-context-protocol.md`. Find the person first (`references/people-context-protocol.md` → Find a person, since v3.19.0: `ctx entity --q-stdin --kind person --skill one-on-one` (`<e-mail or name>` on stdin, one per line — `references/search-protocol.md` §3a); several → ask, never pick); their profile is the `people_dir` card of that entity. Load the profile: `d_type`, active goals, `one_on_one` history + last follow-up, `gtd_index` trend, `signals`. If no profile — offer to create one.
+
+### Step G — Your own 1-1 (since v4.22.0)
+Only when the user prepares **their own** 1-1 with their manager — then the user is the person of this meeting. Read the growth block per `references/growth-block-protocol.md` §3 and offer its «Для 1-1» points and quests at work as the user's own topics of stage 2 (§4). A 1-1 with a report never reads it. No block → nothing is said about it.
 
 ### Step T — Template resolution
 Per `template-protocol.md`: `artifact_type: one-on-one-notes` for prepare/analyze notes, `followup-arcv` for the actionable follow-up. Resolve the built-in templates; escape hatch "no template" uses the internal structure.
@@ -78,6 +82,7 @@ Contract (analogous to experiment-tracker stale-check): `mode=coverage headless=
 - Feedback is NVC (facts, not personal traits); prefer cognitive empathy to avoid burnout.
 - Cadence: touch every direct report within a month; reschedule, never cancel.
 - People-data locality: notes never leave the vault/local.
+- The growth block is read only for the user's own 1-1, never for a report's (`growth-block-protocol.md` §2).
 - Language — `user.language`.
 
 ## Skill chaining

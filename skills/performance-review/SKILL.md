@@ -1,6 +1,6 @@
 ---
 name: performance-review
-version: 0.2.3
+version: 0.3.0
 description: Structured performance review of a team member — goals, GTD index, situational leadership, growth plan. Not Jira throughput (product-reporter member-review), not a 1-1 (one-on-one). UA — «перформанс-ревʼю», «піврічне/річне ревʼю», «план розвитку для…». EN — "performance review".
 ---
 
@@ -22,6 +22,7 @@ Assesses a person on the People-contour's coordinates — **goal achievement, GT
 - `references/template-protocol.md` — **Step T** (`performance-review` built-in template).
 - `references/data-policy.md` — highest-sensitivity tier (strictly local).
 - `references/self-improvement.md`.
+- `references/growth-block-protocol.md` — **Step G**, only when the review is the user's own: the growth block of their own `local-context.md` (since v4.22.0).
 
 ## Data sources
 
@@ -49,6 +50,9 @@ Find the person first (`references/people-context-protocol.md` → Find a person
 > **Judgment contract (Step 0j).** Per `references/local-context-protocol.md` Step 0j and `references/pm-mental-model.md`: note this run's
 > judgment points (score, rank, verdict, priority, ship/kill, debate question) internally, with no output. A principle acts only through
 > a step that implements it — until one exists here, this skill's questions, gates and output stay exactly as they are.
+
+### Step G — Your own review (since v4.22.0)
+Only when the review is the user's **own** (a self-review before their manager's, or their own half-year review). Read the growth block per `references/growth-block-protocol.md` §3 and use its focus skills as growth-area items of Section 1, its counts as the facts, and a draft verdict only as «чернетка за доказами» (§4). It never raises a level or a verdict, is never presented as the manager's assessment, and Step 4 makes no recommendation about the user from it. A team member's review never reads it.
 
 ### Step T — Template resolution
 `artifact_type: performance-review`, resolve per `template-protocol.md` (employer template preferred).
@@ -80,6 +84,7 @@ Per `self-improvement.md`.
 - Section 1 feedback is NVC (facts, not traits); Section 2 items are SMARTCBP goals.
 - Always end with one grounded recommendation (development / style change / yellow card / promotion).
 - Strictly local/vault; feedback describes the work, not the person's worth.
+- The growth block is read only for the user's own review, never for a team member's (`growth-block-protocol.md` §2).
 - Language — `user.language`.
 
 ## Skill chaining

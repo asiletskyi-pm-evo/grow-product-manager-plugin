@@ -2893,8 +2893,8 @@ if callable(by_type):
             check("…M-10/M-11: --type with %s is a usage error (exit 3)" % extra[0] + (" 0" if extra[1:] == ["0"] else ""),
                   rc == 3 and extra[0] in out, (rc, out[-300:]))
 
-# v4.22.0 — `--brief`: the same pool and order in shorter lines (the answer evals found the list most of the base's cost)
-check("v4.22.0: ctx_search.brief exists, its snippet at most 120 characters", callable(getattr(cs_, "brief", None))
+# v4.23.0 — `--brief`: the same pool and order in shorter lines (the answer evals found the list most of the base's cost)
+check("v4.23.0: ctx_search.brief exists, its snippet at most 120 characters", callable(getattr(cs_, "brief", None))
       and getattr(cs_, "BRIEF_W", None) == 120)
 with tempfile.TemporaryDirectory() as d:
     env = typed_env(d)
@@ -2902,7 +2902,7 @@ with tempfile.TemporaryDirectory() as d:
     rc1, out1, full = ctx_cli(env, "search", "--q", "замовлення", "--json")
     rc2, out2, short = ctx_cli(env, "search", "--q", "замовлення", "--json", "--brief")
     fc, sc = (full or {}).get("candidates") or [], (short or {}).get("candidates") or []
-    check("v4.22.0 --brief: exit 0, the same candidates in the same order", rc1 == rc2 == 0 and fc
+    check("v4.23.0 --brief: exit 0, the same candidates in the same order", rc1 == rc2 == 0 and fc
           and [c["id"] for c in fc] == [c["id"] for c in sc], (rc1, rc2, out2[-300:]))
     check("…each one: the keys to rate and --get it, no score, matched or twins, a snippet of ≤ 120",
           all(set(c) <= set(cs_.BRIEF_KEYS) | {"also"} and len(c["snippet"]) <= 120 for c in sc)

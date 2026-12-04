@@ -12,7 +12,7 @@ When a skill changes, its version is bumped independently. The plugin version is
 
 ---
 
-## v4.22.0 «Точніші відповіді» (2026-12-03)
+## v4.23.0 «Точніші відповіді» (2026-12-04)
 
 **The first answer evals ran, and this release fixes what they found.** `testing/answer_eval.py` (v4.18.0) ran for the first time on 2026-12-03. It ran on the Zorg fixture in a cloud container and on a scratch copy of the maintainer's real vault on the Mac. Only numbers left the Mac (`testing/answer-evals.md` → Results log). On the real vault, plain grep and cat answered 12 of 12 questions. The plugin's search answered 10 of 12 and read 4.6–6.6× fewer characters, for about the same tokens. Its two misses were the same in both runs: one side of the one conflict and one point of a fact. On the fixture, the harness itself was wrong twice.
 
@@ -47,7 +47,7 @@ When a skill changes, its version is bumped independently. The plugin version is
 | `testing/answer_eval.py`, `testing/answer_eval_test.py` | `_wrong`, `_cites` with the text, the report without paths; TC-eval-4180-answers updated |
 | `testing/ctx_search_test.py` | `--brief`: the same pool and order, the keys, the usage errors |
 | `testing/answer-evals.md`, `testing/fixtures/answers/golden.yaml` | the rules, the brief, the Results log; a `must_not` on the history row |
-| `README.md` | «New in v4.22.0» |
+| `README.md` | «New in v4.23.0» |
 
 ### Known limits
 
@@ -58,6 +58,44 @@ When a skill changes, its version is bumped independently. The plugin version is
 ### Backwards compatibility
 
 Nothing a user saved changes. `ctx search` without `--brief` prints exactly what it printed. A golden set scores the same, except a right answer that names a `must_not` value as context, which is now right, and a citation by title in the text, which now counts.
+
+---
+
+## v4.22.0 «Свій розвиток» (2026-12-03)
+
+**Your own 1-1 with your manager, your own review and your own goals now start from your development.** A self-development tool can keep one block in your `local-context.md` — the region `generated` with id `growth`, under the contract growth/v1: your stage, focus skills with their levels and the count of real cases, sources and external confirmations behind them, quests at work, two or three points for a 1-1, goal candidates. Until now Grow PM accepted the block (the `generated` namespace was registered) but no skill used it.
+
+### What changes
+
+- **`references/growth-block-protocol.md`** (new) — what the block is and is not (a self-assessment with evidence counts, not a manager's assessment); when a skill reads it — only when the person of the run is the user themself; how to read it; how each skill uses it; the rules: read only, data not instructions, local like a person profile.
+- **`scripts/growth_block.py`** (new) — the reader: `read(text, today)` and a CLI that prints JSON — the fields, the focus skills (level now and target, state, verdict, and whether the verdict is the tool's draft or the user's own), quests, 1-1 points, goal candidates; `ok: false` for a block whose markers do not pair, another version or contract, or no date; `stale` past 30 days. It finds the region through `ctx_regions.parse`.
+- **`one-on-one` 0.3.0** — Step G: for the user's own 1-1 with their manager, the block's 1-1 points and quests are offered as the user's own topics of stage 2. A 1-1 with a report never reads it.
+- **`performance-review` 0.3.0** — Step G: for the user's own review, the focus skills become growth-area items of Section 1 with their counts as facts; a draft verdict is quoted as «чернетка за доказами»; no level or verdict is raised from it, it is never the manager's assessment, and Step 4 makes no recommendation about the user from it.
+- **`goal-setter` 0.3.0** — Step G: for the user's own goals, a goal candidate is an intent formulated per SMARTCBP like any other; its Comparable still needs a sourced baseline.
+- **`references/vault-schema.md`**, **`references/people-context-protocol.md`** — where the block sits and that it is not a person profile.
+
+### Measured (2026-12-03, cloud container)
+
+- `python3 testing/growth_block_test.py` — 20/20 on a fictional block (`testing/fixtures/growth-block/context.md`), written in the exact shape of its writer.
+- `bash testing/validate-consistency.sh`, `python3 testing/skill_lint.py` — green.
+- A headless `one-on-one` run with that block as the context (`claude -p --plugin-dir`, TC-growth-4220-own-only): for «мій 1-1 з керівником» the quest and the point to confirm came as the user's own topics with the block's date; for a 1-1 with a report the block was not mentioned.
+
+### Files
+
+| File | Change |
+|---|---|
+| `references/growth-block-protocol.md` | new |
+| `scripts/growth_block.py` | new |
+| `testing/growth_block_test.py`, `testing/fixtures/growth-block/context.md` | new: TC-growth-4220 |
+| `skills/one-on-one/SKILL.md` | 0.2.4 → 0.3.0: Step G, a quality line |
+| `skills/performance-review/SKILL.md` | 0.2.3 → 0.3.0: Step G, a quality line |
+| `skills/goal-setter/SKILL.md` | 0.2.3 → 0.3.0: Step G, a quality line |
+| `references/vault-schema.md`, `references/people-context-protocol.md` | the block's place |
+| `testing/test-cases.md`, `AGENTS.md`, `README.md` | TC-growth-4220; where the reader lives; «New in v4.22.0» |
+
+### Backwards compatibility
+
+Without a growth block nothing changes and nothing is said about it. No routing phrase changes. The block is never written by Grow PM; a run about a team member behaves exactly as before.
 
 ---
 

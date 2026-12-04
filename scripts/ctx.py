@@ -192,7 +192,7 @@
                                 index.lock: exit 4. CTX_RESULT: action, schema, updated, files, sections, pending,
                                 skipped_dataless, download (with it, an index error too)
   search --q TEXT [--q TEXT …] [--skill S] [--product P] [--limit N] [--sources own,local,mcp] [--no-hints] [--brief] [--json]
-                                (--brief since v4.22.0: the same candidates, each shorter — ctx_search.brief)
+                                (--brief since v4.23.0: the same candidates, each shorter — ctx_search.brief)
                                 (since v3.16.0; scripts/ctx_search.py) the first --q is the question, the others its
                                 variants (--q-stdin, since v4.11.1: more requests, one per line, from stdin — a name or a
                                 phrase from a note never stands in the command line): the section index (refreshed first, 30 s), the local indexes and the MCP of a
@@ -2349,7 +2349,7 @@ def cmd_search(a, c):
             raise Usage("no such skill: %s" % a.skill)
     res = cs_.run(sctx, a.q, skill=a.skill, product=a.product, limit=limit, which=which, use_hints=not a.no_hints)
     last = res.pop("last", {})
-    if a.brief:                                            # since v4.22.0: the same pool, a shorter line per candidate
+    if a.brief:                                            # since v4.23.0: the same pool, a shorter line per candidate
         res["candidates"] = [cs_.brief(x) for x in res["candidates"]]
     said = sum(1 for s in res["sources"] if s["answered"])
     res = dict(res, command="search", counts={"candidates": len(res["candidates"]), "sources": said,

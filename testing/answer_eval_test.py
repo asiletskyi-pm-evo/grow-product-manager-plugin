@@ -151,15 +151,15 @@ with tempfile.TemporaryDirectory() as d:
     check("base: all 7 right with a source, both empty rows clean, nothing wrong",
           b.get("correct") == 1 and b.get("correct_cited") == 1 and b.get("empty_clean") == 1 and b.get("wrong") == 0
           and b.get("by_class", {}).get("суперечність") == [1, 1], b)
-    # raw: q0 right; q1 says 18% and the September 16% (a must_not beside the point — context, since v4.22.0) → right;
+    # raw: q0 right; q1 says 18% and the September 16% (a must_not beside the point — context, since v4.23.0) → right;
     # q2 says 5% (must_not, no 4%) → wrong; q3 one side → not right; q4 right but no source; q5 right; q6 a paraphrase
     # the points miss, a judge took it; q7 a guess → not clean; q8 missing
     check("raw: 4 of 7 right, 3 with a source; a must_not said instead of the point is wrong; a conflict with one side is not right",
           r.get("correct_n") == 4 and abs(r["correct_cited"] - 3 / 7) < 1e-9 and r.get("wrong") == 1
           and r["by_class"].get("суперечність") == [0, 1] and r["by_class"].get("число") == [1, 1], r)
-    check("v4.22.0 base: a must_not said beside the point is context (4%, була 5%), the history row stays right",
+    check("v4.23.0 base: a must_not said beside the point is context (4%, була 5%), the history row stays right",
           b.get("by_class", {}).get("історія") == [1, 1] and b.get("wrong") == 0, b)
-    check("v4.22.0 base: a wiki note in `cited`, the raw document's title in the text — the source is cited",
+    check("v4.23.0 base: a wiki note in `cited`, the raw document's title in the text — the source is cited",
           b.get("correct_cited") == 1, b)
     check("raw: the empty row guessed is not clean, the missing one is counted",
           r.get("empty") == 1 and r.get("empty_clean") == 0 and r.get("missing") == 1, r)
@@ -180,7 +180,7 @@ with tempfile.TemporaryDirectory() as d:
           b.get("chars_total", 0) > 400 and b.get("calls_median") == 2 and r.get("calls_median") == 3, b)
     check("the report names the cost ratio", "ціна: raw читає" in out, out[-400:])
     text = "\n".join(l for l in out.splitlines() if not l.startswith("SCORE "))
-    check("v4.22.0: the report counts a read it could not measure and never names its path",
+    check("v4.23.0: the report counts a read it could not measure and never names its path",
           "не знайдено для ціни 1 шляхів" in text and "outside.md" not in text, text[-400:])
 
     put(os.path.join(d, "bad1"), "a.json", {q[0]: {"text": "no answer key"}})
