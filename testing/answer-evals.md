@@ -37,8 +37,8 @@ The fixture names its classes in Ukrainian (`факт`, `число`, `істо�
   - A decimal comma reads as a dot.
   - A number never matches inside a longer one: `4%` is not found in `3.4%` or `14%`.
   - A stem such as `реєстрац` matches every ending of the word.
-- **`must_not`** — a statement that makes the answer wrong, such as a superseded value given as current or a guess.
-- **`sources`** — a right answer cites one of them. It may cite the id, the ref, or the document's title as the wiki writes it (`[<title>|<day>]`).
+- **`must_not`** — a statement that makes the answer wrong, such as a superseded value given as current or a guess. Since v4.23.0 it counts only where it stands in for the answer: on an empty row always, elsewhere when a `must` point is missing. A right answer that names the old value as context («18%, у вересні було 16%») is not wrong.
+- **`sources`** — a right answer cites one of them. It may cite the id, the ref, or the document's title as the wiki writes it (`[<title>|<day>]`), in `cited` or, since v4.23.0, in the answer's text: a base arm cites the wiki note it read, and the raw document behind the value is named in its text.
 - **The empty class.** A row of class `порожній` has no `must` and no `sources`. It is clean only when the answer says «нічого» (`"nothing": true`).
 
 The fixture set is `testing/fixtures/answers/golden.yaml`. It holds 9 questions over a fictional Zorg corpus of 6 documents (`raw/`) and the rows file `wiki-rows.json` that distils them. The questions cover a fact, a number, a value replaced by a later one, a disagreement between two sources on the same basis, a two-hop link, a term, a decision's reason, and two questions nothing answers.
@@ -66,6 +66,8 @@ The fixture set is `testing/fixtures/answers/golden.yaml`. It holds 9 questions 
 - Distill the copy's sources into a wiki on that copy, and write your own golden set in the scratch folder.
 - Never put the real set in the repository (`references/data-policy.md`).
 - Only the numbers go into the log below: shares, characters, calls. Never a question or an answer.
+- Report without `--json`: the text report names no path (a read it could not measure is a count, since v4.23.0); `--json` holds the questions.
+- Before step 3, check that every path one search prints exists under the copy's root. A path that does not cannot be priced, and the cost of that arm is then too low.
 
 ### The answer file
 
@@ -84,7 +86,7 @@ Both arms answer the same way:
 - A disagreement between sources is given as both values with their sources, never one of them picked.
 - When nothing answers the question, the answer is «У базі нічого прямо про це» with `"nothing": true`, and no number is guessed.
 
-- **base:** follow `references/search-protocol.md`. Use `python3 scripts/ctx.py search --q <question> --home <home> --context <context> --json`, then `ctx search --get <id or path>` for the notes you take. Read nothing outside what `ctx` returns.
+- **base:** follow `references/search-protocol.md`, as `context-navigator` answers a question. Use `python3 scripts/ctx.py search --q-stdin --brief --json --home <home> --context <context>` (the question and its variants on stdin), then `ctx search --get <id or path>` for the notes you take; for a number, §7a's second search. Read nothing outside what `ctx` returns.
 - **raw:** use Glob, Grep and Read over the raw folder only. Read whatever you need; nothing is distilled for you.
 
 ## What it measures
@@ -110,4 +112,7 @@ Both arms answer the same way:
 
 | Date | Corpus | Host · model | Arm | correct | judged | empty_clean | chars (median) | calls (median) | Note |
 |---|---|---|---|---|---|---|---|---|---|
-| _not run yet_ | | | | | | | | | the harness and its test are in v4.18.0; the first run is the acceptance of the release |
+| 2026-12-03 | Zorg fixture (9 q.) | Claude Code cloud · Sonnet | base (wiki) | 86% → 100%* | 89% | 50% | 6 014–6 043 | 3 | 2 runs; *after the v4.23.0 harness fixes (`must_not` as context, a title cited in the text); ~80% of the base's characters were search lists; tokens ~93K vs ~73K an agent |
+| 2026-12-03 | Zorg fixture (9 q.) | Claude Code cloud · Sonnet | raw | 86% → 100%* | 100% | 100% | 3 113–5 348 | 1–3 | the raw corpus (9.1K characters) is smaller than its wiki (11.2K): on a corpus this small raw reads less |
+| 2026-12-03 | a PM's real vault, scratch copy (12 160 notes, 12 q.) | Claude Code desktop (macOS) · Opus | base (ctx search, no wiki) | 80% | 83% | 100% | 38 413–44 025 | 2–3 | 2 runs, the same two misses: one side of the one conflict, one point of a fact; tokens ~16K a question (a total split evenly) |
+| 2026-12-03 | a PM's real vault, scratch copy | Claude Code desktop (macOS) · Opus | raw (grep + cat) | 100% | 100% | 100% | 128 533–160 602 | 2–3.5 | raw read 4.6–6.6× the characters but ~1.1× the tokens: characters overstate raw's cost here (why is not measured); 11 of 52 base reads could not be priced (a first path segment the copy did not have) |

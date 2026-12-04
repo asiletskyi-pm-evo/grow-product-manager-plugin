@@ -1174,6 +1174,24 @@ def _public(c, terms):
             **({"twins": list(c["twins"])} if c.get("twins") else {})}
 
 
+BRIEF_W = 120                   # a snippet's characters at most under `--brief` (since v4.23.0)
+BRIEF_KEYS = ("id", "path", "heading", "title", "type", "date", "source", "flags", "snippet")
+
+
+def brief(c):
+    """A printed candidate (`_public`) under `ctx search --brief` (since v4.23.0): the keys rating and `--get` need —
+    id, path, heading, title, type, date, source, flags — the snippet cut to BRIEF_W, and a second section by its id
+    and heading alone; no score, no matched variants, no twins. The pool, its order and the marks are the same: a
+    shorter line to read, measured in the answer evals, where the list of candidates was most of what the base read."""
+    out = {k: c.get(k) for k in BRIEF_KEYS}
+    out["date"] = (out.get("date") or "")[:10]
+    out["snippet"] = _cut(c.get("snippet") or "", BRIEF_W)
+    more = (c.get("sections") or [])[1:2]
+    if more:
+        out["also"] = {"id": more[0]["id"], "heading": more[0]["heading"]}
+    return out
+
+
 def _last(c):
     """The last.json entries of a candidate: {id: {source, path, heading, kind, title, date[, section_id][, remote]}}
     — one per section it lists."""
@@ -2232,8 +2250,12 @@ def render(res, queries):
         lines.append("%d. %s" % (i, " · ".join(parts)))
         if c["snippet"]:
             lines.append("   " + c["snippet"])
-        lines.append("   id %s · варіанти %s" % (c["id"], ",".join(str(v) for v in c["matched"]) or "—"))
-        for s in c.get("sections", [])[1:]:
+        if "matched" in c:
+            lines.append("   id %s · варіанти %s" % (c["id"], ",".join(str(v) for v in c["matched"]) or "—"))
+        else:                                               # --brief (since v4.23.0)
+            lines.append("   id %s" % c["id"])
+        also = c.get("sections", [])[1:] or ([c["also"]] if c.get("also") else [])
+        for s in also:
             lines.append("   також: %s · id %s" % (_shown(c["title"], s["heading"]) or s["heading"] or "—", s["id"]))
     lines.extend(res.get("notes") or [])
     return "\n".join(lines) + "\n"

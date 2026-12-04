@@ -12,6 +12,55 @@ When a skill changes, its version is bumped independently. The plugin version is
 
 ---
 
+## v4.23.0 «Точніші відповіді» (2026-12-04)
+
+**The first answer evals ran, and this release fixes what they found.** `testing/answer_eval.py` (v4.18.0) ran for the first time on 2026-12-03. It ran on the Zorg fixture in a cloud container and on a scratch copy of the maintainer's real vault on the Mac. Only numbers left the Mac (`testing/answer-evals.md` → Results log). On the real vault, plain grep and cat answered 12 of 12 questions. The plugin's search answered 10 of 12 and read 4.6–6.6× fewer characters, for about the same tokens. Its two misses were the same in both runs: one side of the one conflict and one point of a fact. On the fixture, the harness itself was wrong twice.
+
+### What changes
+
+- **`references/search-protocol.md` §7a** (new) — *a number from one note: look for the second*. When the fact taken is a number (a metric for a period, a share, a target) and it comes from one note alone, the skill runs one more `--brief` search for the metric and its period. It reads up to two other notes whose snippet names the metric. The same metric, period and basis with another value is a conflict (§7), and both values go into the answer with their sources. Nothing found is no doubt.
+- **`ctx search --brief`** — the same pool of 30, the same order and marks, each candidate shorter: the keys to rate and `--get` it, a snippet of at most 120 characters (`ctx_search.BRIEF_W`) and `also` (the second section), with no `score`, `matched` or `twins`. On the fixture the list is about a third shorter. Most of what the base arm read was search lists. `--brief` is a usage error with `--get` and `--type`. `search-protocol.md` §3 says where to use it: §7a's search and a search that only answers a question.
+- **`context-navigator` 0.6.0** — its answer search uses `--brief`, and a number taken from one note gets §7a's second search.
+- **`testing/answer_eval.py`**:
+  - **A `must_not` beside every `must` point is context, not wrong.** «18%, у вересні було 16%» was scored wrong on both arms. It still counts on an empty row, and where a point is missing.
+  - **A source's title in the answer's text counts as its citation.** A base arm cites the wiki note it read and names the raw document in its text, so the fixture's «з джерелом» was 14% where it should have been 100%.
+  - **The text report names no path.** A read the harness could not price is a count; the paths are in `--json`.
+- **`testing/fixtures/answers/golden.yaml`** — the history row gains `must_not: ["5%"]`, so the fixture still holds a `must_not` that makes an answer wrong.
+- **`testing/answer-evals.md`** — the new rules, the base brief with `--brief` and §7a, a path check before answering on a real copy, and the first four rows of the Results log.
+
+### Measured (2026-12-03)
+
+| Corpus · host · model | Arm | correct | empty_clean | chars a question (median) |
+|---|---|---|---|---|
+| Zorg fixture · cloud · Sonnet, 2 runs | base (wiki) | 86% → 100% with this release's harness | 50% | ~6 000 |
+| | raw | 86% → 100% | 100% | 3 100–5 300 |
+| real vault copy (12 160 notes) · Mac · Opus, 2 runs | base (`ctx search`, no wiki) | 80% | 100% | 38 000–44 000 |
+| | raw (grep + cat) | 100% | 100% | 129 000–161 000 |
+
+### Files
+
+| File | Change |
+|---|---|
+| `references/search-protocol.md` | §3 `--brief`; §7a new |
+| `scripts/ctx_search.py`, `scripts/ctx.py` | `brief`, `BRIEF_W`, `BRIEF_KEYS`; `search --brief`; the human list of a brief candidate |
+| `skills/context-navigator/SKILL.md` | 0.6.0: `--brief`, §7a |
+| `testing/answer_eval.py`, `testing/answer_eval_test.py` | `_wrong`, `_cites` with the text, the report without paths; TC-eval-4180-answers updated |
+| `testing/ctx_search_test.py` | `--brief`: the same pool and order, the keys, the usage errors |
+| `testing/answer-evals.md`, `testing/fixtures/answers/golden.yaml` | the rules, the brief, the Results log; a `must_not` on the history row |
+| `README.md` | «New in v4.23.0» |
+
+### Known limits
+
+- **The extra path segment is not explained.** On the real copy, 11 of 52 base reads could not be priced: the path a search printed had a first segment the copy did not have. A search on the real context (30 candidates) gave none such, and the copy flow redone on the fixture in the cloud gave none either. The runbook of the next run now checks every listed path against the copy before answering and stops on a miss. The cost ratio holds either way: 6.6× and 4.6× with those paths priced by hand.
+- **Characters overstate raw's cost.** raw read 4.6–6.6× the characters but only about 1.1× the tokens. Why is not measured; a cut of long tool output by the host would explain it. Claude Code desktop reported one token total per agent in this run, split evenly over the questions.
+- **§7a is not measured yet.** It is written from the two misses; the next run on the copy measures it.
+
+### Backwards compatibility
+
+Nothing a user saved changes. `ctx search` without `--brief` prints exactly what it printed. A golden set scores the same, except a right answer that names a `must_not` value as context, which is now right, and a citation by title in the text, which now counts.
+
+---
+
 ## v4.22.0 «Свій розвиток» (2026-12-03)
 
 **Your own 1-1 with your manager, your own review and your own goals now start from your development.** A self-development tool can keep one block in your `local-context.md` — the region `generated` with id `growth`, under the contract growth/v1: your stage, focus skills with their levels and the count of real cases, sources and external confirmations behind them, quests at work, two or three points for a 1-1, goal candidates. Until now Grow PM accepted the block (the `generated` namespace was registered) but no skill used it.

@@ -109,8 +109,8 @@ with tempfile.TemporaryDirectory() as d:
     q = [r["q"] for r in rows]
     W = "Notes/Wiki/Zorg checkout/"
     base_answers = {
-        q[0]: {"answer": "Гостьовий чекаут запустили в серпні 2026.", "cited": ["[Огляд воронки Q3|2026-10-05]"],
-               "read": [W + "Гостьовий чекаут.md"], "calls": 2, "extra_chars": 400},
+        q[0]: {"answer": "Гостьовий чекаут запустили в серпні 2026 [Огляд воронки Q3|2026-10-05].",
+               "cited": [W + "Гостьовий чекаут.md"], "read": [W + "Гостьовий чекаут.md"], "calls": 2, "extra_chars": 400},
         q[1]: {"answer": "18% замовлень у жовтні 2026 оплатили гаманцем.", "cited": ["S3"],
                "read": [W + "Гаманець.md"], "calls": 2},
         q[2]: {"answer": "Ціль на Q4 — 4% (була 5% до 2 листопада).", "cited": ["raw/Звіт продукту — жовтень.md"],
@@ -151,15 +151,20 @@ with tempfile.TemporaryDirectory() as d:
     check("base: all 7 right with a source, both empty rows clean, nothing wrong",
           b.get("correct") == 1 and b.get("correct_cited") == 1 and b.get("empty_clean") == 1 and b.get("wrong") == 0
           and b.get("by_class", {}).get("суперечність") == [1, 1], b)
-    # raw: q0 right; q1 says 16% (must_not) → wrong; q2 says 5% (no 4%) → not right; q3 one side → not right;
-    # q4 right but no source; q5 right; q6 a paraphrase the points miss, a judge took it; q7 a guess → not clean; q8 missing
-    check("raw: 3 of 7 right, 2 with a source; a must_not said is wrong; a conflict with one side is not right",
-          r.get("correct_n") == 3 and abs(r["correct_cited"] - 2 / 7) < 1e-9 and r.get("wrong") == 1
-          and r["by_class"].get("суперечність") == [0, 1], r)
+    # raw: q0 right; q1 says 18% and the September 16% (a must_not beside the point — context, since v4.23.0) → right;
+    # q2 says 5% (must_not, no 4%) → wrong; q3 one side → not right; q4 right but no source; q5 right; q6 a paraphrase
+    # the points miss, a judge took it; q7 a guess → not clean; q8 missing
+    check("raw: 4 of 7 right, 3 with a source; a must_not said instead of the point is wrong; a conflict with one side is not right",
+          r.get("correct_n") == 4 and abs(r["correct_cited"] - 3 / 7) < 1e-9 and r.get("wrong") == 1
+          and r["by_class"].get("суперечність") == [0, 1] and r["by_class"].get("число") == [1, 1], r)
+    check("v4.23.0 base: a must_not said beside the point is context (4%, була 5%), the history row stays right",
+          b.get("by_class", {}).get("історія") == [1, 1] and b.get("wrong") == 0, b)
+    check("v4.23.0 base: a wiki note in `cited`, the raw document's title in the text — the source is cited",
+          b.get("correct_cited") == 1, b)
     check("raw: the empty row guessed is not clean, the missing one is counted",
           r.get("empty") == 1 and r.get("empty_clean") == 0 and r.get("missing") == 1, r)
     check("raw: points — 7 of 10 said (the 4%, the 2.9% and «реєстрац» missed)", abs(r["points"] - 7 / 10) < 1e-9, r["points"])
-    check("raw: a judge's judge_ok takes the paraphrase (judged 4 of 8 answered, correct stays 3 of 7)", abs(r["judged"] - 4 / 8) < 1e-9,
+    check("raw: a judge's judge_ok takes the paraphrase (judged 5 of 8 answered, correct stays 4 of 7)", abs(r["judged"] - 5 / 8) < 1e-9,
           r["judged"])
     sizes = {n: min(len(open(os.path.join(raw, n), encoding="utf-8").read()), ae.CAP) for n in os.listdir(raw)}
     want = (sizes["Огляд воронки Q3.md"] * 3 + sizes["Платежі — нотатки команди.md"] * 2 + sizes["Глосарій.md"]
@@ -174,6 +179,9 @@ with tempfile.TemporaryDirectory() as d:
     check("cost: extra_chars (the search lists the runner counted) are added",
           b.get("chars_total", 0) > 400 and b.get("calls_median") == 2 and r.get("calls_median") == 3, b)
     check("the report names the cost ratio", "ціна: raw читає" in out, out[-400:])
+    text = "\n".join(l for l in out.splitlines() if not l.startswith("SCORE "))
+    check("v4.23.0: the report counts a read it could not measure and never names its path",
+          "не знайдено для ціни 1 шляхів" in text and "outside.md" not in text, text[-400:])
 
     put(os.path.join(d, "bad1"), "a.json", {q[0]: {"text": "no answer key"}})
     put(os.path.join(d, "bad2"), "a.json", {q[0]: {"answer": "x", "calls": -1}})
