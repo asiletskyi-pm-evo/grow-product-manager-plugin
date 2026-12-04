@@ -42,7 +42,7 @@ When a skill changes, its version is bumped independently. The plugin version is
 
 - **Feature level only.** The coverage of every feature of an epic in one report is not built; one feature's page at a time.
 - **The chat only.** No «Покриття» section is written to the requirements page; a page or a dashboard of the table goes through the publication question like any result.
-- **Group AF and the routing line are not measured yet.** The routing map gets no entry until a phrase misroutes by name (`references/routing-map.md`).
+- **Group AF is measured with every description shown and on the real host (7/7 each); by name only it is not.** The routing map gets no entry until a phrase misroutes by name (`references/routing-map.md`).
 - **No live run.** TC-cov-4240-live waits for the maintainer's word.
 
 ### Backwards compatibility

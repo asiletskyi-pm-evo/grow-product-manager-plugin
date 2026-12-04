@@ -7,7 +7,7 @@
 ## Release v4.24.0 — «Покриття вимог»: requirements coverage (added 2026-12-04)
 
 - **TC-cov-4240-planner** | `env -u GROW_PM_CONTEXT_PATH -u GROW_PM_PROVIDER_PATHS python3 testing/change_sync_test.py` | expected: every item's state by the tasks that trace it (planned, in progress, done, uncovered, removed) and the counts of live items; untraced, other-page, unknown-item and removed-open findings; the PM's answers give one `trace_task` per open task — only its trace line, read back as the same trace — never a write to a closed task; «none» silences `untraced`; a bad answer is unused; `trace` keeps the answers in `change_sync.traced` with the record's other fields, a later `record` keeps them, `coverage` and `plan` read them, an open task traced only there is planned again; everything of TC-sync-4200-planner still passes | **pass** (2026-12-04, cloud)
-- **TC-cov-4240-triggers** | Group AF of `testing/trigger-evals.md` | expected: AF1–AF4 → requirements-creator, AF5 task-creator, AF6 product-reporter, AF7 requirements-creator | not run yet — on the Mac with the release's checks
+- **TC-cov-4240-triggers** | Group AF of `testing/trigger-evals.md` | expected: AF1–AF4 → requirements-creator, AF5 task-creator, AF6 product-reporter, AF7 requirements-creator | **pass** visible 7/7, real 7/7 (2026-12-04, Mac, claude-fable-5-2)
 - **TC-cov-4240-live** | «покажи покриття вимог …» on a real page and its tasks, then answers for one untraced task | expected: the table and counts in the chat, one preview of the trace lines, after «так» only that line in the task's description; a second run has no `untraced` for it | **manual** — only on the maintainer's word
 
 ## Release v4.22.0 — «Свій розвиток»: the growth block (added 2026-12-03)
