@@ -29,7 +29,9 @@ Before the preview, read — never write:
 3. Confluence — `searchConfluence`: `type = page AND (title ~ "<name>" OR label = "epic")` in the product's space; for each hit its title, labels, version, URL and whether its body names the Epic's key.
 4. A page whose title by the convention names a key (`Epic - PROJ-1234 - …`): that issue too, by key.
 
-What was read goes into one JSON state file — `project`, `name`, `quarter` (`q{N}-{year}`), `goal` (the parent's key from the goal map, `planning-core.md` §4, else empty), `jira: [{key, summary, issuetype, labels, links}]`, `pages: [{id, title, url, labels, version, jira_keys}]` — and to `epic_chain.py plan --state <file> --note <note> --draft <draft file>`. Read text never goes on a command line (`search-protocol.md` §3a).
+**One name, the team's way** (since v4.26.1, measured on a real Jira 2026-12-07). A name is matched apart from a team's tag in brackets before a summary («[TEAM] Zorg payments» is «Zorg payments») and apart from area segments before it in a title («Epic - PROJ-1 - Checkout - Zorg payments»: the name after «Checkout - » is the epic's name). A page title already by the convention keeps its area segments: the run never renames it to drop them. Before v4.26.1 the comparison was exact, and an existing pair with a team's tag planned a second Epic and a second page.
+
+What was read goes into one JSON state file — `project`, `name`, `quarter` (`q{N}-{year}`), `goal` (the parent's key from the goal map, `planning-core.md` §4, else empty), `jira: [{key, summary, issuetype, labels, links}]`, `pages: [{id, title, url, labels, version, jira_keys}]`, and `confirmed_new: true` only after the PM's answer to `similar_name` — and to `epic_chain.py plan --state <file> --note <note> --draft <draft file>`. Read text never goes on a command line (`search-protocol.md` §3a).
 
 ## 4. States
 
@@ -40,7 +42,7 @@ What was read goes into one JSON state file — `project`, `name`, `quarter` (`q
 | `page_only` | the page exists: the Epic is created; the page is renamed to the convention with the new key and linked (one new version) |
 | `unlinked` | both exist: only the missing link, labels and the key on the page |
 | `linked` | both exist and are linked: a new version of the page only when the description changed (§7), else nothing |
-| `ambiguous` | two Epics or two pages fit, or a recorded one is gone: nothing is written; the candidates are shown and the PM names one |
+| `ambiguous` | two Epics or two pages fit, a recorded one is gone, or only an Epic or a page of a similar name exists: nothing is written; the candidates are shown and the PM names one |
 
 | Finding | What |
 |---|---|
@@ -48,7 +50,7 @@ What was read goes into one JSON state file — `project`, `name`, `quarter` (`q
 | `ambiguous_page` | more than one page for this epic, or a page of its name that names another Epic — which one |
 | `recorded_gone` | the note's recorded Epic or page was not found — fetched wrong, moved or deleted; never a second one silently |
 | `not_epic` | an issue of this name that is not an Epic (a Story, a Task) — never taken as the Epic |
-| `name_drift` | the Epic's summary or the page's name differs from the description's name — shown; the PM keeps or aligns |
+| `name_drift` | the Epic's summary or the page's name differs from the description's name — shown; the PM keeps or aligns. A page already by the convention with the right key is never renamed by the plan for a drift (since v4.26.1): an alignment is the PM's word, then a new run with that name |
 | `page_edited` | the page has a version newer than the one recorded — someone edited it; its new version is held (§7) |
 | `off_convention` | the page's title is not `Epic - {PROJ}-{n} - {name}`, or names another key — the rename is in the preview |
 | `other_project` | the Epic is in another Jira project than the product's |
@@ -56,6 +58,7 @@ What was read goes into one JSON state file — `project`, `name`, `quarter` (`q
 | `bad_quarter` | a quarter that is not `q{N}-{year}` — not sent |
 | `no_goal` | the goal map has no goal for the epic — a marking gap (`planning-core.md` §2), not a reason to invent one |
 | `bad_goal` | a goal that is not an issue key — not sent as the parent |
+| `similar_name` | no Epic or page of this name, but one whose name holds it or is held by it as whole words («Zorg payments» and «Zorg payments for sellers») — the run stops with the question «чи це він?» (since v4.26.1). The PM names one: the run goes on with that one's name, or with its key recorded (`record --key`). The PM says it is a new epic: the state gets `"confirmed_new": true` and the run plans the creation, the similar names still shown in the preview |
 
 ## 5. One preview, one «так»
 
