@@ -1,12 +1,12 @@
-# App profiles of the desktop shell (v4.13.0; shell 2: the side rail, the chart blocks). Shell code and placeholders only: a user's values live in the
+# App profiles of the desktop shell (v4.13.0; shell 2: the side rail, the chart blocks; shell 3: the install button reads its state again, CJM draws its own icon). Shell code and placeholders only: a user's values live in the
 # published page or its database, never here. Checked by `python3 scripts/app_shell.py check`.
-version: 2
+version: 3
 profiles:
   cjm:
     level: app
     layout: rail
     title: {uk: "CJM", en: "CJM"}
-    icon: {glyph: journey, image: plugin}
+    icon: {glyph: journey}
     permissions: [notifications, menu-bar]
     modules:
       - {id: portfolio, home: true, title: {uk: "Портфель", en: "Portfolio"}, blocks: [{block: lead, source: portfolio-lead}, {block: table, source: portfolio, title: {uk: "Шляхи", en: "Journeys"}, ask: {when: empty, label: {uk: "Скопіювати фразу", en: "Copy the phrase"}, say: {uk: "Побудуй карту шляху", en: "Build a journey map"}}}, {block: list, source: portfolio-changes, place: aside, title: {uk: "Що змінилось", en: "What changed"}}]}

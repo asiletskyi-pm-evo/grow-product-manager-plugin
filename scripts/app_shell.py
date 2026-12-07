@@ -23,7 +23,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 PROFILES = os.path.join(os.path.dirname(HERE), "references", "app-profiles.yaml")
 SHELL_DIR = os.path.join(HERE, "app_shell")
 
-SHELL_VERSION = 2
+SHELL_VERSION = 3
 LEVELS = ("page", "app")
 PERMISSIONS = ("notifications", "menu-bar")
 LATER = ("full-access", "shortcuts", "overlay")

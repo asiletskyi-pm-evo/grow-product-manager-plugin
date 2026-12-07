@@ -547,11 +547,24 @@
   var RAIL = "gpm-layout-rail";             // on <html> while the modules are shown and the profile asks for the side rail
 
   // How many rows of a module ask for attention (warn or crit), for the product shown: the rows of its tables, lists and
-  // feeds in the main column. A side column repeats what other modules hold, so it is not counted.
+  // feeds in the main column, and the stages of its charts that are critical (meta.thresholds — the chart's own
+  // «Критично»; acceptance run 2026-12-04: the funnel's counter was never drawn). A side column repeats what other modules
+  // hold, so it is not counted.
   function attentionCount(m, snap, view) {
     var n = 0;
+    var th = snap.meta && snap.meta.thresholds ? snap.meta.thresholds : { warning: 0.1, critical: 0.25 };
     m.blocks.forEach(function (b) {
-      if (b.bad || b.aside || SOURCES[b.source] || ["table", "list", "feed"].indexOf(b.block) < 0) { return; }
+      if (b.bad || b.aside || SOURCES[b.source]) { return; }
+      if (b.block === "chart") {
+        docsOf(snap, b.source).forEach(function (d) {
+          if (view.filter !== "" && groupKey(snap.meta, d.sec.product) !== view.filter) { return; }
+          (Array.isArray(d.sec.data.stages) ? d.sec.data.stages : []).slice(0, MAX_STAGES).forEach(function (st) {
+            if (isObj(st) && num(st.value) !== null && stageLevel(st.value, num(st.baseline), th) === "crit") { n++; }
+          });
+        });
+        return;
+      }
+      if (["table", "list", "feed"].indexOf(b.block) < 0) { return; }
       docsOf(snap, b.source).forEach(function (d) {
         if (view.filter !== "" && groupKey(snap.meta, d.sec.product) !== view.filter) { return; }
         var rows = b.block === "table" ? d.sec.data.rows : d.sec.data.items;
