@@ -27,11 +27,9 @@ When a skill changes, its version is bumped independently. The plugin version is
 - **`references/desktop-app-protocol.md` §7**: what macOS adds. An installed app has its own entry in System Settings → Notifications; until it allows notifications, neither the notifications nor the badge show, while the platform answers as done; a Focus mode hides the banners; a reinstall asks every permission again. The line after the build (J4a, §4 step 8) says so. `references/native-surfaces.md` §7 has the measurement.
 - **`SHELL_VERSION` 3** (release-manager P11): an installed app is offered the new page and asks its permissions once more.
 
-### Not settled
+### Measured again 2026-12-07
 
-- The menu-bar item: `tray.set` answered `true`, and the item was not seen on a MacBook menu bar full of other items.
-- A threshold notification of the CJM app itself on a Mac with no Focus mode on.
-- A hover flicker in the map's editing mode, reported, not reproduced yet.
+With the CJM app open, a funnel stage written critical into the database brought the app's notification at once, and the menu-bar item showed the weakest map of both products («Pay by card — 44»). Earlier they stayed silent only because the app was closed: both live only while the app runs. The same screen showed no badge on the app's icon with two edits waiting — the refusal at launch that shell 3 now tries again. A hover flicker in the map's editing mode, reported on 2026-12-04, did not come back.
 
 ## v4.26.1 (2026-12-07)
 
