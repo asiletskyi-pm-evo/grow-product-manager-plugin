@@ -1132,10 +1132,10 @@ const fakeDesktop = `
 PIN_PAGE = ('<!doctype html><html lang="uk"><head><meta charset="utf-8"><title>App</title></head><body><p>Дані застосунку '
             'завантажуються з бази артефакту, коли його відкриває людина, що увійшла в обліковий запис.</p></body></html>')
 PIN = {
-    ("cjm", "uk"): "15978cf04fab9b7065a7882b0ff2cadc0cabfb1e71bb072fbfd7aee49743abdd",
-    ("cjm", "en"): "a83994ffebd9b5737c514cd648fe699a2d3c18777b01908aaac495adc4c03286",
-    ("pm-os", "uk"): "ba82a8eaa93805a876d11e3fc689d58f3da23e8b60b6f97e2bcf4c672544cb89",
-    ("pm-os", "en"): "66a78e50a0929099a2ad985c986a835225d9006c10955fe3a0388728e4e159f1",
+    ("cjm", "uk"): "0379a11ca3088124fa2d1f9a9fe03086afed6f95f2dcecb3867c3b0c899b4a74",
+    ("cjm", "en"): "556af05dd6cb6a4ad712fc670974265e72293041724481cf608274cd5b58e535",
+    ("pm-os", "uk"): "84079ac6d376526e533bd5f35ab1a02257e5f0956c883eefddc5558de1188594",
+    ("pm-os", "en"): "2018c4bf63fa6ef7e56adc15fd58f1313d75de1e17df122ae0305fd7fb17d866",
 }
 PIN_WHAT = ("the shell or the profile changed: raise `SHELL_VERSION` (every installed app is offered a new page and asks its "
             "permissions again) or, when no published app needs the new page, update this hash on purpose "

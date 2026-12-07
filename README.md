@@ -2,13 +2,15 @@
 
 # Grow Product Manager
 
-**Version:** 4.26.1
+**Version:** 4.26.2
 
 AI assistant plugin for Product Managers. Integrates with Jira, Confluence, Figma, Tableau, and other tools to streamline product management workflows. Includes a Design Bridge that turns concepts, requirements, research, and hypotheses into brand-themed decks, prototypes, and handoffs with WCAG 2.1 AA a11y gates. All brand specifics (Design System, fonts, tokens, pptx templates) are read from your own `local-context.md` — the plugin ships no hardcoded brand assets.
 
 ---
 
 ## Overview
+
+**New in v4.26.2** — **the CJM app as the acceptance run on a Mac found it** (33 skills, 3 agents, 7 commands, 12 connectors, 5 hooks). The install button reads its state again and offers «Відкрити застосунок»; a mark of a colleague's edit stays on its row; the CJM app draws its own icon instead of the plugin's mark that PM OS carries; the rail counts the funnel's critical stages; the badge and the menu-bar item are set again after a refusal; and the protocol says what macOS adds: an installed app needs its own notifications allowed in System Settings, or neither its notifications nor its badge show (`references/desktop-app-protocol.md` §7, shell 3 — the installed apps ask their permissions once more).
 
 **New in v4.26.1** — **the epic chain finds an epic named the team's way** (33 skills, 3 agents, 7 commands, 12 connectors, 5 hooks). The first live run of the chain, on four existing epics of a real Jira, showed that the planner compared names exactly: an Epic «[TEAM] Zorg payments» and its page «Epic - PROJ-1 - Checkout - Zorg payments» did not match «Zorg payments», and the run would have planned a second Epic and a second page. Now a team's tag in brackets and the area segments before the name do not count; an Epic or a page of a similar but not the same name stops the run with «чи це він?» (finding `similar_name`); and a page already by the convention is never renamed by the plan because the name drifted — that stays your word (`references/epic-chain-protocol.md` §3–§4, `scripts/epic_chain.py`).
 
@@ -282,7 +284,7 @@ The plugin is used by more than IC Product Managers. A **role changes defaults, 
 
 ## Skills
 
-### 1. CJM Research (v0.21.1)
+### 1. CJM Research (v0.21.2)
 
 **Description:** Customer Journey Map (CJM) pipeline orchestrator with 6 specialized modes for analyzing customer experiences and identifying growth opportunities.
 
@@ -727,7 +729,7 @@ The second contour of the plugin: **manager → people → goals → communicati
 
 | Skill | Version | Description |
 |-------|---------|-------------|
-| CJM Research | v0.21.1 | Customer Journey Map analysis and hypothesis validation; the journey map with evidence lanes, its board, the journey portfolio, nested maps, editing on its page and the desktop app |
+| CJM Research | v0.21.2 | Customer Journey Map analysis and hypothesis validation; the journey map with evidence lanes, its board, the journey portfolio, nested maps, editing on its page and the desktop app |
 | Product Analysis | v0.19.1 | Analyze metrics, dashboards, and A/B test results |
 | Product Research | v0.17.2 | Competitive analysis, user research, market trends, UX benchmarking |
 | Brainstorm Features | v0.15.3 | Interactive feature ideation with ICE scoring + Debate mode (role-based adversarial discussion) |
@@ -1180,5 +1182,5 @@ The Grow Product Manager plugin integrates with:
 For questions, issues, or feature requests, please refer to the plugin documentation or contact the plugin author.
 
 **Plugin Author:** Andrii Siletskyi  
-**Version:** 4.26.1  
+**Version:** 4.26.2  
 **Last Updated:** December 2026

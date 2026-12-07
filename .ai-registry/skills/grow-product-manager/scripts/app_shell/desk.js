@@ -248,13 +248,20 @@
     }
     S.notify = notify;
 
-    // ---- the badge: how many documents of `edits` are still not taken
-    var lastBadge = null;
+    // ---- the badge: how many documents of `edits` are still not taken. What was set is remembered only once the
+    // platform said it took it (`true`): a refusal answers `false`, and the next update or focus tries again
+    // (acceptance run 2026-12-04).
+    var lastBadge = null, badgeCount = null;
     function setBadge(n) {
+      badgeCount = n;
       var text = n <= 0 ? "" : n > 99 ? "99+" : String(n);
       if (text === lastBadge || !desktop.app || !desktop.app.dock || typeof desktop.app.dock.setBadge !== "function") { return; }
       lastBadge = text;
-      guard(function () { return desktop.app.dock.setBadge(text); });
+      guard(function () {
+        return Promise.resolve(desktop.app.dock.setBadge(text)).then(function (ok) {
+          if (ok !== true && lastBadge === text) { lastBadge = null; }
+        }, function (e) { if (lastBadge === text) { lastBadge = null; } throw e; });
+      });
     }
 
     // ---- edits.new: a document that appeared after the app loaded, that this viewer did not write
@@ -358,7 +365,10 @@
       var key = JSON.stringify(items.map(function (i) { return [i.label, i.enabled, i.accelerator || ""]; }));
       if (key === lastMenu) { return; }
       lastMenu = key;
-      guard(function () { return desktop.Menu.setApplicationMenu([{ label: title || "App", submenu: items }, { role: "editMenu" }]); });
+      guard(function () {
+        return Promise.resolve(desktop.Menu.setApplicationMenu([{ label: title || "App", submenu: items }, { role: "editMenu" }]))
+          .then(null, function (e) { if (lastMenu === key) { lastMenu = null; } throw e; });
+      });
     }
 
     var lastTray = null, trayUp = false, iconCache = { key: "", url: null };
@@ -397,10 +407,19 @@
       }) };
       if (icon) { opts.icon = icon; opts.iconIsTemplate = false; }
       trayUp = true;
-      guard(function () { return desktop.tray.set(opts); });
+      // remembered only once the platform took it: a refusal is tried again on the next update or focus
+      guard(function () {
+        return Promise.resolve(desktop.tray.set(opts)).then(function (ok) {
+          if (ok !== true && lastTray === key) { lastTray = null; }
+        }, function (e) { if (lastTray === key) { lastTray = null; } throw e; });
+      });
     }
 
-    function updateAll() { updateMenu(); updateTray(); }
+    function updateAll() {
+      updateMenu();
+      updateTray();
+      if (profile.badge && badgeCount !== null) { setBadge(badgeCount); }
+    }
 
     // ---- permissions: one at a time, a button each, 30 s
     function refresh() {

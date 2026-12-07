@@ -12,6 +12,27 @@ When a skill changes, its version is bumped independently. The plugin version is
 
 ---
 
+## v4.26.2 (2026-12-07)
+
+**The CJM app, as the acceptance run on a Mac found it.** The v4.13.0 acceptance ran on 2026-12-04 in the maintainer's Claude desktop app on macOS, on the fictional Zorg data: a private artifact, five snapshots written into its database, the app installed, removed and installed again, a probe page beside it. Install, the permissions one by one, the theme, the product switch, the shared edits of a map and live snapshots without a new version (the permissions not asked again) worked. An editor who is not the owner was refused on `snapshot` and `config`.
+
+### What changes (shell 3)
+
+- **The install button reads its state again.** It stayed grey after «Готово» for as long as the page was open, so an app removed from the Mac could not be installed again from the page. Now the state is read again when the window regains focus or shows again; with the app installed the button becomes «Відкрити застосунок» where the platform gives `install.open()`, and disappears where it does not.
+- **The mark of an edit stays on its row.** Outside the editing mode a row marked «новий · ти» or «змінено · Оля» had no positioned box, so its mark landed in the window's top-left corner. In the app and on the map's page (`CSS_EDIT`) a marked row is now its mark's box.
+- **The CJM app has its own icon.** It carried the plugin's mark, the same as PM OS, and two installed apps looked alike in the Dock. The CJM profile draws its glyph «journey» on the theme's accent; PM OS keeps the mark.
+- **The rail counts the funnel's critical stages.** The profile gave the funnel the word «критично», but the counter read only tables, lists and feeds, so it never showed. A chart now counts its stages at the critical threshold of `meta.thresholds`.
+- **The badge, the menu and the menu-bar item are set again after a refusal.** The shell remembered what it set before the platform answered; a call refused at launch was never made again. Now it remembers only an answer `true` and tries again on the next update or focus.
+- **A live update keeps the rail's line of the data's time** («Дані від 11:38.»): the shell's date line no longer overwrites it.
+- **`references/desktop-app-protocol.md` §7**: what macOS adds. An installed app has its own entry in System Settings → Notifications; until it allows notifications, neither the notifications nor the badge show, while the platform answers as done; a Focus mode hides the banners; a reinstall asks every permission again. The line after the build (J4a, §4 step 8) says so. `references/native-surfaces.md` §7 has the measurement.
+- **`SHELL_VERSION` 3** (release-manager P11): an installed app is offered the new page and asks its permissions once more.
+
+### Not settled
+
+- The menu-bar item: `tray.set` answered `true`, and the item was not seen on a MacBook menu bar full of other items.
+- A threshold notification of the CJM app itself on a Mac with no Focus mode on.
+- A hover flicker in the map's editing mode, reported, not reproduced yet.
+
 ## v4.26.1 (2026-12-07)
 
 **The epic chain finds an epic named the team's way.** The first live run of the chain (TC-epic-4190-live) was read-only on four existing epics of the maintainer's real Jira and Confluence, at the maintainer's choice not to create a new Epic. Each epic already had its page by the convention, linked and labelled — and on the first one the planner answered `none`: it would have created a second Epic and a second page. The names were compared exactly, and the team writes its Epics with a tag («[TEAM] …») and its page titles with an area segment («Epic - PROJ-1 - Checkout - …»).
