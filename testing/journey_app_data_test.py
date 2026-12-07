@@ -464,7 +464,11 @@ const SUMS = () => Array.from(document.querySelectorAll('details.child > summary
   // a tab away and back keeps the same map and its edits (EDIT runs once)
   await p.click('.gpm-tabs [data-tab="portfolio"]'); await p.waitForTimeout(80); await toMap(p);
   out.back = {mark: await p.$eval('.item[data-row="p2"]', e => e.getAttribute('data-eb')), adds: await p.$$eval('.edit-add', x => x.length),
-              bars: await p.$$eval('.edit-bar', x => x.length)};
+              bars: await p.$$eval('.edit-bar', x => x.length),
+              // acceptance 2026-12-04: outside the editing mode a marked row is its mark's box, never the window's corner
+              pos: await p.evaluate(() => { const on = document.body.classList.contains('editing'); document.body.classList.remove('editing');
+                const r = [...document.querySelectorAll('.gpm-maps .item[data-eb]')].map(e => getComputedStyle(e).position);
+                if (on) { document.body.classList.add('editing'); } return r; })};
   // a new snapshot while the map is open: the old map stays, locked, with a reload
   await p.evaluate(s => window.__mock.put('snapshot', 'map.first-order--zorg', s), C.newer); await p.waitForTimeout(200);
   out.newer = {hint: await tx(p, '.gpm-map-note'), reload: await p.$$eval('.gpm-map-reload', x => x.length),
@@ -499,6 +503,17 @@ const SUMS = () => Array.from(document.querySelectorAll('details.child > summary
   out.port = {lead: await tx(p, '.gpm-lead-text'), heads: await p.$$eval('.gpm-modules .gpm-table th', x => x.map(e => e.textContent)),
               meters: await p.$$eval('.gpm-modules .gpm-c-meter', x => x.length), aside: await p.$$eval('.gpm-col-aside .gpm-item-title', x => x.map(e => e.textContent)),
               asideHead: await tx(p, '.gpm-col-aside .gpm-block-title'), weakest: await p.$$eval('.gpm-weakest', x => x.filter(e => getComputedStyle(e).display !== 'none').length)};
+  // acceptance 2026-12-04: the rail's funnel entry counts its critical stages in the profile's word («1 критично»)
+  const fcount = () => p.$$eval('.gpm-tabs [data-tab="funnel"] .gpm-tab-count', x => x.map(e => e.textContent.trim()));
+  out.port.fcount0 = await fcount();
+  const fcrit = JSON.parse(JSON.stringify(C.port['funnel--zorg'])); fcrit.data.stages[0].value = fcrit.data.stages[0].baseline / 2;
+  await p.evaluate(f => window.__mock.put('snapshot', 'funnel--zorg', f), fcrit); await p.waitForTimeout(200);
+  out.port.fcount1 = await fcount();
+  // acceptance 2026-12-04: a live update keeps the rail's own line «Дані від <time>.», never the shell's date
+  out.port.fresh0 = await tx(p, '.gpm-fresh');
+  const m2 = JSON.parse(JSON.stringify(C.port.meta)); m2.made = '2026-11-27T09:15:00Z';
+  await p.evaluate(m => window.__mock.put('snapshot', 'meta', m), m2); await p.waitForTimeout(200);
+  out.port.fresh1 = await tx(p, '.gpm-fresh');
   await p.click('.gpm-tabs [data-tab="funnel"]'); await p.waitForTimeout(150);
   out.port.deltas = await p.$$eval('.gpm-stage-delta', x => x.map(e => e.textContent)); out.port.funnelHead = await tx(p, '.gpm-block-chart .gpm-block-title');
   out.portErrs = errs; await p.close();
@@ -567,6 +582,8 @@ const SUMS = () => Array.from(document.querySelectorAll('details.child > summary
         bk = br.get("back") or {}
         check("4.10 another tab and back: the same map with its marks, one bar, no second «+ Додати» (EDIT runs once)",
               bk.get("mark") == "змінено · ти" and bk.get("bars") == 1 and bk.get("adds") == sum(g["adds"] for g in ap), bk)
+        check("4.10a outside the editing mode every marked row of the app's map holds its mark (position: relative)",
+              bool(bk.get("pos")) and set(bk.get("pos")) == {"relative"}, bk.get("pos"))
         nw = br.get("newer") or {}
         check("4.11 a new snapshot while open: the old map stays, its editing off and locked, a line and a reload button",
               "онов" in (nw.get("hint") or "").lower() and nw.get("reload") == 1 and nw.get("editing") is False and nw.get("form") is True
@@ -597,6 +614,11 @@ const SUMS = () => Array.from(document.querySelectorAll('details.child > summary
         check("4.21 the funnel: each stage with a base says its change to it — «до бази −11,4%»; the block titled",
               pt.get("deltas") and all(x.startswith("до бази ") for x in pt["deltas"]) and "до бази \u221211,4%" in pt["deltas"]
               and pt.get("funnelHead") == "Переходи між стадіями", pt)
+        check("4.21a the rail's funnel entry counts the critical stages in the profile's word: none at first, «1 критично» after a stage halves",
+              pt.get("fcount0") == [] and pt.get("fcount1") == ["1 критично"], (pt.get("fcount0"), pt.get("fcount1")))
+        check("4.21b a live update keeps the rail's line «Дані від …» (not the shell's «дані від <date>»), with the new time",
+              (pt.get("fresh0") or "").startswith("Дані від ") and (pt.get("fresh1") or "").startswith("Дані від ")
+              and pt.get("fresh1") != pt.get("fresh0"), (pt.get("fresh0"), pt.get("fresh1")))
         ph = br.get("phone") or {}
         check("4.19 phone width: no sideways scroll of the page (the grid scrolls in its frame)", ph and ph.get("sw", 9e9) <= ph.get("cw", 0), ph)
 finally:
