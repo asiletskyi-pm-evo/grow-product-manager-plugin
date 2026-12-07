@@ -24,7 +24,7 @@ import publications as pub  # noqa: E402  — write_field
 STATES = ("none", "jira_only", "page_only", "unlinked", "linked", "ambiguous")
 OPS = ("create_epic", "edit_epic_labels", "create_page", "update_page", "add_page_labels", "link_issue_to_page")
 FINDINGS = ("ambiguous_jira", "ambiguous_page", "recorded_gone", "not_epic", "name_drift", "page_edited",
-            "off_convention", "other_project", "no_quarter", "bad_quarter", "no_goal", "bad_goal")
+            "off_convention", "other_project", "no_quarter", "bad_quarter", "no_goal", "bad_goal", "similar_name")
 FIELDS = ("epic_key", "confluence_page_id", "page_version", "draft_sha", "recorded")
 COMMANDS = ("plan", "record", "schema")
 NEW_KEY = "$epic_key"                       # the key of the Epic this run creates, filled in after create_epic
@@ -54,6 +54,36 @@ def norm(s):
     s = re.sub(r"[‘’‚‛′`]", "'", s)
     s = re.sub(r"[“”„‟«»″]", '"', s)
     return re.sub(r"\s+", " ", s).strip().casefold()
+
+
+TAG = re.compile(r"^(?:\[[^\[\]]{1,30}\]\s*)+")      # a team's tag before a summary: «[TEAM] …», «[TEAM+OPS] …»
+MIN_SIMILAR = 6                                       # a shorter name is never «similar» by containment
+
+
+def core(s):
+    """A name as matched (since v4.26.1): norm() without a team's leading tags in brackets."""
+    return TAG.sub("", norm(s)).strip()
+
+
+def same_name(a, b):
+    """One name: equal apart from a team's tag in brackets («[TEAM] Name» = «Name») and area segments before it
+    («Area - Name» = «Name») — a summary, a page's title or the name in it against the epic's name."""
+    a, b = core(a), core(b)
+    if not a or not b:
+        return False
+    return a == b or a.endswith(" - " + b) or b.endswith(" - " + a)
+
+
+page_name_is = same_name
+
+
+def similar(a, b):
+    """Two names where one holds the other as whole words — a doubt to ask about, never a match (since v4.26.1)."""
+    a, b = core(a), core(b)
+    short, long_ = (a, b) if len(a) <= len(b) else (b, a)
+    if len(short) < MIN_SIMILAR or short == long_:
+        return False
+    return re.search(r"(?<!\w)%s(?!\w)" % re.escape(short), long_) is not None
 
 
 def fingerprint(text):
@@ -111,7 +141,8 @@ def load_state(path):
         raise Bad("project is not a Jira project key")
     out = {"project": project, "name": _str(st.get("name"), "name"),
            "quarter": _str(st.get("quarter"), "quarter", 20, required=False),
-           "goal": _str(st.get("goal"), "goal", 40, required=False), "jira": [], "pages": []}
+           "goal": _str(st.get("goal"), "goal", 40, required=False), "jira": [], "pages": [],
+           "confirmed_new": st.get("confirmed_new") is True}
     for i, j in enumerate(_list(st.get("jira"), "jira")):
         if not isinstance(j, dict):
             raise Bad("jira[%d] is not an object" % i)
@@ -204,7 +235,7 @@ def plan(st, rec, draft_sha):
         if not jira:
             find("recorded_gone", key=rec_key)
     else:
-        same = [j for j in st["jira"] if norm(j["summary"]) == norm(name)]
+        same = [j for j in st["jira"] if same_name(j["summary"], name)]
         for j in same:
             if not _is_epic(j):
                 find("not_epic", key=j["key"], issuetype=j["issuetype"])
@@ -223,11 +254,11 @@ def plan(st, rec, draft_sha):
         pages = [p for p in st["pages"] if key and (parse_title(p["title"]) or ("",))[0] == key]
         if not pages:
             pages = [p for p in st["pages"]
-                     if norm(p["title"]) == norm(name)
-                     or (parse_title(p["title"]) and norm(parse_title(p["title"])[1]) == norm(name)
+                     if (not parse_title(p["title"]) and same_name(p["title"], name))
+                     or (parse_title(p["title"]) and page_name_is(parse_title(p["title"])[1], name)
                          and (not key or parse_title(p["title"])[0] == key))]
     if not pages and key and not rec_page:                     # a page of this name that names another Epic: ask
-        other = [p for p in st["pages"] if parse_title(p["title"]) and norm(parse_title(p["title"])[1]) == norm(name)]
+        other = [p for p in st["pages"] if parse_title(p["title"]) and page_name_is(parse_title(p["title"])[1], name)]
         if other:
             find("ambiguous_page", candidates=[p["id"] for p in other], names_other_epic=True)
             pages = other + [None]
@@ -244,7 +275,19 @@ def plan(st, rec, draft_sha):
         if cand:
             epic, key = cand[0], cand[0]["key"]
 
-    if len(jira) > 1 or any(f["kind"] in ("ambiguous_page", "recorded_gone") for f in findings):
+    # nothing of this name, but an Epic or a page of a similar one: ask, never a second one (since v4.26.1)
+    # the PM's «це новий» (`confirmed_new`) keeps the doubt in the preview without stopping the run
+    if not rec_key and not rec_page:
+        near_j = [j["key"] for j in st["jira"] if not epic and _is_epic(j) and similar(j["summary"], name)]
+        near_p = [p["id"] for p in st["pages"] if not page and p not in pages
+                  and similar((parse_title(p["title"]) or (None, p["title"]))[1], name)]
+        for where, cand in (("jira", near_j), ("page", near_p)):
+            if cand:
+                find("similar_name", where=where, candidates=cand, confirmed_new=st["confirmed_new"])
+    stop = [f for f in findings if f["kind"] in ("ambiguous_page", "recorded_gone")
+            or (f["kind"] == "similar_name" and not f["confirmed_new"])]
+
+    if len(jira) > 1 or stop:
         return {"state": "ambiguous", "epic_key": key or None, "page_id": page["id"] if page else None,
                 "title": None, "actions": [], "findings": findings}
     if key and ISSUE_KEY.match(key).group(1) != project:
@@ -262,12 +305,13 @@ def plan(st, rec, draft_sha):
             inputs["parent"] = goal
         actions.append({"op": "create_epic", "inputs": inputs})
     else:
-        if norm(epic["summary"]) != norm(name):
+        if not same_name(epic["summary"], name):
             find("name_drift", where="jira", now=epic["summary"], name=name)
         if quarter and quarter not in epic["labels"]:
             actions.append({"op": "edit_epic_labels", "issue": key, "labels": epic["labels"] + [quarter]})
 
     # — the page
+    link_title = title                    # the link names the page as it will be titled after this run
     if not page:
         actions.append({"op": "create_page", "title": title, "labels": want_labels, "links_to": key or NEW_KEY,
                         "draft_sha": draft_sha})
@@ -278,10 +322,13 @@ def plan(st, rec, draft_sha):
             find("off_convention", title=page["title"])
         elif key and parsed[0] != key:
             find("off_convention", title=page["title"], key=key)
-        elif norm(parsed[1]) != norm(name):
+        elif not page_name_is(parsed[1], name):
             find("name_drift", where="page", now=parsed[1], name=name)
-        if not (parsed and key and parsed[0] == key and norm(parsed[1]) == norm(name)):
+        if not (parsed and key and parsed[0] == key):
+            # only a title off the convention is renamed; a drift of the name is a finding the PM decides (§4)
             reasons.append("title")
+        else:
+            link_title = page["title"]
         if not key or key not in page["jira_keys"]:
             reasons.append("link")
         if draft_sha and draft_sha != rec.get("draft_sha"):
@@ -290,7 +337,9 @@ def plan(st, rec, draft_sha):
             find("page_edited", page=page["id"], recorded=rec["page_version"], now=page["version"])
             hold = "content" in reasons
         if reasons:
-            actions.append({"op": "update_page", "page": page["id"], "title": title, "reasons": reasons,
+            # a title already by the convention stays as the team wrote it (its area segments too)
+            actions.append({"op": "update_page", "page": page["id"],
+                            "title": title if "title" in reasons else page["title"], "reasons": reasons,
                             "links_to": key or NEW_KEY, "hold": hold,
                             "draft_sha": draft_sha if "content" in reasons else None})
         missing = [lb for lb in want_labels if lb not in page["labels"]]
@@ -301,7 +350,7 @@ def plan(st, rec, draft_sha):
     recorded = bool(epic and page and rec.get("epic_key") == key and rec.get("confluence_page_id") == page["id"])
     if not (epic and page and (links_to(epic, page) or (recorded and not epic["links"]))):
         actions.append({"op": "link_issue_to_page", "issue": key or NEW_KEY,
-                        "page": page["id"] if page else "$page_id", "title": title})
+                        "page": page["id"] if page else "$page_id", "title": link_title})
 
     if not epic:
         state = "page_only" if page else "none"

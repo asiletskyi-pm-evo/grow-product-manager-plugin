@@ -14,6 +14,10 @@ Fictional «Zorg» states (project PROJ, testing/fixtures/epic-chain/) in a temp
 - record: only the field `epic_chain` changes, every other byte stays (LF and CRLF), a second record replaces it;
 - input: a title, a summary or a label is read from the state file only; a state that is not JSON, a key that is not a
   key and a multi-line name are refused with exit 2;
+- the team's way (v4.26.1): a tag in brackets before a summary and an area segment in a title are the same name — the
+  existing pair is found and linked, never a second one, and a title by the convention is never renamed to drop the
+  segment; a similar name only (one holds the other as whole words) stops the run with the candidates, the PM's
+  `confirmed_new` lets the creation go on with the doubt still shown;
 - schema: check 33's check_protocol is clean on the tree and names a drift.
 Stdlib only; run from the repo root:
 
@@ -228,6 +232,48 @@ check("a key that is not a key: exit 2", run("plan", "--state", state(jira=[dict
 check("a multi-line name: exit 2", run("plan", "--state", state(name="Zorg\npayments"))[0] == 2)
 check("record with a bad page id: exit 2",
       run("record", "--note", note_copy(), "--key", "PROJ-1", "--page-id", "x1", "--version", "1")[0] == 2)
+
+# ------------------------------------------------------------------ the team's way of naming (v4.26.1)
+tagged = dict(EPIC, summary="[TEAM] Zorg payments", labels=["q1-2027"],
+              links=["https://zorg.example/wiki/pages/viewpage.action?pageId=5001"])
+area = dict(PAGE, title="Epic - PROJ-1234 - Checkout - Zorg payments", labels=["epic", "q1-2027"])
+rc, r, _ = run("plan", "--state", state(jira=[tagged], pages=[area]))
+check("a team's tag and an area segment: the pair is found, linked, nothing to write — no second Epic, no rename",
+      r.get("state") == "linked" and ops(r) == [] and "name_drift" not in kinds(r), r)
+rc, r, _ = run("plan", "--state", state(jira=[dict(tagged, links=[])], pages=[area]))
+up = act(r, "update_page")
+check("…unlinked: only the link, named by the page's own title; no rename",
+      r.get("state") == "unlinked" and ops(r) == ["link_issue_to_page"]
+      and act(r, "link_issue_to_page").get("title") == "Epic - PROJ-1234 - Checkout - Zorg payments" and not up, r)
+rc, r, _ = run("plan", "--state", state(jira=[tagged], pages=[dict(area, jira_keys=[])]), "--draft", DRAFT)
+up = act(r, "update_page")
+check("…an update for the link keeps the page's own title",
+      up.get("reasons") == ["link", "content"] and up.get("title") == "Epic - PROJ-1234 - Checkout - Zorg payments", up)
+rc, r, _ = run("plan", "--state", state(name="Checkout - Zorg payments", jira=[tagged], pages=[area]))
+check("the name with the area segment finds the tagged Epic too", r.get("state") == "linked" and ops(r) == [], r)
+drift = dict(area, title="Epic - PROJ-1234 - Checkout - Zorg payments: the flow")
+rc, r, _ = run("plan", "--state", state(jira=[tagged], pages=[drift]))
+check("a page by the convention whose name drifted: name_drift shown, never renamed by the plan",
+      r.get("state") == "linked" and ops(r) == [] and "name_drift" in kinds(r), r)
+
+near = dict(EPIC, key="PROJ-77", summary="[TEAM] Zorg payments for sellers", labels=[], links=[])
+rc, r, _ = run("plan", "--state", state(jira=[near]), "--draft", DRAFT)
+sim = [f for f in r.get("findings", []) if f["kind"] == "similar_name"]
+check("an Epic of a similar name only: ambiguous, no write, the candidate named",
+      r.get("state") == "ambiguous" and ops(r) == [] and sim and sim[0].get("candidates") == ["PROJ-77"], r)
+near_page = dict(PAGE, id="6001", title="Epic - PROJ-77 - Zorg payments for sellers", jira_keys=["PROJ-77"])
+rc, r, _ = run("plan", "--state", state(pages=[near_page]), "--draft", DRAFT)
+check("a page of a similar name only: ambiguous, no write", r.get("state") == "ambiguous" and ops(r) == [], r)
+rc, r, _ = run("plan", "--state", state(jira=[near], confirmed_new=True), "--draft", DRAFT)
+check("the PM's «це новий»: the creation is planned, the similar Epic still shown",
+      r.get("state") == "none" and ops(r) == ["create_epic", "create_page", "link_issue_to_page"]
+      and "similar_name" in kinds(r), r)
+short = dict(EPIC, key="PROJ-78", summary="Zorg", labels=[], links=[])
+rc, r, _ = run("plan", "--state", state(jira=[short]), "--draft", DRAFT)
+check("a short name is never «similar» by containment", r.get("state") == "none" and "similar_name" not in kinds(r), r)
+part = dict(EPIC, key="PROJ-79", summary="Zorg paymentsx", labels=[], links=[])
+rc, r, _ = run("plan", "--state", state(jira=[part]), "--draft", DRAFT)
+check("…and only whole words count", "similar_name" not in kinds(r), r)
 
 # ------------------------------------------------------------------ schema
 errs = epic_chain.check_protocol(ROOT)

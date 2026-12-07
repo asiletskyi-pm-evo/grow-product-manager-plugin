@@ -2,13 +2,15 @@
 
 # Grow Product Manager
 
-**Version:** 4.26.0
+**Version:** 4.26.1
 
 AI assistant plugin for Product Managers. Integrates with Jira, Confluence, Figma, Tableau, and other tools to streamline product management workflows. Includes a Design Bridge that turns concepts, requirements, research, and hypotheses into brand-themed decks, prototypes, and handoffs with WCAG 2.1 AA a11y gates. All brand specifics (Design System, fonts, tokens, pptx templates) are read from your own `local-context.md` — the plugin ships no hardcoded brand assets.
 
 ---
 
 ## Overview
+
+**New in v4.26.1** — **the epic chain finds an epic named the team's way** (33 skills, 3 agents, 7 commands, 12 connectors, 5 hooks). The first live run of the chain, on four existing epics of a real Jira, showed that the planner compared names exactly: an Epic «[TEAM] Zorg payments» and its page «Epic - PROJ-1 - Checkout - Zorg payments» did not match «Zorg payments», and the run would have planned a second Epic and a second page. Now a team's tag in brackets and the area segments before the name do not count; an Epic or a page of a similar but not the same name stops the run with «чи це він?» (finding `similar_name`); and a page already by the convention is never renamed by the plan because the name drifted — that stays your word (`references/epic-chain-protocol.md` §3–§4, `scripts/epic_chain.py`).
 
 **New in v4.26.0** — **«Зміни прототипу»: the sync reads a prototype too, not only Figma** (33 skills, 3 agents, 7 commands, 12 connectors, 5 hooks). Designers prototype in artifacts as well as in Figma, and an artifact keeps no history either. So `requirements-creator` 0.21.0 Sync and `design-bridge` 0.13.0 snapshot a prototype as it renders: an Atlassian artifact, the host's own artifact or an HTML file opened offline in the session's browser, each of its states (its own switches — a variant, a width, a category — at 1200 and 390) read by the extractor the protocol shows. The next sync lists what changed in each state — a text, a card added or removed, an element moved, shown or hidden — with the requirements that quote it, for you to confirm. Elements have no ids, so they are paired by order and text; on a copy of a real prototype with three edits it found exactly those (`references/change-sync-protocol.md` §12 «A prototype», `scripts/design_snapshot.py`).
 
@@ -1178,5 +1180,5 @@ The Grow Product Manager plugin integrates with:
 For questions, issues, or feature requests, please refer to the plugin documentation or contact the plugin author.
 
 **Plugin Author:** Andrii Siletskyi  
-**Version:** 4.26.0  
+**Version:** 4.26.1  
 **Last Updated:** December 2026

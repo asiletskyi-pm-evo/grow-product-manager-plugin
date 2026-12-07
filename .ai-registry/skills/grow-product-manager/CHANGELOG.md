@@ -12,6 +12,41 @@ When a skill changes, its version is bumped independently. The plugin version is
 
 ---
 
+## v4.26.1 (2026-12-07)
+
+**The epic chain finds an epic named the team's way.** The first live run of the chain (TC-epic-4190-live) was read-only on four existing epics of the maintainer's real Jira and Confluence, at the maintainer's choice not to create a new Epic. Each epic already had its page by the convention, linked and labelled — and on the first one the planner answered `none`: it would have created a second Epic and a second page. The names were compared exactly, and the team writes its Epics with a tag («[TEAM] …») and its page titles with an area segment («Epic - PROJ-1 - Checkout - …»).
+
+### Measured first
+
+On 2026-12-07, read only (the epics' content stayed in the session):
+
+- four Epics, every summary with the team's tag in brackets; two of them with an area before the name in the summary too, joined by an em dash, where the page title has a hyphen;
+- every page titled by the convention with an area segment, labelled `epic`, its body naming the Epic's key; none had the quarter label the Epic has;
+- every Epic linked to its page by the remote link Confluence makes on a mention («mentioned in», `viewpage.action?pageId=…`) — v4.19.0's `links_to` already reads it;
+- after the fix: all four `linked`; the one write planned on three of them is the missing quarter label on the page; on one the Epic's summary and the page's name differ in a separator («:» and «—») — `name_drift`, shown.
+
+### Changed
+
+- **`scripts/epic_chain.py`** — a name is matched apart from a team's tag in brackets before a summary and apart from area segments before it in a title (`same_name`); dashes were already unified. A page title already by the convention with the right key is never renamed by the plan: neither to drop its area segments nor for a drift of the name — the drift is the finding `name_drift`, and an alignment is the PM's word. A link to a page that is not renamed carries the page's own title.
+- **New finding `similar_name`** — no Epic or page of this name, but one whose name holds it or is held by it as whole words (the shorter at least six characters): the run stops as `ambiguous` with the candidates and the question «чи це він?». The PM names one — the run goes on with its name or its key recorded — or says it is new: the state gets `"confirmed_new": true`, the creation is planned and the similar names stay in the preview.
+- **`references/epic-chain-protocol.md`** — §3 «One name, the team's way», the state field `confirmed_new`; §4 the `ambiguous` row, `similar_name`, and `name_drift` never renaming a page by the convention.
+
+### Files
+
+| File | Change |
+|---|---|
+| `scripts/epic_chain.py` | `same_name`, `similar`, `confirmed_new`; no rename for a drift or an area segment |
+| `references/epic-chain-protocol.md` | §3, §4 |
+| `testing/epic_chain_test.py` | the team's way of naming: a tagged Epic and an area page linked, unlinked, updated; the name with its area; a drifted page name; a similar Epic or page only; «це новий»; short names and whole words |
+| `testing/test-cases.md` | TC-epic-4261-*, TC-epic-4190-live measured |
+| `AGENTS.md`, `README.md` | the epic chain's row; «New in v4.26.1» |
+
+### Backwards compatibility
+
+A state file without `confirmed_new` reads as before. A run whose description names an epic that exists under the team's tag now finds it instead of planning a second one; a run that used to rename a page by the convention for a drifted name now shows `name_drift` and writes nothing for it.
+
+---
+
 ## v4.26.0 «Зміни прототипу» (2026-12-04)
 
 **The sync reads a prototype too, not only Figma.** Designers on the maintainer's team prototype in artifacts as well as in Figma, and on the first live run (a listing card's variants) the design that had moved on after a grooming was an Atlassian artifact. An artifact keeps no history the plugin can read either, so v4.25.0's answer holds: keep a snapshot and compare with it — now of what the prototype shows, rendered.
