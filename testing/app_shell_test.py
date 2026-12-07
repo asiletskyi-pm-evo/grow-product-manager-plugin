@@ -623,6 +623,7 @@ const fakeDesktop = `
   const D7 = (docs, o) => { o = o || {};
     return 'window.__permInit = ' + JSON.stringify(o.perm || {}) + '; window.__refuseInit = ' + JSON.stringify(o.refuse || {}) + '; window.__hang = ' + JSON.stringify(o.hang || {}) + '; window.__written = ' + (o.written === false ? 'false' : 'true') + ';'
       + (o.seen ? 'try { localStorage.setItem("gpm-seen", ' + JSON.stringify(JSON.stringify(o.seen)) + '); } catch (e) {};' : '')
+      + (o.inbox ? 'try { localStorage.setItem("gpm-inbox", ' + JSON.stringify(JSON.stringify(o.inbox)) + '); } catch (e) {};' : '')
       + TIMER7 + fakeDesktop + fakeDb2({snapshot: docs, config: {}, edits: o.edits || {}}, 'ok') + EXTRA7(o); };
   const GRANTED = {notifications: 'granted', 'menu-bar': 'granted'};
   D7g = D7;
@@ -675,6 +676,35 @@ const fakeDesktop = `
   out.t7_th3 = (await st7(p)); out.t7_th_errs = errs; await p.close();
   [p, errs] = await open(D7(docs7(), {perm: GRANTED, seen: {'zorg|cart': 'ok', 'zorg|pay': 'crit'}})); await p.waitForTimeout(150);
   out.t7_seen = await st7(p); await p.close();
+  // shell 3, the inbox: a crossing goes into it whether or not macOS may notify; the rail counts it; read all; open it
+  const ibCount = (pg) => pg.$$eval('.gpm-tabs [data-tab="inbox"] .gpm-tab-count', x => x.map(e => e.textContent.trim()));
+  const RAIL = process.argv[7];
+  const ibList = (pg) => pg.evaluate(() => ({days: [...document.querySelectorAll('.gpm-inbox-day')].map(e => e.textContent),
+    items: [...document.querySelectorAll('.gpm-inbox-item')].map(e => ({kind: e.getAttribute('data-kind'), unread: e.classList.contains('gpm-unread'),
+      text: e.querySelector('.gpm-item-title').textContent, chip: !!e.querySelector('.gpm-chip, [class*="chip"]'), open: !!e.querySelector('.gpm-inbox-open')})),
+    read: !!document.querySelector('.gpm-inbox-read'), empty: (document.querySelector('.gpm-inbox-box .gpm-placeholder') || {textContent: ''}).textContent}));
+  [p, errs] = await open(D7(docs7(), {perm: {notifications: 'denied', 'menu-bar': 'granted'}}), null, RAIL); await p.waitForTimeout(150);
+  out.ib_count0 = await ibCount(p);
+  await p.evaluate((f) => window.__push2('snapshot', 'funnel--zorg', {v: 1, product: 'zorg', section: 'funnel', made: '2026-11-27T10:00:00Z', data: f}), fall(700)); await p.waitForTimeout(150);
+  out.ib_count1 = await ibCount(p); out.ib_notes = (await st7(p)).notes;
+  await p.click('.gpm-tabs [data-tab="inbox"]'); await p.waitForTimeout(100);
+  out.ib_list = await ibList(p);
+  await p.click('.gpm-inbox-read'); await p.waitForTimeout(100);
+  out.ib_after = {count: await ibCount(p), list: await ibList(p), stored: await p.evaluate(() => { try { const o = JSON.parse(localStorage.getItem('gpm-inbox')); return o.items.map(i => [i.kind, i.read]); } catch (e) { return 'ERR'; } })};
+  await p.click('.gpm-inbox-open'); await p.waitForTimeout(100);
+  out.ib_opened = await p.evaluate(() => (document.querySelector('.gpm-tabs [aria-selected="true"], .gpm-tabs [aria-current="page"]') || {getAttribute: () => null}).getAttribute('data-tab'));
+  out.ib_errs = errs; await p.close();
+  // what came while the app was closed: a colleague's edit not seen before and new data, both in the inbox on opening
+  [p, errs] = await open(D7(docs7(), {perm: GRANTED, edits: {old: rowEdit('Old map', 'u_other'), neu: rowEdit('New map', 'u_other'), mine: rowEdit('Mine', 'me-1')},
+    inbox: {v: 1, items: [], seenEdits: ['old'], lastMade: '2026-11-01T00:00:00Z'}}), null, RAIL); await p.waitForTimeout(200);
+  out.ib_missed = {count: await ibCount(p), notes: (await st7(p)).notes};
+  await p.click('.gpm-tabs [data-tab="inbox"]'); await p.waitForTimeout(100);
+  out.ib_missed.list = await ibList(p); out.ib_missed_errs = errs; await p.close();
+  // the very first opening: nothing old is announced
+  [p, errs] = await open(D7(docs7(), {perm: GRANTED, edits: {old: rowEdit('Old map', 'u_other')}}), null, RAIL); await p.waitForTimeout(200);
+  out.ib_first = await ibCount(p);
+  await p.click('.gpm-tabs [data-tab="inbox"]'); await p.waitForTimeout(100);
+  out.ib_first_list = await ibList(p); await p.close();
   // own edit / another's edit / not permitted / permission granted later / viewer unknown
   const E0 = {a: rowEdit('Old map', 'u_other')};
   [p, errs] = await open(D7(docs7(), {perm: GRANTED, edits: E0})); await p.waitForTimeout(150);
@@ -1004,7 +1034,8 @@ const fakeDesktop = `
         with open(bare_prof, "w") as f:
             f.write(BARE)
         _, _, _, pg_pm = wrap(d, ZORG, "--profiles", bare_prof, name="bare", out="bare-app.html")
-        pr = subprocess.run(["node", js, pg, "x", pg_en, os.path.join(ROOT, "testing", "fixtures", "app"), pg_pm], capture_output=True, text=True, timeout=420, env=dict(os.environ, NODE_PATH=npm))
+        _, _, _, pg_rail = wrap(d, ZORG, out="rail-app.html")      # the repository's own profiles: cjm on the rail, with the inbox
+        pr = subprocess.run(["node", js, pg, "x", pg_en, os.path.join(ROOT, "testing", "fixtures", "app"), pg_pm, pg_rail], capture_output=True, text=True, timeout=420, env=dict(os.environ, NODE_PATH=npm))
         try:
             br = json.loads(pr.stdout.strip().splitlines()[-1])
         except (ValueError, IndexError):
@@ -1132,10 +1163,10 @@ const fakeDesktop = `
 PIN_PAGE = ('<!doctype html><html lang="uk"><head><meta charset="utf-8"><title>App</title></head><body><p>Дані застосунку '
             'завантажуються з бази артефакту, коли його відкриває людина, що увійшла в обліковий запис.</p></body></html>')
 PIN = {
-    ("cjm", "uk"): "0379a11ca3088124fa2d1f9a9fe03086afed6f95f2dcecb3867c3b0c899b4a74",
-    ("cjm", "en"): "556af05dd6cb6a4ad712fc670974265e72293041724481cf608274cd5b58e535",
-    ("pm-os", "uk"): "84079ac6d376526e533bd5f35ab1a02257e5f0956c883eefddc5558de1188594",
-    ("pm-os", "en"): "2018c4bf63fa6ef7e56adc15fd58f1313d75de1e17df122ae0305fd7fb17d866",
+    ("cjm", "uk"): "df743f1dc270b47f358d1aaf861ef50cb2e63badbc7b08bb7b551974dd506a7c",
+    ("cjm", "en"): "8066661e19d3d59a8d758b1dcf2f0b8f1040066a2fd799fb25b4a3a3a811d6b8",
+    ("pm-os", "uk"): "8f15c5c9b8a92c6bbefdfd0f387a46f1557fd6ccd35d0d136baabf1d7db028f5",
+    ("pm-os", "en"): "5d400afcd737381ac58cdede77777531a7205f11bd775dbe90d2697c8a328c59",
 }
 PIN_WHAT = ("the shell or the profile changed: raise `SHELL_VERSION` (every installed app is offered a new page and asks its "
             "permissions again) or, when no published app needs the new page, update this hash on purpose "
@@ -1773,6 +1804,23 @@ if have_pw:
     check("15.5 pw_badge_counts: three documents of `edits` -> setBadge(\"3\"); none -> \"\"; 100 -> \"99+\"; 99 -> \"99\"",
           last("t7_badge3") == "3" and last("t7_badge0") == "" and last("t7_badge100") == "99+" and last("t7_badge99") == "99" and not br.get("t7_badge_errs"),
           (br.get("t7_badge3"), br.get("t7_badge0"), br.get("t7_badge100"), br.get("t7_badge99")))
+    il, ia, im = g("ib_list"), g("ib_after"), g("ib_missed")
+    check("15.30 the inbox: a critical stage with notifications denied — no notification, one unread item in the inbox, «1 нове» on the rail",
+          br.get("ib_count0") == [] and br.get("ib_count1") == ["1 нове"] and br.get("ib_notes") == []
+          and [(i.get("kind"), i.get("unread")) for i in il.get("items", [])] == [("crit", True)] and il.get("days") == ["Сьогодні"]
+          and "критично" in (il.get("items") or [{}])[0].get("text", "") and (il.get("items") or [{}])[0].get("open") is True and il.get("read") is True
+          and not br.get("ib_errs"), (br.get("ib_count1"), br.get("ib_notes"), il, br.get("ib_errs")))
+    check("15.31 «Позначити все прочитаним»: the counter goes, the item stays read, kept in this window's storage; «Відкрити» opens the funnel",
+          ia.get("count") == [] and [(i.get("unread")) for i in (ia.get("list") or {}).get("items", [])] == [False]
+          and ia.get("stored") == [["crit", True]] and not (ia.get("list") or {}).get("read") and br.get("ib_opened") == "funnel", (ia, br.get("ib_opened")))
+    ml = (im.get("list") or {}).get("items", [])
+    check("15.32 on opening, what came while the app was closed: the colleague's unseen edit and the new data; never one's own edit, no notification for them",
+          sorted(i.get("kind") for i in ml) == ["data", "edit"] and any("New map" in i.get("text", "") for i in ml)
+          and not any("Mine" in i.get("text", "") or "Old map" in i.get("text", "") for i in ml) and im.get("count") == ["2 нові"]
+          and im.get("notes") == [] and not br.get("ib_missed_errs"), (im, br.get("ib_missed_errs")))
+    check("15.33 the very first opening announces nothing old: no count, the empty inbox says what will come",
+          br.get("ib_first") == [] and (g("ib_first_list") or {}).get("items") == [] and "Поки нічого не сталося" in (g("ib_first_list") or {}).get("empty", ""),
+          (br.get("ib_first"), g("ib_first_list")))
     r0, r1 = g("t7_retry0"), g("t7_retry1")
     check("15.5a a badge and a menu-bar item the platform refused at launch (false) are set again on focus",
           (r0.get("badges") or [])[:1] == ["refused:2"] and (r1.get("badges") or [])[-1:] == ["2"]

@@ -29,9 +29,9 @@ PERMISSIONS = ("notifications", "menu-bar")
 LATER = ("full-access", "shortcuts", "overlay")
 BLOCKS = ("table", "list", "number", "chart", "feed", "map", "lead", "bars", "line", "day")
 LAYOUTS = ("tabs", "rail")    # how the modules are reached: tabs over the panel (the default) or a side rail
-AT_SOURCES = ("@edits", "@summary", "@modules", "@theme")   # sources that are not sections: the team's edits; the app's state in a
+AT_SOURCES = ("@edits", "@summary", "@modules", "@theme", "@inbox")   # sources that are not sections: the team's edits; the app's state in a
 # sentence, counted by the shell; the switches of the modules (the owner's config/app); the theme switch
-AT_BLOCK = {"@summary": "lead", "@modules": "list", "@theme": "list"}   # the one block each of them is shown by
+AT_BLOCK = {"@summary": "lead", "@modules": "list", "@theme": "list", "@inbox": "feed"}   # the one block each of them is shown by
 PLACES = ("main", "aside")    # where a block of a composed module stands: the main column (the default) or the side one
 GLYPHS = ("journey", "os", "chart")
 ICON_IMAGES = {"plugin": os.path.join("assets", "app-icon.png")}   # icon.image -> a PNG of the plugin itself, 256×256
@@ -278,7 +278,7 @@ def _check_block(block, source, where, custom, errs):
             where, SECTION.pattern, source if isinstance(source, str) else type(source).__name__))
     elif source in AT_BLOCK and block != AT_BLOCK[source]:
         errs.append("%s: the source %s is shown by the block %s only" % (where, source, AT_BLOCK[source]))
-    elif custom and source in ("@modules", "@theme"):
+    elif custom and source in ("@modules", "@theme", "@inbox"):
         errs.append("%s: the source %s is not allowed in a custom module" % (where, source))
 
 

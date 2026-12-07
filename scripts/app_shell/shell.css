@@ -646,3 +646,16 @@ html.gpm-layout-rail .gpm-foot > .gpm-fresh { margin: 0 12px 12px; padding: 0; l
 .gpm-stage-delta { display: inline-flex; align-items: center; gap: 6px; color: var(--gpm-muted); font-size: 13px; font-variant-numeric: tabular-nums; }
 .gpm-stage-delta.gpm-ink-warn, .gpm-stage-delta.gpm-ink-crit { font-weight: 600; }
 .gpm-module-rail .gpm-weakest { display: none; }
+/* ---- the inbox (shell 3): what happened, by day; an unread item carries a dot and stands in bold ---- */
+.gpm-inbox-box { display: flex; flex-direction: column; gap: 8px; }
+.gpm-inbox-read { align-self: flex-end; background: var(--gpm-surface); color: var(--gpm-text); border-color: var(--gpm-border); }
+.gpm-inbox-day { margin: 12px 0 0; color: var(--gpm-muted); font-size: 13px; font-weight: 600; }
+.gpm-inbox { list-style: none; margin: 0; padding: 0; }
+.gpm-inbox-item { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--gpm-border); }
+.gpm-inbox-item:last-child { border-bottom: 0; }
+.gpm-inbox-item .gpm-at { font-variant-numeric: tabular-nums; }
+.gpm-inbox-main { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; min-width: 0; overflow-wrap: anywhere; }
+.gpm-inbox-main .gpm-item-title { font-weight: 600; }
+.gpm-inbox-item:not(.gpm-unread) .gpm-item-title { font-weight: 400; color: var(--gpm-muted); }
+.gpm-unread-dot { position: relative; width: 8px; height: 8px; border-radius: 50%; background: var(--gpm-accent); flex: none; }
+.gpm-inbox-open { padding: 2px 10px; min-height: 28px; font-size: 13px; background: var(--gpm-surface); color: var(--gpm-text); border-color: var(--gpm-border); }

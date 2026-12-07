@@ -554,6 +554,8 @@
     var n = 0;
     var th = snap.meta && snap.meta.thresholds ? snap.meta.thresholds : { warning: 0.1, critical: 0.25 };
     m.blocks.forEach(function (b) {
+      // the inbox counts what this viewer has not read yet (desk.js keeps it)
+      if (!b.bad && b.source === "@inbox") { n += typeof S.inboxUnread === "function" ? S.inboxUnread(view) : 0; return; }
       if (b.bad || b.aside || SOURCES[b.source]) { return; }
       if (b.block === "chart") {
         docsOf(snap, b.source).forEach(function (d) {
@@ -724,7 +726,8 @@
       : (isObj(b.title) ? (str(b.title[lang], TITLE_MAX) || null) : null);
     var ok = BLOCK_NAMES.indexOf(b.block) >= 0 && !(custom && b.block === "map")
       && typeof b.source === "string" && (SECTION.test(b.source) || b.source === "@edits" || b.source === "@summary"
-        || (!custom && b.block === "list" && (b.source === "@modules" || b.source === "@theme")));
+        || (!custom && b.block === "list" && (b.source === "@modules" || b.source === "@theme"))
+        || (!custom && b.block === "feed" && b.source === "@inbox"));
     return { block: ok ? b.block : null, source: ok ? b.source : null, title: title, bad: !ok, aside: ok && b.place === "aside",
       group: ok && !custom && typeof b.group === "string" && GROUP_ID.test(b.group) ? b.group : null,
       ask: ok && !custom ? askOf(b.ask, lang) : null };
@@ -1522,6 +1525,7 @@
       try { paint(); } catch (e) { showPage(); }      // a failure shows the page as it was
     }
     ctx.onData(safePaint);
+    S.repaint = safePaint;       // the inbox asks for it when an item comes or is read
     safePaint();
     // who may turn a module on or off: the owner. What the platform does not say stays open, and a refused write closes it.
     Promise.resolve().then(function () {

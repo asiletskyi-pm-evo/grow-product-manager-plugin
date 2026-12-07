@@ -13,8 +13,9 @@ profiles:
       - {id: map, block: map, source: map, title: {uk: "Карти", en: "Maps"}}
       - {id: funnel, title: {uk: "Воронка", en: "Funnel"}, counts: {uk: ["критично", "критично", "критично"], en: ["critical", "critical"]}, blocks: [{block: chart, source: funnel, title: {uk: "Переходи між стадіями", en: "Transitions between stages"}}]}
       - {id: edits, title: {uk: "Правки команди", en: "Team edits"}, blocks: [{block: feed, source: "@edits", ask: {label: {uk: "Скопіювати фразу", en: "Copy the phrase"}, say: {uk: "Розбери правки карти шляху", en: "Review the edits of the journey map"}}}]}
+      - {id: inbox, title: {uk: "Сповіщення", en: "Notifications"}, counts: {uk: ["нове", "нові", "нових"], en: ["new", "new"]}, blocks: [{block: feed, source: "@inbox"}]}
     refresh: {label: {uk: "Оновити зараз", en: "Refresh now"}, say: {uk: "Онови застосунок CJM", en: "Refresh the CJM app"}}
-    menu: [portfolio, map, funnel, {action: edit, accel: "CmdOrCtrl+E"}, edits]
+    menu: [portfolio, map, funnel, {action: edit, accel: "CmdOrCtrl+E"}, edits, inbox]
     badge: "@edits.pending"
     tray: {title: portfolio.weakest, menu: map}
     notify: [edits.new, threshold.crossed]
