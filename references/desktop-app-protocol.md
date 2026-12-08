@@ -104,6 +104,14 @@ A map too large for one database document stays out of the app, refused in one o
 
 The map inside the app is the map's page of v4.12.0: the same switch «Редагувати», the same `edits` collection and document format, written by the same editing script (`journey-protocol.md` §9 «Shared edits»). Editors and the owner write it (the rule `edits` of §5; the rest of the store the owner alone); a viewer sees the marks. The feed «Правки команди» and the badge read the same collection. The edits are still a draft: `cjm-research` J9 reads the app's artifact's `edits` too, and they reach the note only through its preview (`journey-protocol.md` §12).
 
+## 10a. The inbox — «Сповіщення» (since v4.27.0, shell 3)
+
+A module of the CJM profile, the source `@inbox` under the block `feed` (`app_shell.py` knows it beside `@edits`; never in an owner's custom module). It shows what happened, newest first, grouped by day («Сьогодні», «Вчора», a date): a funnel stage that crossed the warning or the critical threshold (its mark and its product), a colleague's edit of a map, new data (the snapshot's `made` changed). An unread item carries a dot and stands bold; the rail counts the unread in the profile's word («3 нові»); «Позначити все прочитаним» reads them all; «Відкрити» opens the funnel or the map and reads that item.
+
+- **Who fills it**: the installed app's window, on every data update and on opening — so what came while the app was closed is there on the next opening: a crossing against the level last seen (`gpm-seen`), an edit whose id the inbox has not seen, a new `made`. The very first opening announces nothing old. It is filled whether or not macOS shows the notification (§7). In a browser the module says that the installed app collects them.
+- **Never**: a person's name, the viewer's own edit, a link or a text from a document beyond the stage's title and the map's name.
+- **Where it is kept**: this window's storage (`gpm-inbox`: at most 200 items, 30 days), so a reinstall starts it empty. Keeping it in the artifact's database per viewer needs database rules of its own — a later release.
+
 ## 11. The script
 
 `scripts/app_shell.py`, stdlib (Python 3.9). Every command ends with one `APP_RESULT {json}` line; exit 0, 1 when a check fails or a command refuses, 2 for a wrong argument.

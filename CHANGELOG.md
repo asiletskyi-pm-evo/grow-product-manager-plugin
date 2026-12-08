@@ -12,11 +12,22 @@ When a skill changes, its version is bumped independently. The plugin version is
 
 ---
 
-## v4.26.2 (2026-12-07)
+## v4.27.0 «Сповіщення» (2026-12-08)
 
-**The CJM app, as the acceptance run on a Mac found it.** The v4.13.0 acceptance ran on 2026-12-04 in the maintainer's Claude desktop app on macOS, on the fictional Zorg data: a private artifact, five snapshots written into its database, the app installed, removed and installed again, a probe page beside it. Install, the permissions one by one, the theme, the product switch, the shared edits of a map and live snapshots without a new version (the permissions not asked again) worked. An editor who is not the owner was refused on `snapshot` and `config`.
+**Inside the CJM app, a place for what happened — and the app as the acceptance run on a Mac found it.** The run showed that a notification lives only while the app runs and only where macOS lets it through; the maintainer asked for one place inside the app that keeps them. Of four layouts (a Lazyweb report on the app's own screen) he picked the feed by day.
 
-### What changes (shell 3)
+### «Сповіщення» (new)
+
+- **A module of the CJM profile**, the source `@inbox` under a `feed`: a funnel stage that crossed the warning or the critical threshold, a colleague's edit of a map, new data — newest first, by day («Сьогодні», «Вчора», a date), with the stage's mark and its product. An unread item has a dot and stands bold; the rail counts them («3 нові»); «Позначити все прочитаним»; «Відкрити» goes to the funnel or the map.
+- **Filled by the installed app's window** on every data update and on opening, so what came while it was closed is there too (a crossing against the level last seen, an edit the inbox has not seen, a new snapshot time); the very first opening announces nothing old. Whether or not macOS shows the notification. Never a person, never the viewer's own edit.
+- **Kept in the window's storage** (200 items, 30 days); a reinstall starts it empty. The artifact's database per viewer is a later release.
+- `references/desktop-app-protocol.md` §10a; `app_shell.py` knows `@inbox` (not in an owner's custom module); `cjm-research` 0.22.0 offers the app with it. Tests 15.30–15.33.
+
+### The acceptance run's fixes
+
+The CJM app, as the acceptance run on a Mac found it. The v4.13.0 acceptance ran on 2026-12-04 in the maintainer's Claude desktop app on macOS, on the fictional Zorg data: a private artifact, five snapshots written into its database, the app installed, removed and installed again, a probe page beside it. Install, the permissions one by one, the theme, the product switch, the shared edits of a map and live snapshots without a new version (the permissions not asked again) worked. An editor who is not the owner was refused on `snapshot` and `config`.
+
+#### What changes (shell 3)
 
 - **The install button reads its state again.** It stayed grey after «Готово» for as long as the page was open, so an app removed from the Mac could not be installed again from the page. Now the state is read again when the window regains focus or shows again; with the app installed the button becomes «Відкрити застосунок» where the platform gives `install.open()`, and disappears where it does not.
 - **The mark of an edit stays on its row.** Outside the editing mode a row marked «новий · ти» or «змінено · Оля» had no positioned box, so its mark landed in the window's top-left corner. In the app and on the map's page (`CSS_EDIT`) a marked row is now its mark's box.
@@ -27,7 +38,7 @@ When a skill changes, its version is bumped independently. The plugin version is
 - **`references/desktop-app-protocol.md` §7**: what macOS adds. An installed app has its own entry in System Settings → Notifications; until it allows notifications, neither the notifications nor the badge show, while the platform answers as done; a Focus mode hides the banners; a reinstall asks every permission again. The line after the build (J4a, §4 step 8) says so. `references/native-surfaces.md` §7 has the measurement.
 - **`SHELL_VERSION` 3** (release-manager P11): an installed app is offered the new page and asks its permissions once more.
 
-### Measured again 2026-12-07
+#### Measured again 2026-12-07
 
 With the CJM app open, a funnel stage written critical into the database brought the app's notification at once, and the menu-bar item showed the weakest map of both products («Pay by card — 44»). Earlier they stayed silent only because the app was closed: both live only while the app runs. The same screen showed no badge on the app's icon with two edits waiting — the refusal at launch that shell 3 now tries again. A hover flicker in the map's editing mode, reported on 2026-12-04, did not come back.
 
