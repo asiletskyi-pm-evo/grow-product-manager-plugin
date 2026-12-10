@@ -32,7 +32,16 @@
       stageCrit: "Етап «%s»: критично — на %d% нижче за базову лінію",
       editRow: "змінено рядок",
       editAdd: "додано рядок",
-      editRemove: "рядок прибрано"
+      editRemove: "рядок прибрано",
+      inboxRead: "Позначити все прочитаним",
+      inboxOpen: "Відкрити",
+      inboxToday: "Сьогодні",
+      inboxYesterday: "Вчора",
+      inboxEmpty: "Поки нічого не сталося. Тут з'являться етапи воронки, що просіли, правки колег і нові дані — і те, що прийшло, поки застосунок був закритий.",
+      inboxBrowser: "Сповіщення збирає встановлений застосунок: тут вони з'являться, коли відкриєш його.",
+      inboxData: "Нові дані від %s",
+      inboxUnread: "нове",
+      inboxEdit: "правка"
     },
     en: {
       permsToggle: "Permissions",
@@ -53,7 +62,16 @@
       stageCrit: "Stage «%s»: critical — %d% below baseline",
       editRow: "row edited",
       editAdd: "row added",
-      editRemove: "row removed"
+      editRemove: "row removed",
+      inboxRead: "Mark all as read",
+      inboxOpen: "Open",
+      inboxToday: "Today",
+      inboxYesterday: "Yesterday",
+      inboxEmpty: "Nothing has happened yet. Funnel stages that dropped, colleagues' edits and new data show here — what came while the app was closed too.",
+      inboxBrowser: "The installed app collects the notifications: they show here when you open it.",
+      inboxData: "New data from %s",
+      inboxUnread: "new",
+      inboxEdit: "edit"
     }
   });
 
@@ -120,6 +138,116 @@
       edits.fns.slice().forEach(function (fn) { try { fn(edits.list); } catch (e) { /* one listener does not stop the others */ } });
     });
   });
+
+  // ---- the inbox (shell 3): what happened, kept for this viewer in this window's storage ---------------------------------
+  // An item is {id, kind: crit | warn | edit | data, title, product, at, read, tab, map}: a funnel stage that crossed a
+  // threshold, a colleague's edit, new data. The installed app's window fills it (run, below) — on every update and on
+  // opening, for what came while it was closed — whether or not macOS shows the notification. Nothing of a person.
+  var INBOX_KEY = "gpm-inbox", INBOX_MAX = 200, INBOX_DAYS = 30;
+  var KINDS = ["crit", "warn", "edit", "data"];
+  var inbox = { items: [], seenEdits: null, lastMade: null, active: false, boxes: [] };
+  (function inboxLoad() {
+    try {
+      var o = JSON.parse(window.localStorage.getItem(INBOX_KEY) || "null");
+      if (!isObj(o)) { return; }
+      var cutoff = Date.now() - INBOX_DAYS * 864e5;
+      inbox.items = (Array.isArray(o.items) ? o.items : []).filter(function (it) {
+        return isObj(it) && str(it.id, 120) && KINDS.indexOf(it.kind) >= 0 && str(it.title, 300) && str(it.at, 40)
+          && !(Date.parse(it.at) < cutoff);
+      }).slice(0, INBOX_MAX).map(function (it) {
+        return { id: it.id, kind: it.kind, title: it.title, product: str(it.product, 64) || "", at: it.at, read: it.read === true,
+                 tab: str(it.tab, 64) || "", map: str(it.map, 200) || "" };
+      });
+      if (Array.isArray(o.seenEdits)) { inbox.seenEdits = o.seenEdits.filter(function (x) { return str(x, 200); }).slice(0, 2000); }
+      inbox.lastMade = str(o.lastMade, 40);
+    } catch (e) { /* kept for this session only */ }
+  })();
+  function inboxSave() {
+    try {
+      window.localStorage.setItem(INBOX_KEY, JSON.stringify({ v: 1, items: inbox.items, seenEdits: inbox.seenEdits, lastMade: inbox.lastMade }));
+    } catch (e) { /* kept in memory */ }
+  }
+  function inboxChanged() {
+    inboxSave();
+    if (typeof S.repaint === "function") { try { S.repaint(); } catch (e) { /* the rail keeps its count */ } }
+  }
+  function inboxPush(item) {
+    item.id = item.kind + "~" + item.at + "~" + Math.random().toString(36).slice(2, 8);
+    item.read = false;
+    item.title = cut(String(item.title), 300);
+    inbox.items.unshift(item);
+    inbox.items = inbox.items.slice(0, INBOX_MAX);
+  }
+  S.inboxUnread = function (view) {
+    return inbox.items.filter(function (it) { return !it.read && (!it.product || !view || typeof view.shows !== "function" || view.shows(it.product)); }).length;
+  };
+  function dayOf(at) {
+    var d = new Date(at);
+    if (isNaN(d.getTime())) { return at.slice(0, 10); }
+    var n = new Date(), y = new Date(n.getFullYear(), n.getMonth(), n.getDate() - 1);
+    function same(a, b) { return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate(); }
+    if (same(d, n)) { return S.t.inboxToday; }
+    if (same(d, y)) { return S.t.inboxYesterday; }
+    return S.showDate(at, S.lang) || at.slice(0, 10);
+  }
+  function clock(at) {
+    var d = new Date(at);
+    function two(x) { return ("0" + x).slice(-2); }
+    return isNaN(d.getTime()) ? "" : two(d.getHours()) + ":" + two(d.getMinutes());
+  }
+  function fillInbox(f) {
+    while (f.box.firstChild) { f.box.removeChild(f.box.firstChild); }
+    if (!inbox.active && !inbox.items.length) { f.box.appendChild(el("p", "gpm-placeholder", S.t.inboxBrowser)); return; }
+    var shown = inbox.items.filter(function (it) { return !it.product || f.view.shows(it.product); });
+    if (!shown.length) { f.box.appendChild(el("p", "gpm-placeholder", S.t.inboxEmpty)); return; }
+    if (shown.some(function (it) { return !it.read; })) {
+      var all = el("button", "gpm-btn gpm-inbox-read", S.t.inboxRead);
+      all.type = "button";
+      all.addEventListener("click", function () {
+        shown.forEach(function (it) { it.read = true; });
+        inboxChanged();
+      });
+      f.box.appendChild(all);
+    }
+    var day = null, ul = null;
+    shown.forEach(function (it) {
+      var d = dayOf(it.at);
+      if (d !== day) {
+        day = d;
+        f.box.appendChild(el("h3", "gpm-inbox-day", d));
+        ul = el("ul", "gpm-list gpm-inbox");
+        f.box.appendChild(ul);
+      }
+      // one line: the time, then what happened (unread dot, its mark, the text, the product), then the way to it
+      var li = el("li", "gpm-inbox-item" + (it.read ? "" : " gpm-unread"));
+      li.setAttribute("data-kind", it.kind);
+      li.appendChild(el("span", "gpm-at", clock(it.at)));
+      var main = el("span", "gpm-inbox-main");
+      if (!it.read) { var dot = el("span", "gpm-unread-dot"); dot.appendChild(el("span", "gpm-vh", S.t.inboxUnread)); main.appendChild(dot); }
+      if (it.kind === "crit" || it.kind === "warn") { main.appendChild(S.mark(it.kind)); }
+      main.appendChild(el("span", "gpm-item-title", it.title));
+      if (it.product) { main.appendChild(f.view.chip(it.product)); }
+      li.appendChild(main);
+      if (it.tab) {
+        var go = el("button", "gpm-btn gpm-inbox-open", S.t.inboxOpen);
+        go.type = "button";
+        go.addEventListener("click", function () {
+          it.read = true;
+          inboxSave();
+          S.openTab(it.tab);
+          if (it.map && S.selectMap) { S.selectMap(it.map); }
+          if (typeof S.repaint === "function") { try { S.repaint(); } catch (e) { /* kept */ } }
+        });
+        li.appendChild(go);
+      }
+      ul.appendChild(li);
+    });
+  }
+  S.sources["@inbox"] = function (view) {
+    var f = { box: el("div", "gpm-inbox-box"), view: view };
+    fillInbox(f);
+    return f.box;
+  };
 
   // ---- the icon -------------------------------------------------------------------------------------------------------
   function modeNow() {
@@ -237,6 +365,7 @@
     var title = profile.title && typeof profile.title[ctx.lang] === "string" ? profile.title[ctx.lang] : "";
     var listens = Array.isArray(profile.notify) ? profile.notify : [];
 
+    inbox.active = true;
     function granted(n) { return perm[n] === "granted" && wanted.indexOf(n) >= 0; }
     function guard(fn) { try { var r = fn(); if (r && typeof r.catch === "function") { r.catch(function () {}); } } catch (e) { /* this feature is off */ } }
 
@@ -248,25 +377,44 @@
     }
     S.notify = notify;
 
-    // ---- the badge: how many documents of `edits` are still not taken
-    var lastBadge = null;
+    // ---- the badge: how many documents of `edits` are still not taken. What was set is remembered only once the
+    // platform said it took it (`true`): a refusal answers `false`, and the next update or focus tries again
+    // (acceptance run 2026-12-04).
+    var lastBadge = null, badgeCount = null;
     function setBadge(n) {
+      badgeCount = n;
       var text = n <= 0 ? "" : n > 99 ? "99+" : String(n);
       if (text === lastBadge || !desktop.app || !desktop.app.dock || typeof desktop.app.dock.setBadge !== "function") { return; }
       lastBadge = text;
-      guard(function () { return desktop.app.dock.setBadge(text); });
+      guard(function () {
+        return Promise.resolve(desktop.app.dock.setBadge(text)).then(function (ok) {
+          if (ok !== true && lastBadge === text) { lastBadge = null; }
+        }, function (e) { if (lastBadge === text) { lastBadge = null; } throw e; });
+      });
     }
 
     // ---- edits.new: a document that appeared after the app loaded, that this viewer did not write
     var known = null;
     onEdits(function (list) {
       if (profile.badge) { setBadge(list.length); }
-      var fresh = [];
-      list.forEach(function (d) { if (known && !has(known, d.id)) { fresh.push(d); } });
+      var fresh = [], missed = [];
+      list.forEach(function (d) {
+        if (known && !has(known, d.id)) { fresh.push(d); }
+        // what came while the app was closed: an edit the inbox has not seen (none on the very first opening)
+        else if (!known && inbox.seenEdits && inbox.seenEdits.indexOf(d.id) < 0) { missed.push(d); }
+      });
       known = {};
       list.forEach(function (d) { known[d.id] = true; });
-      if (!me) { return; }                  // without the viewer's id an own edit cannot be told from another's: say nothing
+      var firstSight = !inbox.seenEdits;
+      inbox.seenEdits = list.map(function (d) { return d.id; }).slice(0, 2000);
+      if (!me) { inboxSave(); return; }     // without the viewer's id an own edit cannot be told from another's: say nothing
       fresh.forEach(function (d) { if (d.by !== me && !d.local) { notify("edits.new", fmt(S.t.newEdit, cut(d.map, 120))); } });
+      var news = fresh.concat(firstSight ? [] : missed).filter(function (d) { return d.by !== me && !d.local; });
+      news.forEach(function (d) {
+        inboxPush({ kind: "edit", title: fmt(S.t.newEdit, cut(d.map, 120)), product: "", at: str(d.at, 40) || new Date().toISOString(),
+                    tab: mapModule() || "", map: "" });
+      });
+      if (news.length) { inboxChanged(); } else { inboxSave(); }
     });
 
     // ---- threshold.crossed: a stage that got worse than the level last seen for this product and stage
@@ -282,7 +430,13 @@
     function checkThresholds(snap) {
       if (!seen) { loadSeen(); }
       var th = snap && snap.meta ? snap.meta.thresholds : { warning: 0.1, critical: 0.25 };
-      var changed = false;
+      var changed = false, pushed = false;
+      // new data: the snapshot's time changed since this viewer last saw it (none on the very first opening)
+      var made = snap && snap.meta ? str(snap.meta.made, 40) : null;
+      if (made && made !== inbox.lastMade) {
+        if (inbox.lastMade) { inboxPush({ kind: "data", title: fmt(S.t.inboxData, S.showDate(made, S.lang) + " " + clock(made)), product: "", at: new Date().toISOString(), tab: "", map: "" }); pushed = true; }
+        inbox.lastMade = made;
+      }
       sectionsOf(snap, function (n) { return n === "funnel"; }).forEach(function (x) {
         if (!Array.isArray(x.sec.data.stages)) { return; }
         x.sec.data.stages.slice(0, 60).forEach(function (st) {
@@ -298,12 +452,16 @@
             if (products.length > 1) {
               products.forEach(function (p) { if (p.id === x.sec.product) { label = " (" + p.label + ")"; } });
             }
-            notify("threshold.crossed", fmt(level === "crit" ? S.t.stageCrit : S.t.stageWarn, (str(st.title, 100) || st.id) + label, Math.round(-drop * 100)));
+            var said = fmt(level === "crit" ? S.t.stageCrit : S.t.stageWarn, (str(st.title, 100) || st.id) + label, Math.round(-drop * 100));
+            notify("threshold.crossed", said);
+            inboxPush({ kind: level, title: said, product: x.sec.product, at: new Date().toISOString(), tab: funnelModule() || "", map: "" });
+            pushed = true;
           }
           if (before !== level) { seen[key] = level; changed = true; }
         });
       });
       if (changed) { saveSeen(); }
+      if (pushed) { inboxChanged(); } else if (made) { inboxSave(); }
     }
 
     // ---- the menu and the tray share the profile's items
@@ -323,6 +481,14 @@
       var root = document.querySelector(".gpm-modules");
       var tg = root && !root.hidden ? root.querySelector(".edit-bar .edit-toggle") : null;
       return tg && tg.offsetParent !== null ? tg : null;
+    }
+    function funnelModule() {
+      var mods = Array.isArray(profile.modules) ? profile.modules : [];
+      for (var i = 0; i < mods.length; i++) {
+        var m = mods[i];
+        if (m.source === "funnel" || (Array.isArray(m.blocks) && m.blocks.some(function (b) { return b.source === "funnel"; }))) { return m.id; }
+      }
+      return null;
     }
     function mapModule() {
       var mods = Array.isArray(profile.modules) ? profile.modules : [];
@@ -358,7 +524,10 @@
       var key = JSON.stringify(items.map(function (i) { return [i.label, i.enabled, i.accelerator || ""]; }));
       if (key === lastMenu) { return; }
       lastMenu = key;
-      guard(function () { return desktop.Menu.setApplicationMenu([{ label: title || "App", submenu: items }, { role: "editMenu" }]); });
+      guard(function () {
+        return Promise.resolve(desktop.Menu.setApplicationMenu([{ label: title || "App", submenu: items }, { role: "editMenu" }]))
+          .then(null, function (e) { if (lastMenu === key) { lastMenu = null; } throw e; });
+      });
     }
 
     var lastTray = null, trayUp = false, iconCache = { key: "", url: null };
@@ -397,10 +566,19 @@
       }) };
       if (icon) { opts.icon = icon; opts.iconIsTemplate = false; }
       trayUp = true;
-      guard(function () { return desktop.tray.set(opts); });
+      // remembered only once the platform took it: a refusal is tried again on the next update or focus
+      guard(function () {
+        return Promise.resolve(desktop.tray.set(opts)).then(function (ok) {
+          if (ok !== true && lastTray === key) { lastTray = null; }
+        }, function (e) { if (lastTray === key) { lastTray = null; } throw e; });
+      });
     }
 
-    function updateAll() { updateMenu(); updateTray(); }
+    function updateAll() {
+      updateMenu();
+      updateTray();
+      if (profile.badge && badgeCount !== null) { setBadge(badgeCount); }
+    }
 
     // ---- permissions: one at a time, a button each, 30 s
     function refresh() {

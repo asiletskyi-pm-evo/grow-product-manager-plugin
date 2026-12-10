@@ -1,6 +1,6 @@
 # The cjm profile in the tabs layout, as shell 1 drew it: the browser pass of app_shell_test.py keeps testing the tabs
 # layout (the default of `layout`) with it, while references/app-profiles.yaml gives cjm the side rail (shell 2).
-version: 2
+version: 3
 profiles:
   cjm:
     level: app

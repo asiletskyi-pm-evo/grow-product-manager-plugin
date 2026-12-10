@@ -171,18 +171,18 @@ with tempfile.TemporaryDirectory() as d:
     check("6.1 wrap succeeds; the manifest is in <head>, exactly one, permissions as the profile's in order",
           rc == 0 and res.get("ok") is True and len(mans) == 1 and json.loads(mans[0]) == {"permissions": cjm["permissions"]}
           and html.index("claude-artifacts-manifest") < html.index("</head>"), (text[-300:], mans))
-    check("6.2 the meta and the shell header", '<meta name="grow-pm-app" content="cjm;shell=2">' in html
+    check("6.2 the meta and the shell header", '<meta name="grow-pm-app" content="cjm;shell=3">' in html
           and '<header class="gpm-shell">' in html and '<main class="gpm-modules" hidden></main>' in html, html[:600])
     check("6.3 the page's own body sits in .gpm-page, after the header and the empty modules",
           re.search(r'<body class="z"><header class="gpm-shell">.*?</header><main class="gpm-modules" hidden></main>'
                     r'<div class="gpm-page"><h1>Zorg карта</h1><p id="keep">вміст сторінки</p></div>', html, re.S) is not None, html)
     check("6.4 the result line", res.get("out") == o and res.get("bytes") == len(html.encode("utf-8"))
-          and res.get("profile") == "cjm" and res.get("shell") == 2 and res.get("permissions") == cjm["permissions"]
+          and res.get("profile") == "cjm" and res.get("shell") == sh.SHELL_VERSION and res.get("permissions") == cjm["permissions"]
           and res.get("capabilities") == CJM_CAPS, res)
     pj = re.findall(r'<script id="gpm-profile" type="application/json">(.*?)</script>', html, re.S)
     prof_in = json.loads(pj[0]) if pj else {}
     check("6.5 gpm-profile: the profile without the needs of its connectors, plus name, lang, shell; safe in <script>",
-          len(pj) == 1 and prof_in.get("name") == "cjm" and prof_in.get("lang") == "uk" and prof_in.get("shell") == 2
+          len(pj) == 1 and prof_in.get("name") == "cjm" and prof_in.get("lang") == "uk" and prof_in.get("shell") == sh.SHELL_VERSION
           and prof_in.get("connectors") == [{"role": "issue-status"}, {"role": "funnel-numbers"}]
           and "<jira_project>" not in pj[0] and "<" not in pj[0] and ">" not in pj[0] and "&" not in pj[0]
           and prof_in.get("title") == cjm["title"], pj)
@@ -265,10 +265,11 @@ with tempfile.TemporaryDirectory() as d:
 const { chromium } = require('playwright');
 const fakeDesktop = `
   let state = window.__state || 'available'; window.__calls = [];
-  window.__release = null;
+  window.__release = null; window.__setState = (v) => { state = v; };
   const desktop = {install: {
     state: async () => state,
-    request: () => new Promise((res, rej) => { window.__calls.push('request'); window.__release = (v, err) => err ? rej(new Error(err)) : res(v); })}};
+    request: () => new Promise((res, rej) => { window.__calls.push('request'); window.__release = (v, err) => { if (v === 'installed') { state = 'installed'; } return err ? rej(new Error(err)) : res(v); }; })}};
+  if (window.__withOpen) { desktop.install.open = async () => { window.__calls.push('open'); return window.__openAnswer || 'opened'; }; }
   window.claude = {use: async (n) => (n === 'desktop' ? (window.__noDesktop ? null : desktop) : null)};`;
 (async () => {
   const mode = process.argv[3];
@@ -306,6 +307,27 @@ const fakeDesktop = `
   // installed / unavailable -> no button
   [p, errs] = await open("window.__state='installed';" + fakeDesktop); out.installedBtn = await p.$$eval('.gpm-install', e => e.length); out.errs2 = errs; await p.close();
   [p, errs] = await open("window.__state='unavailable';" + fakeDesktop); out.unavBtn = await p.$$eval('.gpm-install', e => e.length); await p.close();
+  // acceptance 2026-12-04: the state is read again when the page comes back into view; "installed" with open() -> «Відкрити застосунок»
+  [p, errs] = await open("window.__state='installed';" + fakeDesktop);
+  out.reinstall0 = await p.$$eval('.gpm-install', e => e.length);
+  await p.evaluate(() => { window.__setState('available'); window.dispatchEvent(new Event('focus')); }); await p.waitForTimeout(150);
+  out.reinstall = {btn: await p.$$eval('.gpm-install', e => e.length), label: await p.textContent('.gpm-install'), enabled: await p.isEnabled('.gpm-install'), errs};
+  await p.close();
+  [p, errs] = await open("window.__withOpen=true;" + fakeDesktop);
+  await p.click('.gpm-install'); await p.evaluate(() => window.__release('installed')); await p.waitForTimeout(150);
+  out.afterInstall = {label: await p.textContent('.gpm-install'), enabled: await p.isEnabled('.gpm-install'), note: await p.textContent('.gpm-state')};
+  await p.click('.gpm-install'); await p.waitForTimeout(150);
+  out.opened = {calls: await p.evaluate(() => window.__calls.join(',')), note: await p.textContent('.gpm-state'), errs};
+  await p.close();
+  [p, errs] = await open("window.__withOpen=true;window.__openAnswer='cancelled';window.__state='installed';" + fakeDesktop);
+  out.openLabel0 = await p.textContent('.gpm-install');
+  await p.click('.gpm-install'); await p.waitForTimeout(150);
+  out.openCancelled = {note: await p.textContent('.gpm-state'), enabled: await p.isEnabled('.gpm-install')};
+  await p.close();
+  [p, errs] = await open(fakeDesktop);
+  await p.click('.gpm-install'); await p.evaluate(() => window.__release('installed')); await p.waitForTimeout(150);
+  out.noOpenAfter = {btn: await p.$$eval('.gpm-install', e => e.length), note: await p.textContent('.gpm-state')};
+  await p.close();
   // state() throws -> silent
   [p, errs] = await open(fakeDesktop.replace("state: async () => state", "state: async () => { throw new Error('boom'); }"));
   out.throwBtn = await p.$$eval('.gpm-install', e => e.length); out.errs3 = errs; out.pageThrow = await p.isVisible('.gpm-page #keep'); await p.close();
@@ -591,15 +613,17 @@ const fakeDesktop = `
       request: (names) => { window.__reqs7.push(names); const n = names && names[0]; if ((window.__hang || {})[n]) { return new Promise(() => {}); }
         window.__perm[n] = (window.__answer || {})[n] || 'granted'; return Promise.resolve(Object.assign({}, window.__perm)); },
       manage: async () => { window.__managed++; }};
-    desktop.app = {dock: {setBadge: async (t) => { window.__badges.push(t); return true; }, setIcon: async (u) => { window.__icons.push(u); return {written: window.__written !== false}; }}};
+    window.__refuse = Object.assign({badge: 0, tray: 0}, window.__refuseInit || {});
+    desktop.app = {dock: {setBadge: async (t) => { if (window.__refuse.badge > 0) { window.__refuse.badge--; window.__badges.push('refused:' + t); return false; } window.__badges.push(t); return true; }, setIcon: async (u) => { window.__icons.push(u); return {written: window.__written !== false}; }}};
     desktop.notification = {show: async (x) => { window.__notes.push(x.body); }};
-    desktop.tray = {set: async (x) => { window.__tray.push(x); return true; }, remove: async () => {}};
+    desktop.tray = {set: async (x) => { if (window.__refuse.tray > 0) { window.__refuse.tray--; window.__tray.push({title: 'refused'}); return false; } window.__tray.push(x); return true; }, remove: async () => {}};
     desktop.Menu = {setApplicationMenu: async (t) => { window.__menus.push(t); }};
     desktop.window = {show: async () => { window.__shown++; }};
     const __u7 = window.claude.use; window.claude.use = async (n) => (n === 'user' ? ${o.user === false ? 'null' : "{id: async () => 'me-1', canEdit: async () => true, profiles: async () => ({})}"} : __u7(n));`;
   const D7 = (docs, o) => { o = o || {};
-    return 'window.__permInit = ' + JSON.stringify(o.perm || {}) + '; window.__hang = ' + JSON.stringify(o.hang || {}) + '; window.__written = ' + (o.written === false ? 'false' : 'true') + ';'
+    return 'window.__permInit = ' + JSON.stringify(o.perm || {}) + '; window.__refuseInit = ' + JSON.stringify(o.refuse || {}) + '; window.__hang = ' + JSON.stringify(o.hang || {}) + '; window.__written = ' + (o.written === false ? 'false' : 'true') + ';'
       + (o.seen ? 'try { localStorage.setItem("gpm-seen", ' + JSON.stringify(JSON.stringify(o.seen)) + '); } catch (e) {};' : '')
+      + (o.inbox ? 'try { localStorage.setItem("gpm-inbox", ' + JSON.stringify(JSON.stringify(o.inbox)) + '); } catch (e) {};' : '')
       + TIMER7 + fakeDesktop + fakeDb2({snapshot: docs, config: {}, edits: o.edits || {}}, 'ok') + EXTRA7(o); };
   const GRANTED = {notifications: 'granted', 'menu-bar': 'granted'};
   D7g = D7;
@@ -635,6 +659,11 @@ const fakeDesktop = `
   await p.evaluate(() => { ['a', 'b', 'c'].forEach(i => window.__push2('edits', i, null)); }); await p.waitForTimeout(100); out.t7_badge0 = (await st7(p)).badges;
   await p.evaluate(() => { for (let i = 0; i < 100; i++) { window.__push2('edits', 'x' + i, {kind: 'row', map: 'M', row: 'r' + i, digest: 'd', edit: {text: 't'}, by: 'u9', at: '2026-11-26T12:00:00Z'}); } }); await p.waitForTimeout(100);
   out.t7_badge100 = (await st7(p)).badges; await p.evaluate(() => window.__push2('edits', 'x0', null)); await p.waitForTimeout(80); out.t7_badge99 = (await st7(p)).badges; out.t7_badge_errs = errs; await p.close();
+  // acceptance 2026-12-04: the badge and the menu-bar item refused at launch (false) are set again on the next focus
+  [p, errs] = await open(D7(docs7(), {perm: GRANTED, refuse: {badge: 1, tray: 1}, edits: {a: rowEdit('M1', 'u1'), b: rowEdit('M2', 'u2')}})); await p.waitForTimeout(150);
+  out.t7_retry0 = await st7(p);
+  await p.evaluate(() => window.dispatchEvent(new Event('focus'))); await p.waitForTimeout(150);
+  out.t7_retry1 = await st7(p); out.t7_retry_errs = errs; await p.close();
   // a threshold crossed: warning, the same event again, then critical; first sight and remembered levels
   [p, errs] = await open(D7(docs7(), {perm: GRANTED})); await p.waitForTimeout(150);
   out.t7_th0 = (await st7(p));
@@ -647,6 +676,35 @@ const fakeDesktop = `
   out.t7_th3 = (await st7(p)); out.t7_th_errs = errs; await p.close();
   [p, errs] = await open(D7(docs7(), {perm: GRANTED, seen: {'zorg|cart': 'ok', 'zorg|pay': 'crit'}})); await p.waitForTimeout(150);
   out.t7_seen = await st7(p); await p.close();
+  // shell 3, the inbox: a crossing goes into it whether or not macOS may notify; the rail counts it; read all; open it
+  const ibCount = (pg) => pg.$$eval('.gpm-tabs [data-tab="inbox"] .gpm-tab-count', x => x.map(e => e.textContent.trim()));
+  const RAIL = process.argv[7];
+  const ibList = (pg) => pg.evaluate(() => ({days: [...document.querySelectorAll('.gpm-inbox-day')].map(e => e.textContent),
+    items: [...document.querySelectorAll('.gpm-inbox-item')].map(e => ({kind: e.getAttribute('data-kind'), unread: e.classList.contains('gpm-unread'),
+      text: e.querySelector('.gpm-item-title').textContent, chip: !!e.querySelector('.gpm-chip, [class*="chip"]'), open: !!e.querySelector('.gpm-inbox-open')})),
+    read: !!document.querySelector('.gpm-inbox-read'), empty: (document.querySelector('.gpm-inbox-box .gpm-placeholder') || {textContent: ''}).textContent}));
+  [p, errs] = await open(D7(docs7(), {perm: {notifications: 'denied', 'menu-bar': 'granted'}}), null, RAIL); await p.waitForTimeout(150);
+  out.ib_count0 = await ibCount(p);
+  await p.evaluate((f) => window.__push2('snapshot', 'funnel--zorg', {v: 1, product: 'zorg', section: 'funnel', made: '2026-11-27T10:00:00Z', data: f}), fall(700)); await p.waitForTimeout(150);
+  out.ib_count1 = await ibCount(p); out.ib_notes = (await st7(p)).notes;
+  await p.click('.gpm-tabs [data-tab="inbox"]'); await p.waitForTimeout(100);
+  out.ib_list = await ibList(p);
+  await p.click('.gpm-inbox-read'); await p.waitForTimeout(100);
+  out.ib_after = {count: await ibCount(p), list: await ibList(p), stored: await p.evaluate(() => { try { const o = JSON.parse(localStorage.getItem('gpm-inbox')); return o.items.map(i => [i.kind, i.read]); } catch (e) { return 'ERR'; } })};
+  await p.click('.gpm-inbox-open'); await p.waitForTimeout(100);
+  out.ib_opened = await p.evaluate(() => (document.querySelector('.gpm-tabs [aria-selected="true"], .gpm-tabs [aria-current="page"]') || {getAttribute: () => null}).getAttribute('data-tab'));
+  out.ib_errs = errs; await p.close();
+  // what came while the app was closed: a colleague's edit not seen before and new data, both in the inbox on opening
+  [p, errs] = await open(D7(docs7(), {perm: GRANTED, edits: {old: rowEdit('Old map', 'u_other'), neu: rowEdit('New map', 'u_other'), mine: rowEdit('Mine', 'me-1')},
+    inbox: {v: 1, items: [], seenEdits: ['old'], lastMade: '2026-11-01T00:00:00Z'}}), null, RAIL); await p.waitForTimeout(200);
+  out.ib_missed = {count: await ibCount(p), notes: (await st7(p)).notes};
+  await p.click('.gpm-tabs [data-tab="inbox"]'); await p.waitForTimeout(100);
+  out.ib_missed.list = await ibList(p); out.ib_missed_errs = errs; await p.close();
+  // the very first opening: nothing old is announced
+  [p, errs] = await open(D7(docs7(), {perm: GRANTED, edits: {old: rowEdit('Old map', 'u_other')}}), null, RAIL); await p.waitForTimeout(200);
+  out.ib_first = await ibCount(p);
+  await p.click('.gpm-tabs [data-tab="inbox"]'); await p.waitForTimeout(100);
+  out.ib_first_list = await ibList(p); await p.close();
   // own edit / another's edit / not permitted / permission granted later / viewer unknown
   const E0 = {a: rowEdit('Old map', 'u_other')};
   [p, errs] = await open(D7(docs7(), {perm: GRANTED, edits: E0})); await p.waitForTimeout(150);
@@ -976,7 +1034,8 @@ const fakeDesktop = `
         with open(bare_prof, "w") as f:
             f.write(BARE)
         _, _, _, pg_pm = wrap(d, ZORG, "--profiles", bare_prof, name="bare", out="bare-app.html")
-        pr = subprocess.run(["node", js, pg, "x", pg_en, os.path.join(ROOT, "testing", "fixtures", "app"), pg_pm], capture_output=True, text=True, timeout=420, env=dict(os.environ, NODE_PATH=npm))
+        _, _, _, pg_rail = wrap(d, ZORG, out="rail-app.html")      # the repository's own profiles: cjm on the rail, with the inbox
+        pr = subprocess.run(["node", js, pg, "x", pg_en, os.path.join(ROOT, "testing", "fixtures", "app"), pg_pm, pg_rail], capture_output=True, text=True, timeout=420, env=dict(os.environ, NODE_PATH=npm))
         try:
             br = json.loads(pr.stdout.strip().splitlines()[-1])
         except (ValueError, IndexError):
@@ -994,6 +1053,17 @@ const fakeDesktop = `
         check("10.6 'installed' and 'unavailable' -> no button; a throwing state() -> no button, no error, page intact",
               br.get("installedBtn") == 0 and br.get("unavBtn") == 0 and br.get("throwBtn") == 0
               and not br.get("errs2") and not br.get("errs3") and br.get("pageThrow") is True, br)
+        ri, ai, op, oc, na = (br.get(k) or {} for k in ("reinstall", "afterInstall", "opened", "openCancelled", "noOpenAfter"))
+        check("10.6a the app removed while the page is open: the state is read again on focus and the install button comes back, enabled",
+              br.get("reinstall0") == 0 and ri.get("btn") == 1 and ri.get("label") == "Встановити як застосунок" and ri.get("enabled") is True
+              and ri.get("errs") == [], br)
+        check("10.6b installed, with install.open(): the button becomes «Відкрити застосунок», enabled; «Готово» stays next to it",
+              ai.get("label") == "Відкрити застосунок" and ai.get("enabled") is True and ai.get("note") == "Готово", ai)
+        check("10.6c a click on «Відкрити застосунок» calls open() once, then «Готово»", op.get("calls") == "request,open"
+              and op.get("note") == "Готово" and op.get("errs") == [], op)
+        check("10.6d open() cancelled: told in words, the button works again", br.get("openLabel0") == "Відкрити застосунок"
+              and "Скасовано" in (oc.get("note") or "") and oc.get("enabled") is True, (br.get("openLabel0"), oc))
+        check("10.6e installed, no install.open() on this platform: no button, «Готово» stays", na.get("btn") == 0 and na.get("note") == "Готово", na)
         nd, pl = br.get("noDesk") or {}, br.get("plain") or {}
         check("10.7 pw_no_desktop: use('desktop') = null -> no error, no button, the page is there",
               nd.get("btn") == 0 and nd.get("page") is True and nd.get("errs") == [] and nd.get("head") is True, nd)
@@ -1093,10 +1163,10 @@ const fakeDesktop = `
 PIN_PAGE = ('<!doctype html><html lang="uk"><head><meta charset="utf-8"><title>App</title></head><body><p>Дані застосунку '
             'завантажуються з бази артефакту, коли його відкриває людина, що увійшла в обліковий запис.</p></body></html>')
 PIN = {
-    ("cjm", "uk"): "15978cf04fab9b7065a7882b0ff2cadc0cabfb1e71bb072fbfd7aee49743abdd",
-    ("cjm", "en"): "a83994ffebd9b5737c514cd648fe699a2d3c18777b01908aaac495adc4c03286",
-    ("pm-os", "uk"): "ba82a8eaa93805a876d11e3fc689d58f3da23e8b60b6f97e2bcf4c672544cb89",
-    ("pm-os", "en"): "66a78e50a0929099a2ad985c986a835225d9006c10955fe3a0388728e4e159f1",
+    ("cjm", "uk"): "df743f1dc270b47f358d1aaf861ef50cb2e63badbc7b08bb7b551974dd506a7c",
+    ("cjm", "en"): "8066661e19d3d59a8d758b1dcf2f0b8f1040066a2fd799fb25b4a3a3a811d6b8",
+    ("pm-os", "uk"): "8f15c5c9b8a92c6bbefdfd0f387a46f1557fd6ccd35d0d136baabf1d7db028f5",
+    ("pm-os", "en"): "5d400afcd737381ac58cdede77777531a7205f11bd775dbe90d2697c8a328c59",
 }
 PIN_WHAT = ("the shell or the profile changed: raise `SHELL_VERSION` (every installed app is offered a new page and asks its "
             "permissions again) or, when no published app needs the new page, update this hash on purpose "
@@ -1500,7 +1570,10 @@ with tempfile.TemporaryDirectory() as d:
           open(os.path.join(ROOT, sh.ICON_IMAGES["plugin"]), "rb").read(24)[:8] == b"\x89PNG\r\n\x1a\n"
           and open(os.path.join(ROOT, sh.ICON_IMAGES["plugin"]), "rb").read(24)[16:24] == (256).to_bytes(4, "big") * 2
           and os.path.getsize(os.path.join(ROOT, sh.ICON_IMAGES["plugin"])) <= sh.ICON_IMAGE_MAX
-          and 'class="gpm-logo"' in html5 and 'class="gpm-logo"' not in (body_of(pm[3]) if os.path.exists(pm[3]) else "x class=\"gpm-logo\"")
+          and 'class="gpm-logo"' in body_of(wrap(d, ZORG, name="pm-os", out="t5pm.html")[3])
+          # acceptance 2026-12-04: CJM draws its own glyph, so two installed apps never share the plugin's mark in the Dock
+          and 'class="gpm-logo"' not in html5 and sh.load_profiles()["profiles"]["cjm"]["icon"] == {"glyph": "journey"}
+          and 'class="gpm-logo"' not in (body_of(pm[3]) if os.path.exists(pm[3]) else "x class=\"gpm-logo\"")
           and any("icon image" in e for e in sh.check_profile("x", dict(cjm, icon={"glyph": "journey", "image": "https-somewhere"})))
           and any("unknown key" in e for e in sh.check_profile("x", dict(cjm, icon={"glyph": "journey", "src": "x"}))), "")
     check("13.7 blocks.js: the block names are the same as app_shell.py's BLOCKS",
@@ -1731,6 +1804,28 @@ if have_pw:
     check("15.5 pw_badge_counts: three documents of `edits` -> setBadge(\"3\"); none -> \"\"; 100 -> \"99+\"; 99 -> \"99\"",
           last("t7_badge3") == "3" and last("t7_badge0") == "" and last("t7_badge100") == "99+" and last("t7_badge99") == "99" and not br.get("t7_badge_errs"),
           (br.get("t7_badge3"), br.get("t7_badge0"), br.get("t7_badge100"), br.get("t7_badge99")))
+    il, ia, im = g("ib_list"), g("ib_after"), g("ib_missed")
+    check("15.30 the inbox: a critical stage with notifications denied — no notification, one unread item in the inbox, «1 нове» on the rail",
+          br.get("ib_count0") == [] and br.get("ib_count1") == ["1 нове"] and br.get("ib_notes") == []
+          and [(i.get("kind"), i.get("unread")) for i in il.get("items", [])] == [("crit", True)] and il.get("days") == ["Сьогодні"]
+          and "критично" in (il.get("items") or [{}])[0].get("text", "") and (il.get("items") or [{}])[0].get("open") is True and il.get("read") is True
+          and not br.get("ib_errs"), (br.get("ib_count1"), br.get("ib_notes"), il, br.get("ib_errs")))
+    check("15.31 «Позначити все прочитаним»: the counter goes, the item stays read, kept in this window's storage; «Відкрити» opens the funnel",
+          ia.get("count") == [] and [(i.get("unread")) for i in (ia.get("list") or {}).get("items", [])] == [False]
+          and ia.get("stored") == [["crit", True]] and not (ia.get("list") or {}).get("read") and br.get("ib_opened") == "funnel", (ia, br.get("ib_opened")))
+    ml = (im.get("list") or {}).get("items", [])
+    check("15.32 on opening, what came while the app was closed: the colleague's unseen edit and the new data; never one's own edit, no notification for them",
+          sorted(i.get("kind") for i in ml) == ["data", "edit"] and any("New map" in i.get("text", "") for i in ml)
+          and not any("Mine" in i.get("text", "") or "Old map" in i.get("text", "") for i in ml) and im.get("count") == ["2 нові"]
+          and im.get("notes") == [] and not br.get("ib_missed_errs"), (im, br.get("ib_missed_errs")))
+    check("15.33 the very first opening announces nothing old: no count, the empty inbox says what will come",
+          br.get("ib_first") == [] and (g("ib_first_list") or {}).get("items") == [] and "Поки нічого не сталося" in (g("ib_first_list") or {}).get("empty", ""),
+          (br.get("ib_first"), g("ib_first_list")))
+    r0, r1 = g("t7_retry0"), g("t7_retry1")
+    check("15.5a a badge and a menu-bar item the platform refused at launch (false) are set again on focus",
+          (r0.get("badges") or [])[:1] == ["refused:2"] and (r1.get("badges") or [])[-1:] == ["2"]
+          and [t.get("title") for t in (r0.get("tray") or [])][:1] == ["refused"] and (r1.get("tray") or [{}])[-1].get("title") not in (None, "refused")
+          and not br.get("t7_retry_errs"), (r0.get("badges"), r1.get("badges"), [t.get("title") for t in r1.get("tray") or []]))
     n1, n3 = br.get("t7_th1") or [], g("t7_th3")
     check("15.6 pw_notify_threshold: first sight notifies nothing; a stage 12% under its baseline -> one «увага» naming the stage; the same event again -> no new one; −30% -> «критично»",
           g("t7_th0").get("notes") == [] and len(n1) == 1 and "Visit" in n1[0] and "увага" in n1[0].lower() and len(n1[0]) <= 300

@@ -547,8 +547,12 @@ const { chromium } = require('playwright');
   const added = await p.$$eval('.item.added', x => x.map(e => [e.textContent, e.getAttribute('data-eb')]));
   const p1 = await p.$eval('.item[data-row="p1"] .t', e => e.textContent);
   const copy = await p.isVisible('.edit-copy');
+  // acceptance 2026-12-04: outside the editing mode a marked row still holds its mark — the mark is placed inside the row,
+  // never at the window's corner
+  const pos = await p.evaluate(() => { document.body.classList.remove('editing');
+    return [...document.querySelectorAll('.item[data-eb]')].map(e => getComputedStyle(e).position); });
   const r = await b.newPage(); await r.addInitScript(MOCK + 'window.__canEdit=false;'); await r.goto('file://' + process.argv[2]); await r.waitForTimeout(200);
-  console.log(JSON.stringify({errs, store, added, p1, copy, sync: await p.textContent('.edit-sync'), ro: await r.isVisible('.edit-toggle')})); await b.close();
+  console.log(JSON.stringify({errs, store, added, p1, copy, pos, sync: await p.textContent('.edit-sync'), ro: await r.isVisible('.edit-toggle')})); await b.close();
 })();""")
         prm = subprocess.run(["node", jsm, pg], capture_output=True, text=True, timeout=120,
                              env=dict(os.environ, NODE_PATH=subprocess.run(["npm", "root", "-g"], capture_output=True, text=True).stdout.strip()))
@@ -564,6 +568,8 @@ const { chromium } = require('playwright');
               bm.get("added") == [["Від колеги", "новий · Оля"]] and "стара" not in (bm.get("p1") or "стара")
               and "старих правок не показано" in (bm.get("sync") or ""), (bm.get("added"), bm.get("sync")))
         check("8.5 shared: no file to save or copy; a viewer who may not edit has no switch", bm.get("copy") is False and bm.get("ro") is False, bm)
+        check("8.7 outside the editing mode every marked row is the mark's own box (position: relative), so the mark stays on its row",
+              bool(bm.get("pos")) and set(bm.get("pos")) == {"relative"}, bm.get("pos"))
 
     # mutations
     for name, old, new, args, test in (

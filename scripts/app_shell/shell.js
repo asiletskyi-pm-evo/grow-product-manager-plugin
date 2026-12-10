@@ -8,6 +8,9 @@
   var STRINGS = {
     uk: {
       install: "Встановити як застосунок",
+      open: "Відкрити застосунок",
+      openCancelled: "Скасовано: застосунок не відкрито",
+      openFailed: "Не вдалося відкрити застосунок",
       busy: "Виконується…",
       done: "Готово",
       cancelled: "Скасовано: ви відмовились встановлювати",
@@ -22,6 +25,9 @@
     },
     en: {
       install: "Install as an app",
+      open: "Open the app",
+      openCancelled: "Cancelled: the app was not opened",
+      openFailed: "Could not open the app",
       busy: "Working…",
       done: "Done",
       cancelled: "Cancelled: you declined to install",
@@ -91,21 +97,59 @@
   part("install", function (ctx) {
     return ctx.desktop().then(function (desktop) {
       if (!desktop || !desktop.install) { return; }
-      return desktop.install.state().then(function (state) {
-        if (state !== "available") { return; }
-        var button = el("button", "gpm-btn gpm-install", t.install);
-        button.type = "button";
-        ctx.actions.appendChild(button);
-        button.addEventListener("click", function () {
-          // inside the promise: a request() that throws at once is a refusal in words, never an error on the page
-          var asked = Promise.resolve().then(function () { return desktop.install.request(); }).then(function (answer) {
-            if (answer === "installed") { return; }
-            if (answer === "cancelled") { throw refusal(t.cancelled); }
-            throw refusal(answer === "unavailable" ? t.unavailable : t.failed);
-          });
-          busy(button, asked).then(function (ok) { if (ok) { button.disabled = true; } });
+      var install = desktop.install;
+      var button = null, note = null, mode = null, pressing = false;
+      // The state is read again whenever the page comes back into view: an app removed, or installed from the
+      // artifact's own menu, changes it without a word to the page (acceptance run 2026-12-04). "available" offers
+      // the install, "installed" the way to open the app where the platform gives one; anything else, no button.
+      function show(state) {
+        var want = state === "available" ? "install"
+          : (state === "installed" && typeof install.open === "function" ? "open" : null);
+        if (!want) {
+          // the note of the last press («Готово» or the refusal) stays where it was
+          if (button) { button.remove(); }
+          button = null; mode = null;
+          return;
+        }
+        if (!button) {
+          button = el("button", "gpm-btn gpm-install", "");
+          button.type = "button";
+          if (note && note.parentNode) { note.parentNode.insertBefore(button, note); } else { ctx.actions.appendChild(button); }
+          button.addEventListener("click", press);
+        }
+        if (want !== mode) { button.textContent = want === "open" ? t.open : t.install; mode = want; }
+        button.disabled = false;
+      }
+      function read() {
+        if (pressing) { return Promise.resolve(); }
+        // inside the promise: a state() that throws at once switches the button off, never an error on the page
+        return Promise.resolve().then(function () { return install.state(); }).then(show, function () { show(null); });
+      }
+      function press() {
+        if (pressing || !button) { return; }
+        pressing = true;
+        var opening = mode === "open";
+        // inside the promise: a call that throws at once is a refusal in words, never an error on the page
+        var asked = Promise.resolve().then(function () { return opening ? install.open() : install.request(); }).then(function (answer) {
+          if (opening) {
+            if (answer === "opened") { return; }
+            throw refusal(answer === "cancelled" ? t.openCancelled : t.openFailed);
+          }
+          if (answer === "installed") { return; }
+          if (answer === "cancelled") { throw refusal(t.cancelled); }
+          throw refusal(answer === "unavailable" ? t.unavailable : t.failed);
         });
-      });
+        busy(button, asked).then(function () {
+          if (button && button.nextElementSibling && button.nextElementSibling.classList.contains("gpm-state")) {
+            note = button.nextElementSibling;
+          }
+          pressing = false;
+          return read();
+        });
+      }
+      window.addEventListener("focus", function () { read(); });
+      document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") { read(); } });
+      return read();
     });
   });
 
@@ -266,7 +310,9 @@
       line.textContent = text ? ctx.t.freshness + text : "";
       line.hidden = !text;
     }
-    function apply(snap) { ctx.setData(snap); paint(snap); }
+    // the date's line first, then the data: a layout that writes its own line (the rail's «Дані від 11:38.») repaints
+    // after it, so a live update never turns it back into the date (acceptance run 2026-12-04)
+    function apply(snap) { paint(snap); ctx.setData(snap); }
     return ctx.db().then(function (db) { return readSnapshot(db, apply); }).then(apply);
   });
 
