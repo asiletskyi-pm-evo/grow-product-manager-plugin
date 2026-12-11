@@ -20,7 +20,7 @@ Every skill invocation from meeting-processor must include the **full participan
 
 | Target skill | What to pass |
 |-------------|-------------|
-| **task-creator** | Action items (who, what, deadline), task estimates, priorities, Epic reference if mentioned, participants with roles for task assignment |
+| **task-creator** | Action items (who, what, deadline), task estimates, priorities, Epic reference if mentioned, participants with roles for task assignment. Each action item becomes a task only through `task-creator`, whose Step 6a checks it against the open tasks of the project first (`references/task-dupes-protocol.md` §2 point 2, since v4.28.0) — an item already in Jira is named, not created again |
 | **requirements-creator** | Feature discussion fragments, functional requirements mentioned, user scenarios discussed, participants as stakeholders |
 | **product-research** | User insights, quotes verbatim with speaker and timestamp (`reported`, as in the MoM), pain points, needs, participants as interview subjects; since v3.9.0 also `pm_first` — `done` / `skipped` / `off` — when the PM-first pass of `references/meeting-type-blocks.md` applied to this transcript (answered, skipped, or switched off), so product-research never asks again about the same material — the PM's tags themselves are not passed |
 | **brainstorm-features** | Ideas, hypotheses, evaluation criteria, voting results, participants as idea owners |

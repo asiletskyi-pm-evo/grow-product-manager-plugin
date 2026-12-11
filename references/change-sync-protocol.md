@@ -42,6 +42,8 @@ The items are the rows of the numbered functional requirements table (`№ | Б�
 
 **The trace.** A task implements the items its description names: the `## Requirements` line `[{page title}]({page url}) — FR 3, 5`, and the `AC-n` its Definition of Done cites (`task-creator`, since v4.20.0). A task found by the feature's label (`labels = "{feature code}"`, `jira-data-protocol.md`) whose description names no item is `untraced`; one whose description links another page is that page's task.
 
+**The tasks read** (since v4.28.0): `project = {PROJ} AND (labels = "{feature code}" OR parent = {Epic})`, each with its labels — a task made by hand without the feature's label is still found when it sits under the Epic. A task of the Epic that has neither the label nor a trace line linking this page is another feature's and is passed over in silence; one whose trace links this page but lacks the label is the feature's — `unlabelled`, and the preview proposes the label (sent with the task's whole list, `integration-strategy.md` 1c).
+
 ## 4. States
 
 | State | What |
@@ -63,6 +65,7 @@ The items are the rows of the numbered functional requirements table (`№ | Б�
 | `ac_untraced` | a new acceptance criterion no task cites — the preview asks which task's Definition of Done takes it |
 | `no_tasks` | the feature has no tasks yet — only the page changes |
 | `pending_gone` | a task the last run left a write for is not found now |
+| `unlabelled` | a task under the Epic whose trace links this page has no feature label (since v4.28.0) — counted as the feature's; the preview proposes the label |
 
 ## 5. One preview, one «так»
 
@@ -85,7 +88,7 @@ In the plan's order — the page first, because the tasks link its new version:
 | `update_page` | `updateConfluenceContent` | a fresh `snapshotToken` (read with `draft: true`); the changed rows by `replaceNode`, a new row by `insertNodeAfter`, the history row appended to «Історія змін» (created at the end when the page has none) — `edits[]`, never the whole body; `versionMessage` names the items |
 | `edit_task` | `editJiraIssue` | `description` — the task's text with the changed items and the trace line; never `labels` or other fields |
 | `comment_task` | `addOrEditJiraIssueComment` | `commentBody`: the items, before → after, the page's version link |
-| `create_task` | `createJiraIssue` | by `task-creator`'s fields for the work type; the description's trace line names the new items; a follow-up names the closed task |
+| `create_task` | `createJiraIssue` | by `task-creator`'s fields for the work type; the description's trace line names the new items; a follow-up names the closed task. Before the preview each one goes through `scripts/task_dupes.py check` (`references/task-dupes-protocol.md`, since v4.28.0): what it finds already there is shown in the preview and not created |
 | `link_follow_up` | `executeWrite` `createJiraIssueLink` | `linkType: "Relates"`, the closed task and the follow-up (`integration-strategy.md` 1c point 7) |
 | `trace_task` | `editJiraIssue` | `description` — the task's text with only the trace line the plan gives (`line`) put under `## Requirements` (in place of a `TBD` there; a new `## Requirements` section at the end when there is none); nothing else in it changes (§11) |
 
@@ -126,7 +129,7 @@ The end of the run names one next step in a line, never a question list: a decis
 | `trace --note NOTE --page FILE --page-id ID --answers FILE` | §11: the answers into the field's `traced`, the record's other fields kept when it is this page's; an answer naming an item the page does not have (or has struck) is refused |
 | `schema` | the kinds, states, operations, findings, fields and commands this file must agree with (`validate-consistency.sh` check 34) |
 
-The state file holds what was read from Jira: `page {id, url, title, version}`, `feature_code`, `tasks: [{key, summary, status, status_category, description}]`. Read text never goes on a command line (`search-protocol.md` §3a). Every command ends with one `SYNC_RESULT {json}` line; exit 2 for a file, a state or a note that does not read, 1 when the note cannot be written. Stdlib only. Tests: `testing/change_sync_test.py` on the fictional Zorg fixtures (`testing/fixtures/change-sync/`).
+The state file holds what was read from Jira: `page {id, url, title, version}`, `feature_code`, `tasks: [{key, summary, status, status_category, description, labels}]` — `labels` since v4.28.0; a task without it was found by the feature's label. Read text never goes on a command line (`search-protocol.md` §3a). Every command ends with one `SYNC_RESULT {json}` line; exit 2 for a file, a state or a note that does not read, 1 when the note cannot be written. Stdlib only. Tests: `testing/change_sync_test.py` on the fictional Zorg fixtures (`testing/fixtures/change-sync/`).
 
 ## 11. Coverage
 
@@ -155,6 +158,7 @@ Since v4.24.0. «Покажи покриття вимог PROJ-1234.2», «як�
 | `trace_unwritten` | an open task's items are only in the note (a write that failed last time) — its `trace_task` is planned again |
 | `bad_answer` | an answer names an item the page does not have or has struck, a task already carrying other items, or a key that is not a task of the feature — not used |
 | `no_tasks` | the feature has no tasks yet |
+| `unlabelled` | a task under the Epic whose trace links this page has no feature label (since v4.28.0) — counted; the label proposed |
 
 **The answers.** For each `untraced` task the preview asks one question — which items it implements, or none of this page — never proposing items by the task's words. The PM's answers go to `coverage --answers` (a JSON object, key → item ids) and come back as the plan: a task not closed gets one `trace_task` (§6) — only its trace line, so a task in progress is not reworded and its description's edit is the PM's answer for that task (§5 rule kept: the text of the work does not change); a closed task is never edited — its answer lives in the note. One «так» covers the writes; then `trace` keeps every accepted answer in `traced` (§7) — its `--answers` is the same object without the keys `bad_answer` named, the written ones too, so a write that failed comes back as `trace_unwritten` and is planned again. Without a connector the trace lines are a list to paste by hand.
 

@@ -1,6 +1,6 @@
 ---
 name: requirements-creator
-version: 0.21.0
+version: 0.22.0
 description: Write, review or sync requirements with numbered FRs, incl. A/B-test and AI-feature specs. Not a concept/PRD (write-concept), not Jira tasks (task-creator). UA — «напиши вимоги», «вимоги до A/B-тесту», «синхронізуй вимоги з макетом», «покриття вимог».
 ---
 
@@ -322,7 +322,7 @@ The full procedure — the offer wording, the exact `design-bridge` parameters p
 
 IF vault_level > L0 AND vault sync_mode != "off":
 
-1. `vault_save({ type: "requirements", product: active_product, skill: "requirements-creator", skill_version: "0.21.0", tags: [feature area, platforms, subtype (default/ab-test/ai-feature)], content: final requirements document, related: [[source concept]], extra_frontmatter: { confluence_url (if published), subtype } })`
+1. `vault_save({ type: "requirements", product: active_product, skill: "requirements-creator", skill_version: "0.22.0", tags: [feature area, platforms, subtype (default/ab-test/ai-feature)], content: final requirements document, related: [[source concept]], extra_frontmatter: { confluence_url (if published), subtype } })`
 2. IF the source concept came from Vault — update it: add this artifact as `children` link.
 3. Display: "Saved to Vault: Requirements/{product}/…"
 
@@ -342,12 +342,12 @@ The full A1–A9 workflow lives in the skill-local `references/analyze-improve-m
 
 Carry a change from a grooming, a discussion, a design or the PM's words into the published page **and** the feature's Jira tasks, in one preview and one «так». Analyze & Improve checks the quality of the text; Sync applies a change that came from elsewhere. Read `references/change-sync-protocol.md` before the first step — it is the procedure; this section only orders it.
 
-1. **S1 — Read.** The page (`getConfluenceContent`, `detail: "full"`), the sources of the change (§2: the processed meeting, the frames named or listed in the note's `design_frames`, the page's comments, the chat), the feature's tasks by its label with their status category and description, and the note's field `change_sync` when the note exists.
+1. **S1 — Read.** The page (`getConfluenceContent`, `detail: "full"`), the sources of the change (§2: the processed meeting, the frames named or listed in the note's `design_frames`, the page's comments, the chat), the feature's tasks by its label or its Epic with their status category, description and labels (§3 «The tasks read», since v4.28.0), and the note's field `change_sync` when the note exists.
    A frame (since v4.25.0, §12): read now by the read-only Figma script (or `get_design_context` without the script tool), then `scripts/design_snapshot.py diff` with the page → its changes with their links and the items that quote them; the PM says which item each change touches; `first` → the change in words, and the frame's snapshot is taken at once (a local file).
    A prototype (since v4.26.0, §12 «A prototype»): an Atlassian artifact (`getArtifact` → its `downloadUrl`), an artifact of the host's own (read by its artifact read) or an HTML file, rendered offline in the session's browser; its states (the prototype's own switches, at widths 1200 and 390, named by the places of their options, never by their text) confirmed once by the PM; each state's rows by the protocol's extractor → `design_snapshot.py diff --artifact --state --render` with the page, the same way as a frame.
 2. **S2 — Draft.** The page with the changes applied by the numbering rules of §2; each changed row with its source. A change the sources do not support is not made.
 3. **S3 — Plan.** `scripts/change_sync.py plan` with the page, the draft and the state file (§10); `blocked` → name the finding and offer Analyze & Improve.
-4. **S4 — Preview** (§5): one message, the findings as questions, new tasks drafted by `task-creator`'s rules, the decision-log offer when a change is a decision. The gate of Step 4.5 runs on the changed rows only.
+4. **S4 — Preview** (§5): one message, the findings as questions, new tasks drafted by `task-creator`'s rules and checked by `scripts/task_dupes.py check` (`references/task-dupes-protocol.md`, since v4.28.0) — one already there is named, not created, the decision-log offer when a change is a decision. The gate of Step 4.5 runs on the changed rows only.
 5. **S5 — Write and record** (§6–§7): in the plan's order after «так»; then `change_sync.py record`, with the `pending` lines of what failed; each frame or prototype state read in S1 → `design_snapshot.py snapshot` (§12; `--note` when the note exists), so the next sync compares with the design as it is now. One next step in a line (§9).
 
 ## Mode: Coverage — Workflow (since v4.24.0)

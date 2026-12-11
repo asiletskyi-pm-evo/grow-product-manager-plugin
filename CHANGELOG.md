@@ -12,6 +12,38 @@ When a skill changes, its version is bumped independently. The plugin version is
 
 ---
 
+## v4.28.0 «Без дублів» (2026-12-11)
+
+**A task is never created twice.** The maintainer asked whether the plugin checks for duplicates before it creates a task. The epic chain did (v4.19.0, v4.26.1) and so did Sync for the items it plans; `task-creator` itself did not: it read the Epic's tasks only for their Components and Team, its «never create the same task twice» covered only a retry, and its Step 13 offered to «re-create» a task. A second run on the same requirements page made a second set of [FE] / [BE] / … tasks. A real BE task created on 2026-12-11 escaped a duplicate only because the coverage of its FR had been read by hand first.
+
+### Added
+
+- **`task-creator` Step 6a «What already exists»** (0.19.0) — before the field summary, the feature's tasks are read (`project = {PROJ} AND (parent = {Epic} OR labels = "{feature code}")`, every status; a task with no page — an action item, a backlog item — by two to four words of its summary) and the batch is checked against them. Its verdicts go into the Step 6b summary: `exists` named and not created, `partly` cut to the items no task carries, `twice` created once, `ask` one question per task in the same message, never a guess. Only what the check leaves is created in Step 7; a dry run shows the verdicts too.
+- **`scripts/task_dupes.py`** — the checker, stdlib only, read text from files only: a task of the same work type that carries every FR the draft names (its `## Requirements` trace line, or the note's `change_sync.traced` for a closed task) is `exists` — a closed one too, or several such tasks between them; some of them `partly`; the feature's task of that type with no trace, a summary of the same or a similar name, or the same items under another summary are `ask`. A team's tag before the work type and the Grooming / A/B Test qualifiers do not count. The PM's answers (`--answers`: a key or «new») resolve the questions. Writes nothing.
+- **`references/task-dupes-protocol.md`** — who runs it, what is read, the verdicts and the answers; validator **check 37** keeps the protocol, the script and the four files that cite it in one schema. Tests: `testing/task_dupes_test.py` (TC-dupes-4280).
+
+### Changed
+
+- **`task-creator` Step 13** — a task is fixed in place (fields, title, description, links), never created again; a new task in its place only on the user's word, with the old one named in the same preview.
+- **Sync and Coverage** (`requirements-creator` 0.22.0, `scripts/change_sync.py`) — the feature's tasks are read by its label **or** its Epic, with their labels: a task of another feature under the Epic is passed over, a task whose trace links the page but lacks the feature's label is the feature's — the new finding `unlabelled` proposes the label. Sync's `create_task` goes through `task_dupes.py check` before the preview. A state without labels reads as before.
+- **`meeting-processor`** (0.20.1) and **`focus-advisor`** (0.11.3) — an action item or a focus becomes a Jira task only through `task-creator` and its check, never a create of their own.
+
+### Files
+
+| File | Change |
+|---|---|
+| `scripts/task_dupes.py`, `references/task-dupes-protocol.md`, `testing/task_dupes_test.py` | new |
+| `skills/task-creator/SKILL.md` | 0.18.0 → 0.19.0: Step 6a, Step 7, Step 11, Step 13, dry run |
+| `skills/requirements-creator/SKILL.md` | 0.21.0 → 0.22.0: S1 reads by label or Epic, S4 checks new tasks |
+| `skills/meeting-processor/SKILL.md`, `references/chaining.md` | 0.20.0 → 0.20.1 |
+| `skills/focus-advisor/SKILL.md` | 0.11.2 → 0.11.3 |
+| `scripts/change_sync.py`, `references/change-sync-protocol.md`, `testing/change_sync_test.py` | the tasks read by the Epic, `unlabelled` |
+| `testing/validate-consistency.sh` | check 37 |
+
+### Backwards compatibility
+
+Nothing a user keeps changes. A Sync state file without `labels` reads as before. A run of `task-creator` now reads Jira once more before it creates; without a Jira read it creates nothing.
+
 ## v4.27.0 «Сповіщення» (2026-12-08)
 
 **Inside the CJM app, a place for what happened — and the app as the acceptance run on a Mac found it.** The run showed that a notification lives only while the app runs and only where macOS lets it through; the maintainer asked for one place inside the app that keeps them. Of four layouts (a Lazyweb report on the app's own screen) he picked the feed by day.

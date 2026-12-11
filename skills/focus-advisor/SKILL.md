@@ -1,6 +1,6 @@
 ---
 name: focus-advisor
-version: 0.11.2
+version: 0.11.3
 description: What to focus on today, this sprint or quarter — scans mail, calendar, Jira, metrics; recommends and chains. Not sprint planning (sprint-planning), not analysis (product-analysis). UA — «на чому сфокусуватись», «ранковий бриф», «розбери мою пошту», «чи все ок з метриками», «де великі можливості». EN — "what should I focus on".
 ---
 
@@ -82,7 +82,7 @@ For each focus: what, why now (signals with links), cost of delay (one sentence)
 **Your vault's audit (since v4.0.0, `references/context-protocol.md` §5s).** In `now` mode, with a context store and SHELL: a line of `ctx health` that begins `аудит вейлта` (⚠ — fixable findings waiting, open `CONFLICT:` marks since v0.11.2, or no audit for a month or ever) or `регіони зламані` (✋) goes into the brief as one line with `/grow-product-manager:context audit`; the brief never runs the normaliser and never writes a note. `headless=true`: the same line.
 
 ### Step 6 — PM chooses. Gate (skipped in headless)
-Per focus: **(a) chain** to the executing skill with prepared arguments; (b) create a task/reminder; (c) snooze with a date. Chain map:
+Per focus: **(a) chain** to the executing skill with prepared arguments; (b) create a task/reminder — a Jira task only through `task-creator`, whose Step 6a checks it against the tasks already there (`references/task-dupes-protocol.md`, since v4.28.0), never a create of this skill's own; (c) snooze with a date. Chain map:
 
 | Recommendation | Chain |
 |---|---|

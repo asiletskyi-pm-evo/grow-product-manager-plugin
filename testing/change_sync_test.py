@@ -21,6 +21,8 @@ Fictional «Zorg» feature PROJ-1234.2 (testing/fixtures/change-sync/) in a temp
   note, «none» silences untraced, a bad answer is unused; `trace` keeps the answers in `change_sync.traced` with the
   other fields, a later `record` keeps them, coverage and plan read them, an open task traced only there is planned
   again;
+- the tasks read by the Epic (v4.28.0): a task of another feature (its label, no trace to this page) is passed over;
+  one with this page's trace and no feature label is the feature's and `unlabelled`; a state without labels as before;
 - schema: check 34's check_protocol is clean on the tree and names a drift.
 Stdlib only; run from the repo root:
 
@@ -389,6 +391,29 @@ check("trace on a note of another page: a fresh record of this page, nothing of 
       'page_id: "900100"' in on and "900777" not in on and "page_version" not in on)
 rc, t5, _ = cov(st=st_closed_f, note=other)
 check("a record with no page_version still reads", not findings(t5, "untraced"))
+
+# ------------------------------------------------------------------ the tasks read by the Epic (v4.28.0)
+PAGE_URL = "https://zorg.example/wiki/spaces/SPACE/pages/900100/PROJ-1234.2"
+by_epic = [dict(t, labels=["PROJ-1234.2", "frontend"]) for t in STATE["tasks"][:3]] + [
+    {"key": "PROJ-1310", "summary": "[BE] Інша фіча епіка", "status": "To Do", "status_category": "new",
+     "labels": ["PROJ-1234.9", "backend"], "description": "Без рядка сліду."},
+    {"key": "PROJ-1311", "summary": "[BE] Створена вручну", "status": "To Do", "status_category": "new",
+     "labels": ["backend"], "description": "## Requirements\n\n[PROJ-1234.2](%s) — FR 4" % PAGE_URL}]
+st_epic = state(tasks=by_epic)
+rc, e1, _ = plan(st=st_epic)
+check("plan: a task of another feature under the Epic is passed over — not untraced, not touched",
+      rc == 0 and "PROJ-1310" not in [f.get("key") for f in e1["findings"]] and not ops(e1, key="PROJ-1310"), e1)
+check("plan: a task with this page's trace and no label is the feature's — unlabelled, and its item's change reaches it",
+      [f["key"] for f in findings(e1, "unlabelled")] == ["PROJ-1311"] and ops(e1, "edit_task", "PROJ-1311"), e1)
+rc, e2, _ = cov(st=st_epic)
+check("coverage: the same — PROJ-1311 counted and unlabelled, PROJ-1310 not a task of the feature",
+      [f["key"] for f in findings(e2, "unlabelled")] == ["PROJ-1311"]
+      and not any(f.get("key") == "PROJ-1310" for f in e2["findings"])
+      and any(x["key"] == "PROJ-1311" for r_ in e2["items"] if r_["id"] == "FR-4" for x in r_["tasks"]), e2)
+check("a state without labels reads as before (the tasks were found by the label)",
+      not findings(plan()[1], "unlabelled"))
+check("labels that are not a list of strings → exit 2",
+      plan(st=state(tasks=[dict(STATE["tasks"][0], labels="frontend")]))[0] == 2)
 
 # ------------------------------------------------------------------ schema
 errs = change_sync.check_protocol(ROOT)
