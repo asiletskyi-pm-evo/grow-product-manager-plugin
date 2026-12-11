@@ -2,13 +2,15 @@
 
 # Grow Product Manager
 
-**Version:** 4.27.0
+**Version:** 4.28.0
 
 AI assistant plugin for Product Managers. Integrates with Jira, Confluence, Figma, Tableau, and other tools to streamline product management workflows. Includes a Design Bridge that turns concepts, requirements, research, and hypotheses into brand-themed decks, prototypes, and handoffs with WCAG 2.1 AA a11y gates. All brand specifics (Design System, fonts, tokens, pptx templates) are read from your own `local-context.md` — the plugin ships no hardcoded brand assets.
 
 ---
 
 ## Overview
+
+**New in v4.28.0** — **«Без дублів»: a task is never created twice** (33 skills, 3 agents, 7 commands, 12 connectors, 5 hooks). `task-creator` read the Epic's tasks only for their Components and Team, so a second run on the same requirements page made a second set of tasks. Now Step 6a reads the feature's tasks — under the Epic or with the feature's label, every status — and checks each task of the batch against them by its work type and the FR its trace line names (`scripts/task_dupes.py`): one already there is named and not created, one partly there is cut to the rest, one that may be the same is a question in the same summary, never a guess. A task is fixed in place, never created again. Sync's new tasks go through the same check, Sync and Coverage find a task under the Epic that lost the feature's label (`unlabelled`), and meeting action items and focus tasks reach Jira only through `task-creator` (`references/task-dupes-protocol.md`).
 
 **New in v4.27.0** — **«Сповіщення» inside the CJM app, and the app as the acceptance run on a Mac found it** (33 skills, 3 agents, 7 commands, 12 connectors, 5 hooks). A module «Сповіщення» keeps what happened — a funnel stage that crossed a threshold, a colleague's edit, new data — by day, with an unread counter on the rail, «Позначити все прочитаним» and «Відкрити»; the installed app fills it on every update and on opening, for what came while it was closed, whether or not macOS shows the notification (`references/desktop-app-protocol.md` §10a). And the fixes of the acceptance run: the install button reads its state again and offers «Відкрити застосунок»; a mark of a colleague's edit stays on its row; the CJM app draws its own icon; the rail counts the funnel's critical stages; the badge and the menu-bar item are set again after a refusal; the protocol says what macOS adds (an installed app needs its own notifications allowed, or neither its notifications nor its badge show; §7). Shell 3 — the installed apps ask their permissions once more.
 
@@ -358,7 +360,7 @@ The plugin is used by more than IC Product Managers. A **role changes defaults, 
 
 ---
 
-### 6. Requirements Creator (v0.21.0)
+### 6. Requirements Creator (v0.22.0)
 
 **Description:** Create structured feature requirements or analyze and improve existing requirement documents using business analyst expertise. Since v4.20.0 the mode Sync carries a change from a grooming, a discussion or a design into the published page and the feature's Jira tasks in one preview: the delta of the numbered items with their sources, each task's write by its status, a closed task never edited. Since v4.24.0 the mode Coverage shows which numbered requirements and acceptance criteria have tasks and how far they are, and gives an old task its trace in one «так». Since v4.25.0 a design change comes from the Figma frame itself: the frame read now against the snapshot taken at the handoff or the last sync — texts changed, layers added, removed, moved — each change with its link, and the requirements that quote it as candidates for you to confirm. Since v4.26.0 the same for a prototype in an artifact or an HTML file: each of its states rendered offline and compared with the last snapshot.
 
@@ -372,7 +374,7 @@ The plugin is used by more than IC Product Managers. A **role changes defaults, 
 
 ---
 
-### 7. Task Creator (v0.18.0)
+### 7. Task Creator (v0.19.0)
 
 **Description:** Automatically create Jira tasks and issues from requirements, breaking down work into actionable engineering tasks.
 
@@ -381,6 +383,7 @@ The plugin is used by more than IC Product Managers. A **role changes defaults, 
 - Create Jira issues with proper fields and links
 - Estimate complexity and effort
 - Set up dependencies and sprint planning
+- Check the tasks already in Jira first — one already there is named, not created again (since v0.19.0)
 
 **Trigger phrases:** "create tasks for a feature", "create Jira issues" (inside an existing Epic; since v0.17.0 a missing Epic goes to `roadmap-architect` `onboard`, never created here)
 
@@ -417,7 +420,7 @@ The plugin is used by more than IC Product Managers. A **role changes defaults, 
 
 ---
 
-### 9. Meeting Processor (v0.20.0)
+### 9. Meeting Processor (v0.20.1)
 
 **Description:** Process meetings from any source to extract action items, decisions, and structured meeting reports with calendar context.
 
@@ -607,7 +610,7 @@ The plugin is used by more than IC Product Managers. A **role changes defaults, 
 
 ---
 
-### 20. Focus Advisor (v0.11.2) — NEW in v1.31.0, complete in v1.33.0
+### 20. Focus Advisor (v0.11.3) — NEW in v1.31.0, complete in v1.33.0
 
 **Description:** PM attention dispatcher — the 4th height of the suite, above structure/quarter/sprint. Scans the PM's context (sprint cycle position, calendar meetings needing preparation, important unanswered emails, open action items from recent meetings, Jira tails), ranks the signals, and recommends 1–3 focuses with reasons, cost of delay, and a chained next step. Recommends and chains — never executes another skill's work; the PM decides.
 
@@ -734,12 +737,12 @@ The second contour of the plugin: **manager → people → goals → communicati
 | Product Research | v0.17.2 | Competitive analysis, user research, market trends, UX benchmarking |
 | Brainstorm Features | v0.15.3 | Interactive feature ideation with ICE scoring + Debate mode (role-based adversarial discussion) |
 | Write Concept | v0.17.0 | Write product concept documents (PRDs) |
-| Requirements Creator | v0.21.0 | Create and analyze feature requirements |
-| Task Creator | v0.18.0 | Create Jira tasks from requirements |
+| Requirements Creator | v0.22.0 | Create and analyze feature requirements |
+| Task Creator | v0.19.0 | Create Jira tasks from requirements |
 | Diagram & Prototype Creator | v0.16.1 | Visualize concepts with diagrams, prototypes, infographics |
 | Flow Walkthrough | v0.6.2 | Walk a customer flow in the real product (web / desktop / iPhone-on-Mac / Android adb): evidence pack + report |
 | Product Landscape | v0.5.2 | Registry and map of competitor / adjacent / benchmark products: scan, discover, characterize, map, cross-product research |
-| Meeting Processor | v0.20.0 | Process meetings and extract action items |
+| Meeting Processor | v0.20.1 | Process meetings and extract action items |
 | Plugin Configurator | v2.17.4 | Configure plugin for your organization |
 | Knowledge Library | v0.11.0 | Manage curated knowledge sources and the tools registry |
 | Template Library | v0.3.4 | Manage multilingual artifact templates with per-product scope |
@@ -750,7 +753,7 @@ The second contour of the plugin: **manager → people → goals → communicati
 | Quarterly Planning | v0.8.3 | Quarterly roadmap with capacity gate and plan-vs-actual retro |
 | Sprint Planning | v0.6.4 | Sprint pre-planning: readiness, sequence violations, carryover risk, assignees |
 | Release Manager | v0.5.5 | Release the plugin repo: bump → validate → PR → Release → mirror sync → reach check, with pitfall guards |
-| Focus Advisor | v0.11.2 | PM attention dispatcher: daily / tactical / strategic focus briefs + live Focus Board; signals from calendar, mail, meetings, Jira, roadmap, goals; chains to executing skills |
+| Focus Advisor | v0.11.3 | PM attention dispatcher: daily / tactical / strategic focus briefs + live Focus Board; signals from calendar, mail, meetings, Jira, roadmap, goals; chains to executing skills |
 | Experiment Tracker | v0.6.3 | Experiment lifecycle registry: proposed → running → readout → decided, stale reminders, chains to product-analysis and decision-log |
 | Decision Log | v0.5.3 | ADR-style product decision records in vault Decisions/: log, search ("why did we…"), supersede |
 | Feedback Triage | v0.7.2 | Feedback stream → clustered themes with frequency × severity × trend scoring, pain ranking, hypothesis seeds + SH task-formulation step |
@@ -1182,5 +1185,5 @@ The Grow Product Manager plugin integrates with:
 For questions, issues, or feature requests, please refer to the plugin documentation or contact the plugin author.
 
 **Plugin Author:** Andrii Siletskyi  
-**Version:** 4.27.0  
+**Version:** 4.28.0  
 **Last Updated:** December 2026

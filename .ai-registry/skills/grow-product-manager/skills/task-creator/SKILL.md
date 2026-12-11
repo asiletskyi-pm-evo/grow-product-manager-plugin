@@ -1,6 +1,6 @@
 ---
 name: task-creator
-version: 0.18.0
+version: 0.19.0
 description: Create Jira tasks from requirements (usually a Confluence page) — FE/BE/Android/iOS/Design/Analytics breakdown inside an Epic. Not writing the requirements (requirements-creator). UA — «створи задачі для фічі», «розбий вимоги на задачі». EN — "break this spec into Jira tasks".
 ---
 
@@ -142,6 +142,10 @@ Before creating tasks, fetch project metadata to ensure correct field values:
    - Look at an existing task in the Epic to find the Team value/ID format
    - The Team field often requires a string ID (not an object) — a UUID with a numeric suffix, e.g. `"<team-uuid>-NN"`; take the value from local-context (`product.jira_team_id`) or from an existing task in the Epic
 
+### Step 6a: What already exists (since v4.28.0)
+
+Before the Step 6b summary, read the feature's tasks — `project = {PROJ} AND (parent = {Epic} OR labels = "{feature code}")`, every status; a task with no page (an action item from `meeting-processor`, a backlog item, a task from `focus-advisor`) by `summary ~` two to four words of its title — write the batch as the draft file (work type, title, the items its `## Requirements` line will name) and run `python3 scripts/task_dupes.py check --state <state> --draft <draft> [--note <note>]`; read text goes only into the files. The verdicts go into the 6b summary: `exists` named and not created, `partly` cut to `items_left`, `twice` created once, `ask` one question per task in the same message (the answers back as `--answers`, the check run again), `unlabelled` → the label proposed. Only the result's `create` list is created in Step 7; without SHELL the same rules by hand, said in one line; without a Jira read nothing is created. The procedure: `references/task-dupes-protocol.md`.
+
 ### Step 6b: Validate field values before creation
 
 **Before creating any tasks, review ALL field values that will be used.** For each field, apply this decision logic:
@@ -175,6 +179,7 @@ Before creating tasks, fetch project metadata to ensure correct field values:
 | Components | component-1, component-2 | From existing Epic tasks — please confirm |
 | Labels (common) | PROJ-1234.5 | From feature code |
 | Spec readiness | 5/6 — missing: out of scope | Requirements page (Step 1) — shown, not asked |
+| Already there | PROJ-… [BE] (FR 8, 9, in progress) — not created | Step 6a |
 | ... | ... | ... |
 
 Wait for user confirmation before proceeding to task creation.
@@ -193,7 +198,7 @@ For each selected work type, create a Jira issue with these fields:
 | **Components** | Matching Confluence page labels |
 | **Labels** | Work-type label + feature code (e.g. `PROJ-1234.5`) + `a/b_test` if applicable + `grooming` if grooming mode (FE/BE/Android/iOS only) |
 
-**How the fields go into `createJiraIssue` (Atlassian MCP v2, `references/integration-strategy.md` 1c):** `projectKey`, `summary`, `issueType` (the type's name from `references/task-format.md`), `parent` (the Epic key), `labels` (the full list) and `description` with `contentFormat: "markdown"` are top-level inputs; the Team field and the Components go into `additional_fields` — `{"<Team field name or customfield_N>": "<the team's id>", "components": [{"name": "<component>"}]}`; the Team field takes the team's **id** (`team.jira_team_id`, or the `value.id` of the Team field on an existing task of the Epic), and a team's name is refused as «a non-existing team». The Reporter is the connected user, which is the user this skill creates for: it is not sent on create (a project whose create screen has no Reporter refuses it), and Step 8 sets it only when the user's accountId differs from the connected account. Take the component names from `listJiraProjectComponents` (`executeRead`) when they are not on an existing task of the Epic. A field the create rejects comes back with `allowedValues` and a `repairHint`: correct that field and retry once; a field it still will not take goes to Step 8. Never create the same task twice — a rejected create created nothing, a create that answered with a key did.
+**How the fields go into `createJiraIssue` (Atlassian MCP v2, `references/integration-strategy.md` 1c):** `projectKey`, `summary`, `issueType` (the type's name from `references/task-format.md`), `parent` (the Epic key), `labels` (the full list) and `description` with `contentFormat: "markdown"` are top-level inputs; the Team field and the Components go into `additional_fields` — `{"<Team field name or customfield_N>": "<the team's id>", "components": [{"name": "<component>"}]}`; the Team field takes the team's **id** (`team.jira_team_id`, or the `value.id` of the Team field on an existing task of the Epic), and a team's name is refused as «a non-existing team». The Reporter is the connected user, which is the user this skill creates for: it is not sent on create (a project whose create screen has no Reporter refuses it), and Step 8 sets it only when the user's accountId differs from the connected account. Take the component names from `listJiraProjectComponents` (`executeRead`) when they are not on an existing task of the Epic. A field the create rejects comes back with `allowedValues` and a `repairHint`: correct that field and retry once; a field it still will not take goes to Step 8. Never create the same task twice — a rejected create created nothing, a create that answered with a key did; and never create a task Step 6a found already there (`exists`, `twice`), or one whose `ask` has no answer yet.
 
 #### Task title format:
 
@@ -322,7 +327,7 @@ Include:
 - Dependency chain visualization
 - Any issues encountered (fields that couldn't be set, etc.)
 - The Step 1 spec readiness line, or the concept pointer (since v3.9.0); a dropped eval-set task with its reason
-- A JQL link to view all created tasks: `parent={EpicKey} AND labels={FeatureCode} ORDER BY created DESC`
+- A JQL link to view all created tasks: `parent={EpicKey} AND labels={FeatureCode} ORDER BY created DESC`, and the tasks Step 6a found already there (`exists`, `partly`), each with its key and status
 
 ### Step 12: Post-creation verification
 
@@ -338,7 +343,7 @@ After presenting the results, proactively ask:
 
 > "Was everything created correctly? Is there anything to fix, add, or change?"
 
-- If the user requests changes — fix the tasks (edit, re-create, re-link as needed), present updated report
+- If the user requests changes — fix the tasks in place (edit the fields, the title, the description; re-link as needed) and present the updated report. A task is never created again to fix it: a wrong issue type is Step 8's edit or `convertJiraIssueHierarchy`; a new task in its place only on the user's word, with the old one named in the same preview and its closing or link said there (`references/task-dupes-protocol.md` §6)
 - If the user confirms — proceed
 
 **Self-improvement check** (after corrections are applied and confirmed): follow `references/self-improvement.md` — analyze whether the correction is a pattern, and if so propose a SKILL.md improvement (version bump + CHANGELOG).
@@ -349,13 +354,13 @@ After presenting the results, proactively ask:
 
 IF vault_level > L0 AND vault sync_mode != "off":
 
-1. `vault_save({ type: "task-breakdown", product: active_product, skill: "task-creator", skill_version: "0.18.0", tags: [feature area, platforms], content: created task list (keys, titles, work types, assignees) + epic link + requirements source, related: [[requirements artifact]], extra_frontmatter: { epic_key, jira_keys: [...] } })`
+1. `vault_save({ type: "task-breakdown", product: active_product, skill: "task-creator", skill_version: "0.19.0", tags: [feature area, platforms], content: created task list (keys, titles, work types, assignees) + epic link + requirements source, related: [[requirements artifact]], extra_frontmatter: { epic_key, jira_keys: [...] } })`
 2. Display: "Saved to Vault: Projects/task-breakdowns/{product}/…"
 
 ## Dry Run Mode
 
 If the user asks for a "dry run" / "test mode" / "simulation", go through the entire workflow but:
-- Don't actually create tasks in Jira
+- Don't actually create tasks in Jira; still run Step 6a (a read, not a write) and show its verdicts
 - Show what WOULD be created with all field values
 - Wait for user confirmation before executing for real
 
@@ -377,6 +382,7 @@ This skill can work together with **Write Concept / PRD** — if a PRD was just 
 - **`references/spec-readiness.md`** (skill-local) — Step 1 (since v3.9.0): source scope, where each of the six elements is found, the line, non-testable AC, AI-driven detection
 - **`references/task-format.md`** (skill-local) — Step 7 title variants with examples, work-type fields table (QA row since v3.9.0), A/B-test Analytics pair, AI-driven eval-set task
 - **`references/post-creation-verification.md`** (skill-local) — Step 12 (12a–12e): read-back, maker–checker check table, fix report, cross-task propagation
+- **`references/task-dupes-protocol.md`** — Step 6a (since v4.28.0): what is read, the verdicts (`new`, `exists`, `partly`, `ask`, `twice`), the answers, `scripts/task_dupes.py`
 - **`references/local-context-protocol.md`** — Step 0: how to read and use local-context.md (mandatory before any skill execution)
 - **`references/integration-strategy.md`** — MCP → Registry → Browser fallback chain (shared across all skills)
 - **`references/data-policy.md`** — data confidentiality policy

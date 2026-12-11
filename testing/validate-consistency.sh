@@ -772,6 +772,20 @@ else
   ok "design snapshot: change-sync-protocol.md §12, design_snapshot.py and the two skills agree"
 fi
 
+# --- 37. The check for tasks already there is one schema (v4.28.0) ---------------
+# A verdict, a result, a finding or a command added to task_dupes.py or to task-dupes-protocol.md alone would have
+# task-creator create on a verdict the protocol never names — a second task for one already in Jira. Also:
+# task-creator names the script, and change-sync-protocol.md, meeting-processor's chaining and focus-advisor cite
+# the protocol.
+DUPES_ERRS=$(python3 -c "import sys; sys.path.insert(0, 'scripts'); import task_dupes; print('\n'.join(task_dupes.check_protocol('.')))" 2>&1)
+if [ -n "$DUPES_ERRS" ]; then
+  while IFS= read -r line; do err "task dupes: $line"; done <<EOF
+$DUPES_ERRS
+EOF
+else
+  ok "task dupes: task-dupes-protocol.md, task_dupes.py and the four citing files agree"
+fi
+
 # --- 10. Component counts in README ------------------------------------------
 # "33 skills, 3 agents, …" lives in README alone since v3.20.0: the manifests'
 # description is one sentence with no counts (check 1). Grep every count.

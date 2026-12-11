@@ -33,12 +33,13 @@ STATES = ("in_sync", "changes", "pending", "blocked")
 KINDS = ("changed", "added", "removed", "renumbered")
 OPS = ("update_page", "edit_task", "comment_task", "create_task", "link_follow_up", "trace_task")
 FINDINGS = ("no_fr_table", "duplicate_id", "renumbered", "removed_shipped", "untraced", "other_page", "page_edited",
-            "ac_untraced", "no_tasks", "pending_gone")
+            "ac_untraced", "no_tasks", "pending_gone", "unlabelled")
 FIELDS = ("page_id", "page_version", "fr_sha", "pending", "traced", "recorded")
 COMMANDS = ("plan", "record", "coverage", "trace", "schema")
 COV_RESULTS = ("covered", "gaps", "blocked")       # coverage: the page as a whole
 COV_STATES = ("uncovered", "planned", "in_progress", "done", "removed")   # coverage: one item
-COV_FINDINGS = ("untraced", "other_page", "unknown_item", "removed_open", "trace_unwritten", "bad_answer", "no_tasks")
+COV_FINDINGS = ("untraced", "other_page", "unknown_item", "removed_open", "trace_unwritten", "bad_answer", "no_tasks",
+                "unlabelled")
 CATEGORIES = ("new", "indeterminate", "done")         # Jira's status categories: to do, in progress, done
 
 ISSUE_KEY = re.compile(r"^[A-Z][A-Z0-9]{0,19}-\d{1,9}$")
@@ -272,7 +273,11 @@ def load_state(path):
         cat = _str(t.get("status_category"), "tasks[%d].status_category" % i, 40)
         if cat and cat not in CATEGORIES:
             raise Bad("tasks[%d].status_category is not one of %s" % (i, "|".join(CATEGORIES)))
+        labels = t.get("labels")                         # absent: not read — the task was found by the label
+        if labels is not None and (not isinstance(labels, list) or not all(isinstance(x, str) for x in labels)):
+            raise Bad("tasks[%d].labels is not a list of strings" % i)
         out["tasks"].append({"key": key, "summary": _str(t.get("summary"), "tasks[%d].summary" % i),
+                             "labels": labels,
                              "status": _str(t.get("status"), "tasks[%d].status" % i, 60),
                              "status_category": cat or "indeterminate",
                              "description": _str(t.get("description"), "tasks[%d].description" % i, 100000)})
@@ -292,6 +297,24 @@ def trace(desc):
         if FR_REF.search(line):
             pages |= {a or b for a, b in PAGE_REF.findall(line)}
     return ids, pages
+
+
+def of_feature(t, st, pages, findings):
+    """Whether a task read by the Epic (`parent = …`, since v4.28.0) is this feature's: it carries the feature's label,
+    or its trace line links this page — then `unlabelled`, the label to add. A task with neither is another
+    feature's and is passed over in silence. A task whose labels were not read was found by the label."""
+    code = st["feature_code"]
+    if not code or t.get("labels") is None or code in t["labels"]:
+        return True
+    if st["page"]["id"] in pages:
+        findings.append({"finding": "unlabelled", "key": t["key"], "label": code})
+        return True
+    return False
+
+
+def feature_tasks(st, findings):
+    """The state with only this feature's tasks (of_feature)."""
+    return dict(st, tasks=[t for t in st["tasks"] if of_feature(t, st, trace(t["description"])[1], findings)])
 
 
 # ------------------------------------------------------------------ the record in the note
@@ -411,6 +434,7 @@ def plan(st, before_text, after_text, rec):
         actions.append({"op": "update_page", "page_id": page["id"],
                         "reasons": sorted({x["kind"] for x in d}, key=KINDS.index), "history_row": True})
 
+    st = feature_tasks(st, findings)
     affected = {x["id"]: x["kind"] for x in d if x["kind"] != "added"}
     per_task, traced, mine = {}, set(), []
     for t in st["tasks"]:
@@ -598,6 +622,7 @@ def coverage(st, page_text, rec, answers):
     noted = rec.get("traced", {}) if rec.get("page_id") == page["id"] else {}
     findings, actions, by_item, counts = [], [], {k: [] for k in its}, {"traced": 0, "untraced": 0, "other_page": 0,
                                                                          "not_on_page": 0}
+    st = feature_tasks(st, findings)
     for t in st["tasks"]:
         key, cat = t["key"], t["status_category"]
         ids, pages = trace(t["description"])
