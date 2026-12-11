@@ -33,11 +33,11 @@ A follow-up is the record of a meeting's outcomes that fixes **who** does **what
 
 Written communication that moves a task/question/problem toward resolution. Goal: write so the recipient can act (or answer to full satisfaction) with **minimal clarification** — ideally one message is enough.
 
-**Nine rules (condensed):**
+**Ten rules (condensed):**
 1. No bare "hi" — greeting and the question in one message.
 2. Lead with **TL;DR** — the first sentence carries the essence ("TL;DR: need budget approval of ₴15,000 for the new campaign by Jun 12").
 3. Precise terms — not "conversion" but "conversion from organic traffic to leads"; Gross/Net Revenue, Gross/Net Profit, EBITDA.
-4. Visual formatting — numbering, emoji, bold, paragraphs.
+4. Visual formatting for structure — numbering, paragraphs, a table where items are compared; bold for the one thing the recipient must not miss. Not decoration: a bold label on every item, an emoji in every heading or line read as text written by a model (`references/ai-tells.md` §3 D, since v4.29.0).
 5. End with a clear list of actions: what the recipient must do and by when. For each attachment: (a) what you expect (review/check/FYI), (b) 2–3 keywords of what it is. *"Softness is fine. Vagueness breeds inaction."* — if no action is needed, prefix **FYI**.
 6. When something only "seems" so — ask precisely to get an unambiguous answer ("Did you export the emails of **ALL** clients for **all time**?"). Question mark if it's a question; number multiple questions.
 7. If three messages don't resolve it — call a 3-minute meeting instead of chat ping-pong.
@@ -45,6 +45,10 @@ Written communication that moves a task/question/problem toward resolution. Goal
 9. Convey the essence with the necessary minimum — techniques:
    - **3W1H** (for setting/requesting): **What** to do · **When** (deadline) · **Why** (importance) · **How** (format/method).
    - **STAR** (for reporting done work): **Situation** · **Task** · **Action** · **Result** (with numbers).
+
+10. **A reply to someone who has the context** (since v4.29.0) — a thread, a ticket comment, an answer to a question: the decision or the answer comes first, then only the one fact the reader lacks and the link they need to act. The diagnosis, the proof and the background they already wrote go to the ticket or document that follows, not into the reply (`references/ai-tells.md`, `reexplain`).
+
+**Short is not always right.** Full sentences, never fragments, for: a security warning; an irreversible action and its confirmation; steps whose order a fragment could scramble; a question to the recipient or options to pick from — so the answer comes back right the first time; and a reader who is confused or asked twice. Then back to short.
 
 **CBI test used by skills:** *would the recipient answer without asking for clarification?* If not — tighten with TL;DR + 3W1H, add the question mark and the expected action.
 

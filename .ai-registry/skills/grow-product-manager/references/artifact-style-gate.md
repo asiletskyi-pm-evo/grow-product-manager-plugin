@@ -61,11 +61,13 @@ Paragraphs are allowed only for context, motivation, and conclusions — at most
 
 ## Gate 3 — Team language (terminology + style) — since v2.4.0
 
-The defect: AI-generated text reads stilted and uses terms the team does not use, causing misunderstandings in decks, concepts, requirements, and tasks. The cure lives in `knowledge-library` (glossary + style profile); this gate wires it into every artifact. Both parts degrade gracefully: no glossary and no style profile configured → Gate 3 silently skips.
+The defect: AI-generated text reads stilted and uses terms the team does not use, causing misunderstandings in decks, concepts, requirements, and tasks. The cure lives in `knowledge-library` (glossary + style profile); this gate wires it into every artifact. 3a and 3b degrade gracefully: no glossary and no style profile configured → they silently skip. **3c (since v4.29.0) needs neither** — the catalogue of AI tells (`references/ai-tells.md`) ships with the plugin, so a draft is checked for them from the first run.
 
 ### 3a. Style preamble — BEFORE generation (maker side)
 
 Before the maker starts writing the artifact, load the product's style profile (`~/.grow-pm/knowledge-library/style/{product_id}.md`, falling back to `style/_org.md`) and follow it while writing: tone and register, syntax rules, do/don't list, and — most powerful — imitate the reference fragments (few-shot). Controlled by `style_preamble: on|off` in the Terminology & Style config (default `on` when a profile exists).
+
+Since v4.29.0 the maker also reads the short list of `references/ai-tells.md` §2 — ten lines, with or without a profile — and writes so that none of it appears. Off only with `ai_tells: off`.
 
 ### 3b. Terminology + style lint — AFTER generation (checker side)
 
@@ -79,9 +81,22 @@ Apply replacements per `lint_mode` from the Terminology & Style config:
 
 Candidate terms: offer in one line to add as `status: candidate` to the glossary — never block the flow on it. Replacements never touch text inside quote marks (a verbatim quote), evidence-class words or labels, nor the `Altitude:` / `Confidence:` lines.
 
+### 3c. AI tells — AFTER generation (since v4.29.0)
+
+After 3b, whether or not a glossary exists, the draft is checked against the catalogue of `references/ai-tells.md` §3:
+
+1. **With SHELL** the maker writes the draft to a scratch file and runs `python3 scripts/ai_tells.py scan --text <file>`; its `AI_TELLS_RESULT` (the candidates, the verdict and `model_tells`) goes into the checker input as part of `lint`, next to the 3b payload. Without SHELL nothing is run and the checker walks §3 by reading (`ai-tells: by reading` in its findings).
+2. **The checker** (groundedness/language lens) confirms each candidate by `ai-tells.md` §4 — a strong tell at one sighting, a weak one only in company, never inside a quote, an evidence label, a template's fixed structure or the footer lines — and walks the `model` tells (`triad`, `same-opening`, `heading-echo`, `reexplain`, …) itself. Each confirmed tell is a `gate: 3` finding, `minor`, its `finding` opening with the tell's id (`ai-tell not-x-but-y: …`) and its `proposed_fix` one line of direction.
+3. **The maker** rewrites the sentence around its point (§4.4), never by swapping a word, and keeps every fact on the §4.3 list; the one re-check pass of the cycle covers the rewritten places — a fact lost in a rewrite is a Gate 1 / spot-check finding like any other.
+4. An `officialese` candidate comes from the seed list (`skills/knowledge-library/references/phrases-seed-uk.yaml`) and is always a suggestion with its `use`; an approved phrase of the user's own glossary wins over it, and `lint_mode: auto` never applies a seed pair.
+
+`ai_tells: on|off` in the Terminology & Style config (default `on`). An artifact in a language other than Ukrainian or English is checked by reading only.
+
 ### Gate report extension
 
-> "Гейт якості (checker): N виправлень (техвставки: X, формат: Y[, термінологія: Z][, футер: F — only when F > 0][, докази: E — only when E > 0]), спірних: W."
+> "Гейт якості (checker): N виправлень (техвставки: X, формат: Y[, термінологія: Z][, живість: L — only when L > 0][, футер: F — only when F > 0][, докази: E — only when E > 0]), спірних: W."
+
+`живість` counts the 3c tells fixed (since v4.29.0).
 
 ## Gate 4 — Judgment footer and evidence labels (since v3.5.0)
 
@@ -220,7 +235,7 @@ maker → checker → maker applies fixes → **one** re-check pass by the check
 For artifacts about to be **published** (Confluence page) or **materialized** (Jira issues), use **two checkers with distinct lenses** instead of one:
 
 - **(a) Form lens** — Gate 2 + template-structure conformance + Gate 4a (since v3.5.0);
-- **(b) Groundedness/language lens** — Gate 1 + spot-checking claims against the sources + Gate 3 lint findings (terminology and style) + Gate 4b (since v3.8.0).
+- **(b) Groundedness/language lens** — Gate 1 + spot-checking claims against the sources + Gate 3 lint findings (terminology and style) + Gate 3c AI tells (since v4.29.0) + Gate 4b (since v3.8.0).
 
 Two identical checkers add almost nothing over one; distinct perspectives catch distinct failure classes.
 
@@ -240,7 +255,7 @@ Optional `local-context.md` section (defaults apply when absent):
 - review_mode: subagent   # subagent (default) | inline | off
 ```
 
-Gate 3 reads its own keys (`lint_mode`, `style_preamble`) from the **Terminology & Style** section — schema in `skills/plugin-configurator/references/context-schema.md`.
+Gate 3 reads its own keys (`lint_mode`, `style_preamble`, since v4.29.0 `ai_tells`) from the **Terminology & Style** section — schema in `skills/plugin-configurator/references/context-schema.md`.
 
 `off` skips the maker–checker (the user opts out) — the T-5 self-checks of Gate 4 still run; `inline` forces the fallback mode without the subagent cost.
 
@@ -248,7 +263,7 @@ Gate 3 reads its own keys (`lint_mode`, `style_preamble`) from the **Terminology
 
 One line, attached to the draft presentation:
 
-> "Гейт якості (checker): N виправлень (техвставки: X, формат: Y[, термінологія: Z][, футер: F — only when F > 0][, докази: E — only when E > 0]), спірних: W."
+> "Гейт якості (checker): N виправлень (техвставки: X, формат: Y[, термінологія: Z][, живість: L — only when L > 0][, футер: F — only when F > 0][, докази: E — only when E > 0]), спірних: W."
 
 With the inline fallback, append the reduced-independence marker.
 

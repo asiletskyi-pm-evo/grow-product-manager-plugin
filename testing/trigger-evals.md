@@ -169,6 +169,9 @@ Collisions: knowledge-library (glossary/style) vs template-library vs plugin-con
 | K11 | annotate this screenshot with numbered markers | diagram-prototyper |
 | K12 | згенеруй hi-fi екран фічі на нашій дизайн-системі | design-bridge |
 | K13 | розбери скарги покупців за липень на теми | feedback-triage |
+| K14 | зроби цей текст живішим, він звучить як ChatGPT | knowledge-library |
+| K15 | прибери ознаки ШІ з цього абзацу | knowledge-library |
+| K16 | humanize this text, it reads like AI | knowledge-library |
 
 ### Group L — Commands stay out of auto-routing (added 2026-09-04, v2.5.0)
 

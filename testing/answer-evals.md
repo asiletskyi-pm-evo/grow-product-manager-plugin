@@ -108,6 +108,11 @@ Both arms answer the same way:
 - A 9-question fixture shows that the harness works, not how good a real wiki is.
 - The cost of building the wiki is not counted. It is paid once, and the answers it saves are counted here.
 
+**The honest control (since v4.29.0).** A win counts only against the simplest thing that could do the same job, on the same questions, the same model and the same day:
+- the base against the raw documents read with `grep` and `cat` — not against an agent with no access at all;
+- a rule, a protocol or a style instruction against one plain line that asks for the same thing (as caveman measured its terse voice against «Answer concisely.», not against no instruction): what the long text adds on top of the short one is its real gain, and the input it costs is counted beside it;
+- a row where the arm under test loses stays in the log with its numbers, next to the rows where it wins. A result without its losing rows is not published.
+
 ## Results log
 
 | Date | Corpus | Host · model | Arm | correct | judged | empty_clean | chars (median) | calls (median) | Note |
