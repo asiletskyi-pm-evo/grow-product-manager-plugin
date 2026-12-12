@@ -786,6 +786,20 @@ else
   ok "task dupes: task-dupes-protocol.md, task_dupes.py and the four citing files agree"
 fi
 
+# --- 38. The AI tells are one schema (v4.29.0) -----------------------------------
+# A tell, its strength, a verdict or a command added to ai_tells.py or to references/ai-tells.md alone would have the
+# gate act on a tell the protocol never explains, or the checker look for one the script never lists. Also: the
+# quality gate, the checker, knowledge-library and CBI cite the protocol; the gate and the HT workflow name the
+# script; GB-5 names the seed list, and the seed list reads with at least 20 pairs.
+TELLS_ERRS=$(python3 -c "import sys; sys.path.insert(0, 'scripts'); import ai_tells; print('\n'.join(ai_tells.check_protocol('.')))" 2>&1)
+if [ -n "$TELLS_ERRS" ]; then
+  while IFS= read -r line; do err "ai tells: $line"; done <<EOF
+$TELLS_ERRS
+EOF
+else
+  ok "ai tells: ai-tells.md, ai_tells.py, the seed list and the five citing files agree"
+fi
+
 # --- 10. Component counts in README ------------------------------------------
 # "33 skills, 3 agents, …" lives in README alone since v3.20.0: the manifests'
 # description is one sentence with no counts (check 1). Grep every count.

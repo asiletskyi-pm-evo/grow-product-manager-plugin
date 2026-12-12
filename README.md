@@ -2,13 +2,15 @@
 
 # Grow Product Manager
 
-**Version:** 4.28.0
+**Version:** 4.29.0
 
 AI assistant plugin for Product Managers. Integrates with Jira, Confluence, Figma, Tableau, and other tools to streamline product management workflows. Includes a Design Bridge that turns concepts, requirements, research, and hypotheses into brand-themed decks, prototypes, and handoffs with WCAG 2.1 AA a11y gates. All brand specifics (Design System, fonts, tokens, pptx templates) are read from your own `local-context.md` — the plugin ships no hardcoded brand assets.
 
 ---
 
 ## Overview
+
+**New in v4.29.0** — **«Живий текст»: drafts without the tells of AI-written text** (33 skills, 3 agents, 7 commands, 12 connectors, 5 hooks). Gate 3 checked a draft's language only against a team glossary, so with none it checked nothing, and the seed list of officialese its Glossary Build promised was never shipped. Now `references/ai-tells.md` holds 25 tells in Ukrainian and English, built on blader/humanizer's catalogue and rewritten for product documents: a contrast with a claim nobody made, a closing line that repeats, a run-up before the point, dressed-up significance, an unnamed authority, a bold label on every item, chat left in the text, a reply that re-explains what its reader knows, and officialese. The maker reads a ten-line short list before writing; Gate 3c runs on every draft with or without a glossary — `scripts/ai_tells.py` lists the candidates, the checker confirms them and walks the tells only a reader sees, and a rewrite never loses a number, a name, an FR id or a negation. `knowledge-library` gets the mode «Живий текст» («зроби текст живішим»): a pasted text or a file comes back as a first rewrite, the tells that survived and the final version. The seed list of 55 officialese pairs (`phrases-seed-uk.yaml`) ships; CBI gains the rule for a reply to someone who has the context and says when short is wrong; the answer evals gain the honest control.
 
 **New in v4.28.0** — **«Без дублів»: a task is never created twice** (33 skills, 3 agents, 7 commands, 12 connectors, 5 hooks). `task-creator` read the Epic's tasks only for their Components and Team, so a second run on the same requirements page made a second set of tasks. Now Step 6a reads the feature's tasks — under the Epic or with the feature's label, every status — and checks each task of the batch against them by its work type and the FR its trace line names (`scripts/task_dupes.py`): one already there is named and not created, one partly there is cut to the rest, one that may be the same is a question in the same summary, never a guess. A task is fixed in place, never created again. Sync's new tasks go through the same check, Sync and Coverage find a task under the Epic that lost the feature's label (`unlabelled`), and meeting action items and focus tasks reach Jira only through `task-creator` (`references/task-dupes-protocol.md`).
 
@@ -472,7 +474,7 @@ The plugin is used by more than IC Product Managers. A **role changes defaults, 
 
 ---
 
-### 11. Knowledge Library (v0.11.0)
+### 11. Knowledge Library (v0.12.0)
 
 **Description:** Manage a local, curated library of knowledge sources including articles, benchmarks, research, and competitive intelligence with trust scoring and categorization.
 
@@ -483,6 +485,7 @@ The plugin is used by more than IC Product Managers. A **role changes defaults, 
 - Multi-mode search capability
 - Categorization by topic and type
 - Service skill for CJM enrichment
+- «Живий текст»: a text rewritten without the tells of AI writing and officialese, every fact kept (since v0.12.0)
 
 **Search Modes:**
 - Local library search
@@ -744,7 +747,7 @@ The second contour of the plugin: **manager → people → goals → communicati
 | Product Landscape | v0.5.2 | Registry and map of competitor / adjacent / benchmark products: scan, discover, characterize, map, cross-product research |
 | Meeting Processor | v0.20.1 | Process meetings and extract action items |
 | Plugin Configurator | v2.17.4 | Configure plugin for your organization |
-| Knowledge Library | v0.11.0 | Manage curated knowledge sources and the tools registry |
+| Knowledge Library | v0.12.0 | Manage curated knowledge sources and the tools registry |
 | Template Library | v0.3.4 | Manage multilingual artifact templates with per-product scope |
 | Design Bridge | v0.13.0 | Orchestrate brand-themed decks, prototypes, handoffs, and research enrichment (brand config in `local-context.md`) |
 | Product Reporter | v0.12.3 | Operational Jira reports (sprint plan/review, quarter review, initiative status, member review) + goal-report (3T5F) mode — renamed from team-ops-reporter |
@@ -1185,5 +1188,5 @@ The Grow Product Manager plugin integrates with:
 For questions, issues, or feature requests, please refer to the plugin documentation or contact the plugin author.
 
 **Plugin Author:** Andrii Siletskyi  
-**Version:** 4.28.0  
+**Version:** 4.29.0  
 **Last Updated:** December 2026

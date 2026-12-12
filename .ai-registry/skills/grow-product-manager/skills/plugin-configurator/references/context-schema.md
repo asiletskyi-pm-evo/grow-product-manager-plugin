@@ -383,6 +383,7 @@ Read by `product-landscape`. Per product, `category` is the store genre or a fre
 #### Settings
 - lint_mode: suggest        # suggest | auto | off — how Gate 3 applies glossary replacements
 - style_preamble: on        # on | off — load the style profile before generating artifacts
+- ai_tells: on              # on | off — check drafts for AI tells (references/ai-tells.md, Gate 3c; since v4.29.0)
 #### Extraction Sources (per product)
 - confluence_space: SPACE
 - jira_project: PROJ

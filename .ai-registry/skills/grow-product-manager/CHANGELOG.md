@@ -12,6 +12,42 @@ When a skill changes, its version is bumped independently. The plugin version is
 
 ---
 
+## v4.29.0 «Живий текст» (2026-12-11)
+
+**Drafts without the tells of AI-written text.** The maintainer asked what two outside projects — blader/humanizer (a skill that rewrites AI-sounding prose, MIT) and JuliusBrussee/caveman (a terse voice and a proxy that shrinks what an agent reads) — have that the plugin lacks. The comparison found the plugin had the mechanism and not the content: Gate 3 checked a draft's language only against a team glossary, so with no glossary it checked nothing, the style profile's «AI anti-patterns» section started empty, and Glossary Build step GB-5 offered «the built-in seed list of officialese» that was never in the repository. Caveman's voice measured 3% shorter than a plain «Answer concisely.», and its proxy, cloud routing and telemetry send text outside the session (`references/data-policy.md`), so two of its rules came over and nothing else.
+
+### Added
+
+- **`references/ai-tells.md`** — 25 tells of AI-written text in Ukrainian and English, in seven groups: staging instead of stating, rhythm by rule, inflation and borrowed authority, formatting by rule, leftovers from the chat, writing for the wrong reader, and Ukrainian officialese. Each is `strong` (acted on at one sighting) or `weak` (only with another tell in its paragraph); the Ukrainian copula dash is grammar and stays. A ten-line short list for the maker (§2), how to act (§4): never inside a quote, code, an evidence label, a template's fixed structure or the footer lines; a rewrite keeps every number, unit, date, name, FR/AC id, link, quote and negation; the sentence is rewritten around its point, never a word swapped.
+- **`scripts/ai_tells.py`** — `scan --text FILE` lists the candidates a script can see with their line, whether they act and, for officialese, what to write instead; the verdict `clean` / `weak` / `act`; `model_tells` — the six tells only a reader judges. Read text from files only, stdlib only, writes nothing. Tests: `testing/ai_tells_test.py` (TC-tells-4290).
+- **`skills/knowledge-library/references/phrases-seed-uk.yaml`** — the seed list GB-5 promised: 55 pairs, `*` for any ending («здійсн* аналіз*» → «проаналізувати», «у рамках» → «під час», «юзер*» → «користувач»). A seed pair is always a suggestion; only a pair the user approved into their glossary can be applied automatically.
+- **Gate 3c** (`references/artifact-style-gate.md`) — after 3b, with or without a glossary: the maker runs the scan (with SHELL), the checker's groundedness/language lens confirms each candidate and walks the reader's tells (`agents/artifact-checker.md` and its Codex port), the maker rewrites, the one re-check pass covers the rewritten places. The gate report gains `живість: L`. The maker reads the short list at 3a. `ai_tells: on|off` in Terminology & Style (default `on`).
+- **`knowledge-library` mode «Живий текст»** (0.12.0, workflow HT-1..HT-5 in `glossary-workflows.md`) — «зроби текст живішим», «прибери ознаки ШІ», "humanize this text": a pasted text or a file comes back as the first rewrite, the tells that survived and the final version; a file is written on the user's «так», its code, frontmatter, data and links untouched; another skill gets the final text only. A quote or a source's words are never rewritten.
+- **Validator check 38** — the catalogue, its strengths, the verdicts and the commands agree between the protocol and the script; the gate, the checker, `knowledge-library` and CBI cite the protocol; the seed list reads with at least 20 pairs.
+
+### Changed
+
+- **CBI** (`references/communication-frameworks.md`) — rule 4: formatting for structure, not decoration (a bold label on every item, an emoji in every line read as AI text); rule 10: a reply to someone who has the context leads with the decision and the one fact they lack; and when short is wrong — a security warning, an irreversible action, ordered steps, a question with options, a confused reader.
+- **Answer evals** (`testing/answer-evals.md`) — the honest control: a gain counts against the simplest thing that does the same job, and the rows where the arm loses are published with the rest.
+- **GB-5** names the seed list and copies an approved pair with its `*` endings; GL-2 leaves the AI tells to Gate 3c.
+
+### Files
+
+| File | Change |
+|---|---|
+| `references/ai-tells.md`, `scripts/ai_tells.py`, `testing/ai_tells_test.py`, `skills/knowledge-library/references/phrases-seed-uk.yaml` | new |
+| `references/artifact-style-gate.md` | Gate 3a short list, Gate 3c, `живість` in the report line, lens (b) |
+| `agents/artifact-checker.md`, `.codex/agents/artifact-checker.toml` | the groundedness lens reads the scan and walks §3 |
+| `skills/knowledge-library/SKILL.md`, `references/glossary-workflows.md` | 0.11.0 → 0.12.0: mode «Живий текст» (HT), GB-5 seed list, `ai_tells` key |
+| `skills/plugin-configurator/references/context-schema.md` | `ai_tells` in Terminology & Style |
+| `references/communication-frameworks.md` | CBI rules 4 and 10, when short is wrong |
+| `testing/answer-evals.md` | the honest control |
+| `testing/validate-consistency.sh` | check 38 |
+
+### Backwards compatibility
+
+Nothing a user keeps changes. A draft now gets one more finding class in the checker's report, and its gate report line shows `живість` when a tell was fixed; `ai_tells: off` turns both off. The seed list never rewrites text on its own. The examples shipped with the skills keep their bold field labels and status marks: they are template structure, which §4 exempts.
+
 ## v4.28.0 «Без дублів» (2026-12-11)
 
 **A task is never created twice.** The maintainer asked whether the plugin checks for duplicates before it creates a task. The epic chain did (v4.19.0, v4.26.1) and so did Sync for the items it plans; `task-creator` itself did not: it read the Epic's tasks only for their Components and Team, its «never create the same task twice» covered only a retry, and its Step 13 offered to «re-create» a task. A second run on the same requirements page made a second set of [FE] / [BE] / … tasks. A real BE task created on 2026-12-11 escaped a duplicate only because the coverage of its FR had been read by hand first.
