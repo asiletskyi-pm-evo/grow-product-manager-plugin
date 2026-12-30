@@ -162,6 +162,17 @@ skills:
         - Members
     settings:
       - People
+  hypothesis-bank:
+    search_types:
+      - hypothesis
+      - decision
+      - ab-test-results
+      - cjm-analysis
+    product:
+      fields:
+        - Description
+        - Jira Project Key
+        - Confluence Space
   knowledge-library:
     search_types:
       - knowledge-source

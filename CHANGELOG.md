@@ -12,6 +12,50 @@ When a skill changes, its version is bumped independently. The plugin version is
 
 ---
 
+## v4.30.0 «Банк гіпотез» (2026-12-30)
+
+**Every hypothesis in one place, with the decision on it and what it became.** The maintainer asked for the whole process of working with hypotheses: forming a bank, processing it, tracking execution, rejecting, documenting the decision on each, and starting the researches tied to them — and to decide whether it belongs in the existing skills or in a new one. The plugin produced hypotheses in four skills (`brainstorm-features`, `cjm-research`, `product-research`, `feedback-triage`) and followed a test in `experiment-tracker`, but nothing held them between the two: a hypothesis lived in the document that wrote it, a rejection left no trace, and the same idea came back a quarter later as new. A team was building that middle by hand — a backlog of several hundred rows with statuses, a page per hypothesis, a decision session per sprint. It is a state of its own, with its own owner, so it is a new skill, the way `experiment-tracker` owns the state of a test: the producers hand rows over, the builders take a hypothesis on, and neither keeps the bank.
+
+### Added
+
+- **`hypothesis-bank`** (0.1.0, Product contour) — one bank per product, nine modes: `status`, `intake`, `import`, `decide`, `research`, `promote`, `sync`, `place`, `page`, and a headless weekly `sync`. Every write to the bank is a dry run, a preview and one «так»; the scheduled run writes only the derived statuses of the local bank.
+- **`scripts/hypothesis_bank.py`** — the engine, stdlib only, read text from files only, `BANK_RESULT` as its last line. `add` checks a batch against the bank (`new`, `exists` with the status and the reason, `ask` for a similar title, `refused` without a title or a source, `twice` inside a batch; `--legacy` keeps the statuses of an old list); `decide` applies the team's decisions and refuses a rejection without a reason and its class, a deferral without a day, a duplicate of an unknown id; `link` records the epic, the tasks, the pages, the flag, the experiment, the result and a research; `sync` derives `planned` / `in_progress` / `shipped` from the tasks' status categories and names a conflict with a person's deferral or rejection instead of overwriting it; `place-set`, `place-rows`, `take` and `rows` keep the team's place — rows to add and cells to change, never a delete; `queue` orders what waits by ICE across its scales; `stale` gives five signals; `summary`, `page`, `schema`. A contact or a secret met in read text is hidden before it reaches a row or a page. The previous version of the bank is kept beside it.
+- **`references/hypothesis-bank-protocol.md`** — the record and its fields, the seven statuses and who sets each, intake, a decision and its eight reason classes, a research and its six kinds, tracking, the team's place, the way from a hypothesis to a feature, the script, and what never happens. Validator **check 39** keeps the protocol and the script in one schema and the eight citing files citing it.
+- **The team's place** — a Confluence database (read as CSV: the fields, the views, the entries — measured 2026-12-30), a Confluence page with the bank as a table, or another place by `artifact-publishing.md`. A status the team changes there is a decision checked by the same rules; a derived status typed by hand is named and not taken.
+- **A page per hypothesis**, titled `{id} - {title}`, with the statement, the source, the evidence, what is missing, the researches, the decision and what came next. A taken hypothesis gets a feature page of its own that links back, or — on the team's word — its page grows into the requirements and moves under the epic.
+- Tests: `testing/hypothesis_bank_test.py` on a fictional bank (TC-bank-4300), fixtures in `testing/fixtures/hypothesis-bank/`; trigger evals Group AH.
+
+### Changed
+
+- **`brainstorm-features`** (0.15.4), **`cjm-research`** (0.22.1), **`product-research`** (0.17.3), **`feedback-triage`** (0.7.3), **`meeting-processor`** (0.20.2) — offer the bank's intake for the hypotheses a run produced; `product-research` also returns a finding for the hypothesis it was started for.
+- **`experiment-tracker`** (0.7.0) — `register` takes a bank id as the hypothesis and hands its own id back; `decide` returns the verdict and the decision to the bank as the hypothesis's result. A lost test puts the hypothesis on the next decision session; the tracker sets no bank status.
+- **`decision-log`** (0.5.4) — takes a hypothesis decision that deserves a full record; the bank keeps the one-line reason and the record's link.
+- **`focus-advisor`** (0.11.4), `references/focus-signals.md` — the bank's signals are a tactical collector and route to `hypothesis-bank`.
+- **`task-creator`** (0.19.1), `task-format.md` — a task of a feature that came from a hypothesis ends its `## Why` with the hypothesis line, and the created keys go back to the bank.
+- **`requirements-creator`** (0.22.1), `publishing-destinations.md` — requirements written from a hypothesis open with its origin line; publishing into the hypothesis page only when the user asks.
+- **`references/integration-strategy.md` 1c** — the database read and write, a page's new title and `moveConfluenceContent`, each marked measured or not; `getConfluenceContent` takes `contentId` / `contentUrl` by the tool's schema on 2026-12-30 (the row said `content_id`, as measured on 2026-10-29).
+
+### Files
+
+| File | Change |
+|---|---|
+| `skills/hypothesis-bank/SKILL.md`, `references/hypothesis-bank-protocol.md`, `scripts/hypothesis_bank.py`, `testing/hypothesis_bank_test.py`, `testing/fixtures/hypothesis-bank/` | new |
+| `skills/brainstorm-features/SKILL.md`, `skills/cjm-research/SKILL.md`, `skills/product-research/SKILL.md`, `skills/feedback-triage/SKILL.md`, `skills/meeting-processor/SKILL.md` + `references/chaining.md` | 0.15.3 → 0.15.4, 0.22.0 → 0.22.1, 0.17.2 → 0.17.3, 0.7.2 → 0.7.3, 0.20.1 → 0.20.2: the hand-over to the bank |
+| `skills/experiment-tracker/SKILL.md`, `skills/decision-log/SKILL.md` | 0.6.3 → 0.7.0, 0.5.3 → 0.5.4 |
+| `skills/focus-advisor/SKILL.md`, `references/focus-signals.md` | 0.11.3 → 0.11.4: the bank's signals |
+| `skills/task-creator/SKILL.md` + `references/task-format.md`, `skills/requirements-creator/SKILL.md` + `references/publishing-destinations.md` | 0.19.0 → 0.19.1, 0.22.0 → 0.22.1 |
+| `references/persistent-storage.md`, `references/host-profiles.md`, `references/context-manifest.yaml`, `references/vault-protocol.md`, `skills/plugin-configurator/references/context-schema.md`, `testing/host-matrix.md` | the new skill's storage, mirror, host row, context entry |
+| `references/integration-strategy.md` | 1c: database, title, move, the read's input names |
+| `testing/validate-consistency.sh`, `testing/trigger-evals.md`, `testing/test-cases.md`, `AGENTS.md`, `README.md` | check 39, Group AH, TC-bank-4300, the map, 34 skills |
+
+### Not measured
+
+A write into a Confluence database, a page's rename through `title` and `moveConfluenceContent` are written from the tools' schemas and the database guide as read on 2026-12-30; none was sent to a live site. The protocol says so where each is used: the first database write of a run is read back and compared, and a refused rename or move leaves the page where it is and tells the user. The live routing of Group AH is not run.
+
+### Backwards compatibility
+
+Nothing a user keeps changes. The skills that produce hypotheses gain one offer at their end — to keep the run's hypotheses in the bank; a «ні» changes nothing, and no bank is created before the first «так». The vault's `hypothesis` artifacts and their `hypothesis_status` stay as they are: the bank is a separate file, and `status` offers intake for the artifacts it does not hold. `experiment-tracker`'s registry is unchanged; `hypothesis_ref` may now hold a bank id.
+
 ## v4.29.0 «Живий текст» (2026-12-11)
 
 **Drafts without the tells of AI-written text.** The maintainer asked what two outside projects — blader/humanizer (a skill that rewrites AI-sounding prose, MIT) and JuliusBrussee/caveman (a terse voice and a proxy that shrinks what an agent reads) — have that the plugin lacks. The comparison found the plugin had the mechanism and not the content: Gate 3 checked a draft's language only against a team glossary, so with no glossary it checked nothing, the style profile's «AI anti-patterns» section started empty, and Glossary Build step GB-5 offered «the built-in seed list of officialese» that was never in the repository. Caveman's voice measured 3% shorter than a plain «Answer concisely.», and its proxy, cloud routing and telemetry send text outside the session (`references/data-policy.md`), so two of its rules came over and nothing else.

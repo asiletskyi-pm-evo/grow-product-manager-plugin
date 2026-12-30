@@ -1,7 +1,7 @@
 ---
 name: focus-advisor
-version: 0.11.3
-description: What to focus on today, this sprint or quarter — scans mail, calendar, Jira, metrics; recommends and chains. Not sprint planning (sprint-planning), not analysis (product-analysis). UA — «на чому сфокусуватись», «ранковий бриф», «розбери мою пошту», «чи все ок з метриками», «де великі можливості». EN — "what should I focus on".
+version: 0.11.4
+description: What to focus on today, this sprint or quarter — scans mail, calendar, Jira, metrics. Not sprint planning (sprint-planning), not analysis (product-analysis). UA — «на чому сфокусуватись», «ранковий бриф», «розбери мою пошту», «чи все ок з метриками», «де великі можливості». EN — "what should I focus on".
 ---
 
 # Focus Advisor
@@ -93,6 +93,7 @@ Per focus: **(a) chain** to the executing skill with prepared arguments; (b) cre
 | Open action items from meetings | meeting-processor |
 | Feature blocking next sprint lacks requirements | requirements-creator |
 | Stale backlog / blurred focuses | brainstorm-features / quarterly-planning `refresh` |
+| A hypothesis bank signal — a revisit date reached, taken with no task, a research running long, shipped with no result, high ICE undecided (since v4.30.0) | hypothesis-bank (`status` — it names the action for each signal) |
 | Roadmap drift beyond threshold | project-planning `replan` |
 | A/B test waiting for a decision | experiment-tracker `readout` (it owns test state and chains onward to product-analysis for the readout, then decision-log) |
 | Decision revisit-by date reached | decision-log (`revisit` — the decision said "re-examine by this date") |

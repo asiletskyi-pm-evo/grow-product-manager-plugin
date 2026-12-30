@@ -2,13 +2,15 @@
 
 # Grow Product Manager
 
-**Version:** 4.29.0
+**Version:** 4.30.0
 
 AI assistant plugin for Product Managers. Integrates with Jira, Confluence, Figma, Tableau, and other tools to streamline product management workflows. Includes a Design Bridge that turns concepts, requirements, research, and hypotheses into brand-themed decks, prototypes, and handoffs with WCAG 2.1 AA a11y gates. All brand specifics (Design System, fonts, tokens, pptx templates) are read from your own `local-context.md` — the plugin ships no hardcoded brand assets.
 
 ---
 
 ## Overview
+
+**New in v4.30.0** — **«Банк гіпотез»: every hypothesis in one place, with the decision on it and what it became** (34 skills, 3 agents, 7 commands, 12 connectors, 5 hooks). Hypotheses used to end where they were written — a research page, a brainstorm, a CJM report, an old list of ideas — and nobody could say which of them the team had decided on, why one was not taken, or which feature another became. The new skill **`hypothesis-bank`** keeps one bank per product. **Intake**: hypotheses from `brainstorm-features`, `cjm-research`, `product-research`, `feedback-triage`, a meeting or an old list are checked against the bank first — the same idea is named with its status (a rejected one with its reason), a similar one is a question, a row with no source is refused. **Decision sessions**: the first queue by ICE, the team says take, defer or reject, and a deferral without a day or a rejection without a reason is asked, never filled in. **Research**: one started for a hypothesis is recorded with its kind and comes back as a one-line finding for the next session. **Tracking**: `planned`, `in progress` and `shipped` are derived from the linked Jira tasks and never overwrite a person's decision; the signals name what is stuck — a revisit day reached, taken with no task, shipped with no result. **The team's place**: the bank as a Confluence database or page, and the statuses the team changes there come back only through one preview and one «так». **To a feature**: a page per hypothesis, and a taken one goes to the epic chain, `requirements-creator`, `task-creator` or `experiment-tracker` with its id, so every task names where it came from and the test's result returns to the bank. Nothing is ever deleted. The engine is `scripts/hypothesis_bank.py` (`references/hypothesis-bank-protocol.md`, validator check 39); a weekly scheduled sync writes only the derived statuses of the local bank. A live write into a Confluence database, a page's rename and its move are written by the tool's schema and not measured on a live site yet.
 
 **New in v4.29.0** — **«Живий текст»: drafts without the tells of AI-written text** (33 skills, 3 agents, 7 commands, 12 connectors, 5 hooks). Gate 3 checked a draft's language only against a team glossary, so with none it checked nothing, and the seed list of officialese its Glossary Build promised was never shipped. Now `references/ai-tells.md` holds 25 tells in Ukrainian and English, built on blader/humanizer's catalogue and rewritten for product documents: a contrast with a claim nobody made, a closing line that repeats, a run-up before the point, dressed-up significance, an unnamed authority, a bold label on every item, chat left in the text, a reply that re-explains what its reader knows, and officialese. The maker reads a ten-line short list before writing; Gate 3c runs on every draft with or without a glossary — `scripts/ai_tells.py` lists the candidates, the checker confirms them and walks the tells only a reader sees, and a rewrite never loses a number, a name, an FR id or a negation. `knowledge-library` gets the mode «Живий текст» («зроби текст живішим»): a pasted text or a file comes back as a first rewrite, the tells that survived and the final version. The seed list of 55 officialese pairs (`phrases-seed-uk.yaml`) ships; CBI gains the rule for a reply to someone who has the context and says when short is wrong; the answer evals gain the honest control.
 
@@ -288,7 +290,7 @@ The plugin is used by more than IC Product Managers. A **role changes defaults, 
 
 ## Skills
 
-### 1. CJM Research (v0.22.0)
+### 1. CJM Research (v0.22.1)
 
 **Description:** Customer Journey Map (CJM) pipeline orchestrator with 6 specialized modes for analyzing customer experiences and identifying growth opportunities.
 
@@ -323,7 +325,7 @@ The plugin is used by more than IC Product Managers. A **role changes defaults, 
 
 ---
 
-### 3. Product Research (v0.17.2)
+### 3. Product Research (v0.17.3)
 
 **Description:** Conduct competitive analysis, user research, market research, and UX benchmarking with Knowledge Library integration for data-backed insights.
 
@@ -337,7 +339,7 @@ The plugin is used by more than IC Product Managers. A **role changes defaults, 
 
 ---
 
-### 4. Brainstorm Features (v0.15.3)
+### 4. Brainstorm Features (v0.15.4)
 
 **Description:** Interactive brainstorming for product features and growth opportunities with ICE scoring and CJM hypothesis generation. Hosts Debate mode — a role-based adversarial discussion over an evidence pack (`references/debate-protocol.md`).
 
@@ -362,7 +364,7 @@ The plugin is used by more than IC Product Managers. A **role changes defaults, 
 
 ---
 
-### 6. Requirements Creator (v0.22.0)
+### 6. Requirements Creator (v0.22.1)
 
 **Description:** Create structured feature requirements or analyze and improve existing requirement documents using business analyst expertise. Since v4.20.0 the mode Sync carries a change from a grooming, a discussion or a design into the published page and the feature's Jira tasks in one preview: the delta of the numbered items with their sources, each task's write by its status, a closed task never edited. Since v4.24.0 the mode Coverage shows which numbered requirements and acceptance criteria have tasks and how far they are, and gives an old task its trace in one «так». Since v4.25.0 a design change comes from the Figma frame itself: the frame read now against the snapshot taken at the handoff or the last sync — texts changed, layers added, removed, moved — each change with its link, and the requirements that quote it as candidates for you to confirm. Since v4.26.0 the same for a prototype in an artifact or an HTML file: each of its states rendered offline and compared with the last snapshot.
 
@@ -376,7 +378,7 @@ The plugin is used by more than IC Product Managers. A **role changes defaults, 
 
 ---
 
-### 7. Task Creator (v0.19.0)
+### 7. Task Creator (v0.19.1)
 
 **Description:** Automatically create Jira tasks and issues from requirements, breaking down work into actionable engineering tasks.
 
@@ -422,7 +424,7 @@ The plugin is used by more than IC Product Managers. A **role changes defaults, 
 
 ---
 
-### 9. Meeting Processor (v0.20.1)
+### 9. Meeting Processor (v0.20.2)
 
 **Description:** Process meetings from any source to extract action items, decisions, and structured meeting reports with calendar context.
 
@@ -613,7 +615,7 @@ The plugin is used by more than IC Product Managers. A **role changes defaults, 
 
 ---
 
-### 20. Focus Advisor (v0.11.3) — NEW in v1.31.0, complete in v1.33.0
+### 20. Focus Advisor (v0.11.4) — NEW in v1.31.0, complete in v1.33.0
 
 **Description:** PM attention dispatcher — the 4th height of the suite, above structure/quarter/sprint. Scans the PM's context (sprint cycle position, calendar meetings needing preparation, important unanswered emails, open action items from recent meetings, Jira tails), ranks the signals, and recommends 1–3 focuses with reasons, cost of delay, and a chained next step. Recommends and chains — never executes another skill's work; the PM decides.
 
@@ -625,7 +627,7 @@ The plugin is used by more than IC Product Managers. A **role changes defaults, 
 
 ---
 
-### 21. Experiment Tracker (v0.6.3) — NEW in v1.36.0
+### 21. Experiment Tracker (v0.7.0) — NEW in v1.36.0
 
 **Description:** Owns the experiment lifecycle the pipeline used to drop after the A/B spec: `proposed → specced → running → awaiting-readout → decided`, with a persistent registry (`~/.grow-pm/experiments/registry.yaml` + vault mirror) and stale-test reminders (overdue runs, pending readouts, idle high-ICE hypotheses).
 
@@ -635,7 +637,7 @@ The plugin is used by more than IC Product Managers. A **role changes defaults, 
 
 ---
 
-### 22. Decision Log (v0.5.3) — NEW in v1.36.0
+### 22. Decision Log (v0.5.4) — NEW in v1.36.0
 
 **Description:** ADR-style records of key product decisions in the vault `Decisions/` area — context, options considered, decision, rationale, consequences, evidence links. Answers "чому ми вирішили X?" from the accumulated log; supersede-flow preserves history.
 
@@ -645,7 +647,7 @@ The plugin is used by more than IC Product Managers. A **role changes defaults, 
 
 ---
 
-### 23. Feedback Triage (v0.7.2) — NEW in v1.36.0
+### 23. Feedback Triage (v0.7.3) — NEW in v1.36.0
 
 **Description:** Turns a raw feedback stream (support tickets, complaints, reviews, Q&A, NPS verbatims) into a ranked pain map: semantic theme clustering, `frequency × severity × trend` scoring, new/growing/declining theme detection against the previous run's baseline, and hypothesis seeds for brainstorm-features. Feedback text never leaves the session; PII is masked in verbatims.
 
@@ -731,21 +733,31 @@ The second contour of the plugin: **manager → people → goals → communicati
 **Trigger phrases:** «знайди в моєму контексті…», «що в мене є про…», "search my notes for…", "who owns this", "what does team X do", "where is the rule for", "which missions does the team have", «хто за що відповідає», «що робить команда X», «де описане правило», «які місії у команди»
 ---
 
+### 34. Hypothesis Bank (v0.1.0) — NEW in v4.30.0
+
+**Description:** One bank of hypotheses per product (`~/.grow-pm/hypotheses/{product_slug}.json` + vault mirror): every hypothesis with where it came from, its status, the decision and its reason, who decided, the researches started for it, and the epic, feature, tasks or test it became. The skill owns the bank's state; ideas come from the skills that produce them, a research runs in the skill that owns it, tasks and tests stay with their own skills, and every decision is the team's. Statuses: to decide → taken → planned → in progress → shipped, or deferred (with the day to come back) and rejected (with a reason and its class). Nothing is deleted, so an idea rejected once is recognised with its reason the next time it comes in.
+
+**Modes:** status (counts, the first queue, the signals) / intake / import (an old list with the statuses it has) / decide (a decision session) / research (chains the research skill, records the finding) / promote (chains the epic chain, requirements-creator, task-creator or experiment-tracker) / sync (derived statuses from the linked tasks; also the weekly headless run) / place (the team's Confluence database or page, and its edits back) / page (one hypothesis's page).
+
+**Trigger phrases:** «що в банку гіпотез», «занеси гіпотези в банк», «пройдімось по гіпотезах», «цю не беремо, бо…», «чому ми відхилили цю гіпотезу», «запусти дослідження по гіпотезі», «онови статуси гіпотез», «виклади банк у Confluence», "hypothesis backlog"
+
+---
+
 ## Skills Summary
 
 | Skill | Version | Description |
 |-------|---------|-------------|
-| CJM Research | v0.22.0 | Customer Journey Map analysis and hypothesis validation; the journey map with evidence lanes, its board, the journey portfolio, nested maps, editing on its page and the desktop app |
+| CJM Research | v0.22.1 | Customer Journey Map analysis and hypothesis validation; the journey map with evidence lanes, its board, the journey portfolio, nested maps, editing on its page and the desktop app |
 | Product Analysis | v0.19.1 | Analyze metrics, dashboards, and A/B test results |
-| Product Research | v0.17.2 | Competitive analysis, user research, market trends, UX benchmarking |
-| Brainstorm Features | v0.15.3 | Interactive feature ideation with ICE scoring + Debate mode (role-based adversarial discussion) |
+| Product Research | v0.17.3 | Competitive analysis, user research, market trends, UX benchmarking |
+| Brainstorm Features | v0.15.4 | Interactive feature ideation with ICE scoring + Debate mode (role-based adversarial discussion) |
 | Write Concept | v0.17.0 | Write product concept documents (PRDs) |
-| Requirements Creator | v0.22.0 | Create and analyze feature requirements |
-| Task Creator | v0.19.0 | Create Jira tasks from requirements |
+| Requirements Creator | v0.22.1 | Create and analyze feature requirements |
+| Task Creator | v0.19.1 | Create Jira tasks from requirements |
 | Diagram & Prototype Creator | v0.16.1 | Visualize concepts with diagrams, prototypes, infographics |
 | Flow Walkthrough | v0.6.2 | Walk a customer flow in the real product (web / desktop / iPhone-on-Mac / Android adb): evidence pack + report |
 | Product Landscape | v0.5.2 | Registry and map of competitor / adjacent / benchmark products: scan, discover, characterize, map, cross-product research |
-| Meeting Processor | v0.20.1 | Process meetings and extract action items |
+| Meeting Processor | v0.20.2 | Process meetings and extract action items |
 | Plugin Configurator | v2.17.4 | Configure plugin for your organization |
 | Knowledge Library | v0.12.0 | Manage curated knowledge sources and the tools registry |
 | Template Library | v0.3.4 | Manage multilingual artifact templates with per-product scope |
@@ -756,10 +768,10 @@ The second contour of the plugin: **manager → people → goals → communicati
 | Quarterly Planning | v0.8.3 | Quarterly roadmap with capacity gate and plan-vs-actual retro |
 | Sprint Planning | v0.6.4 | Sprint pre-planning: readiness, sequence violations, carryover risk, assignees |
 | Release Manager | v0.5.5 | Release the plugin repo: bump → validate → PR → Release → mirror sync → reach check, with pitfall guards |
-| Focus Advisor | v0.11.3 | PM attention dispatcher: daily / tactical / strategic focus briefs + live Focus Board; signals from calendar, mail, meetings, Jira, roadmap, goals; chains to executing skills |
-| Experiment Tracker | v0.6.3 | Experiment lifecycle registry: proposed → running → readout → decided, stale reminders, chains to product-analysis and decision-log |
-| Decision Log | v0.5.3 | ADR-style product decision records in vault Decisions/: log, search ("why did we…"), supersede |
-| Feedback Triage | v0.7.2 | Feedback stream → clustered themes with frequency × severity × trend scoring, pain ranking, hypothesis seeds + SH task-formulation step |
+| Focus Advisor | v0.11.4 | PM attention dispatcher: daily / tactical / strategic focus briefs + live Focus Board; signals from calendar, mail, meetings, Jira, roadmap, goals; chains to executing skills |
+| Experiment Tracker | v0.7.0 | Experiment lifecycle registry: proposed → running → readout → decided, stale reminders, chains to product-analysis and decision-log |
+| Decision Log | v0.5.4 | ADR-style product decision records in vault Decisions/: log, search ("why did we…"), supersede |
+| Feedback Triage | v0.7.3 | Feedback stream → clustered themes with frequency × severity × trend scoring, pain ranking, hypothesis seeds + SH task-formulation step |
 | Goal Setter | v0.3.0 | Set/audit goals — SMARTCBP (people) / OKR (product), cascade, Tell-and-Sell commitment |
 | One-on-One | v0.3.0 | Prepare & analyze 1-1s — agenda from profile, signals + ARCV follow-up, coverage headless |
 | Performance Review | v0.3.0 | Review a person on goals + GTD-index + D-type, into the employer's review template |
@@ -767,6 +779,7 @@ The second contour of the plugin: **manager → people → goals → communicati
 | Offboarding Guide | v0.2.4 | Evidence-gated four-meeting offboarding, strictly local |
 | Delegation Coach | v0.2.3 | 7-levels-of-Appelo audit + S1→S4 hand-off plan |
 | Context Connect | v0.9.3 | Connect to a team's shared core: e-mail → team → role, the relevant bundle, the core's context blocks proposed into your context, provider registration |
+| Hypothesis Bank | v0.1.0 | The bank of hypotheses per product: intake with a check against what is already there, decision sessions (take / defer / reject with a reason), a research per hypothesis, statuses derived from the linked tasks, the team's place in Confluence, a page per hypothesis, the hand-over to an epic, a feature or a test |
 | Context Navigator | v0.6.0 | Who is who (`ctx entity`), bridges in your notes on your «так» (`ctx entity apply`); answer and search from your whole context (your notes, cores, local indexes, live sources on request), and from a shared core through its rules and graph, with note paths and dates |
 
 ---
@@ -1038,7 +1051,7 @@ The plugin is defined against Claude Code / Cowork and degrades by **observed ca
 | Hooks (context digest, write gate) | ✅ | ⚠️ the SessionStart digest arrives once you trust the plugin's hooks in Codex (measured 2026-10-29, 0.153.2; the September pilot saw none — [openai/codex#17331](https://github.com/openai/codex/issues/17331)); the write gate is not measured → the skill's own confirmation before writes, as on every host | ❌ | ❌ |
 | Commands | ✅ 7, user-only | ✅ 7, migrated to typed-only skills | ❌ | ⚠️ |
 | Skill descriptions | full while the listing fits 1% of the context window; over it, the least-used skills show names only — descriptions stay within 400 characters (v3.10.1) | shortened to fit one shared ≈15k-character budget (~190 chars each on a host with 80 skills) — descriptions are ordered for that cut | ? | ? |
-| Per-skill result | 33 full | 17 full / 16 degraded | 22 degraded / 11 n/a | 23 degraded / 10 n/a |
+| Per-skill result | 34 full | 18 full / 16 degraded | 22 degraded / 12 n/a | 23 degraded / 11 n/a |
 
 **Codex card.** `.codex-plugin/plugin.json` carries the `interface` block Codex and ChatGPT render — display name, category, brand color and the logo in `assets/` (`logo.png` 512, `composer-icon.png` 128). Since v4.12.3 `.claude-plugin/plugin.json` names the same `logo.png` in `icon` — the field Anthropic's directory reads for a plugin's listing ([plugins reference](https://code.claude.com/docs/en/plugins-reference#directory-listing-fields)); Claude Code itself does not read it at load time. Validator check 1 keeps the two manifests' version and description identical and the icon a square PNG of 512–2048 px under 2 MB.
 
@@ -1188,5 +1201,5 @@ The Grow Product Manager plugin integrates with:
 For questions, issues, or feature requests, please refer to the plugin documentation or contact the plugin author.
 
 **Plugin Author:** Andrii Siletskyi  
-**Version:** 4.29.0  
+**Version:** 4.30.0  
 **Last Updated:** December 2026

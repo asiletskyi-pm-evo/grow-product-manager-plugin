@@ -800,6 +800,21 @@ else
   ok "ai tells: ai-tells.md, ai_tells.py, the seed list and the five citing files agree"
 fi
 
+# --- 39. The hypothesis bank is one schema (v4.30.0) ----------------------------
+# A status, a reason class, a verdict, a finding, a signal, a research kind, a place, a field or a command added to
+# hypothesis_bank.py or to hypothesis-bank-protocol.md alone would have the skill act on a value the protocol never
+# explains — a decision written under a status nobody defined. Also: the skill names the script, and the skills that
+# hand hypotheses over or take them back (brainstorm-features, cjm-research, product-research, feedback-triage,
+# experiment-tracker, decision-log) and persistent-storage.md cite the bank.
+BANK_ERRS=$(python3 -c "import sys; sys.path.insert(0, 'scripts'); import hypothesis_bank; print('\n'.join(hypothesis_bank.check_protocol('.')))" 2>&1)
+if [ -n "$BANK_ERRS" ]; then
+  while IFS= read -r line; do err "hypothesis bank: $line"; done <<EOF
+$BANK_ERRS
+EOF
+else
+  ok "hypothesis bank: hypothesis-bank-protocol.md, hypothesis_bank.py and the eight citing files agree"
+fi
+
 # --- 10. Component counts in README ------------------------------------------
 # "33 skills, 3 agents, …" lives in README alone since v3.20.0: the manifests'
 # description is one sentence with no counts (check 1). Grep every count.

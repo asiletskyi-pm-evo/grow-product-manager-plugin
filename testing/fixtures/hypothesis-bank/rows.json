@@ -1,0 +1,25 @@
+{
+  "source": "Zorg checkout research, 2026-11",
+  "rows": [
+    {"title": "Show the delivery date on the product card",
+     "if": "we show the delivery date under the price",
+     "then": "more shoppers add the item to the cart",
+     "because": "7 of 12 interviewed shoppers left the card to look for the delivery date",
+     "area": "Product card", "ice": 448, "ice_scale": 1000,
+     "evidence": "12 interviews, session recordings", "missing": "Whether sellers keep delivery terms up to date"},
+    {"title": "Keep the Buy button pinned on mobile",
+     "if": "the Buy button stays on screen while the card scrolls",
+     "then": "the share of card views with a click on Buy grows",
+     "because": "on mobile the button leaves the screen after the first swipe",
+     "area": "Product card", "ice": 8.2, "ice_scale": 10},
+    {"title": "Let shoppers filter reviews by rating",
+     "if": "reviews can be filtered by rating", "then": "shoppers read more reviews before buying",
+     "because": "negative reviews are searched for by hand today",
+     "area": "Reviews", "ice": 210},
+    {"title": "Hide wholesale prices on the card", "if": "wholesale prices are hidden",
+     "then": "fewer shoppers leave confused", "because": "",
+     "area": "Product card"},
+    {"title": "Show the delivery date on the product card", "because": "said again in the same research"},
+    {"title": "", "because": "no title"}
+  ]
+}

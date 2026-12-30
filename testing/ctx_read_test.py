@@ -106,7 +106,7 @@ def golden_key(text, vault):
 
 def golden_views(d, texts=False):
     """{"<fixture>/<skill>": golden_key} for every skill on typical (--product "Zorg App"), rich and ctx-repos/context (no
-    --product) — 99 views; the ctx-repos store has the block state of zorg-core and its notes record is read by all skills.
+    --product) — 102 views (99 from v3.14.1, three added in v4.30.0 for the new skill, the 99 untouched); the ctx-repos store has the block state of zorg-core and its notes record is read by all skills.
     `texts`: the normalised texts instead of their keys."""
     out = {}
     for name, fix, fixture, prod in GOLDEN_FIXTURES:
@@ -132,7 +132,7 @@ with tempfile.TemporaryDirectory() as d:
     want = json.load(open(GOLDEN, encoding="utf-8")) if os.path.isfile(GOLDEN) else {}
     got = golden_views(d)
     mismatches = sorted(k for k in set(want) | set(got) if want.get(k) != got.get(k))
-check("without bindings or memory every read view is v3.14.1's", mismatches == [] and len(want) == 99, (len(want), mismatches))
+check("without bindings or memory every read view is v3.14.1's", mismatches == [] and len(want) == 102, (len(want), mismatches))
 
 with tempfile.TemporaryDirectory() as d:
     t = Env(os.path.join(d, "t"))
@@ -143,7 +143,7 @@ with tempfile.TemporaryDirectory() as d:
             text, res = env.view(s, product=prod)
             if res["tokens_est"] > 6000 or res["needs_product"]:
                 over.append((s, res["tokens_est"], res["needs_product"]))
-    check("every skill reads within 6000 tokens", over == [] and len(SKILLS) == 33, over)
+    check("every skill reads within 6000 tokens", over == [] and len(SKILLS) == 34, over)
     text, res = t.view("requirements-creator", product="Zorg App")
     check("requirements-creator gets its required fields", "- **Jira Project Key:** PROJ" in text
           and "#### Platforms" in text and "#### Competitors" not in text and "product.zorg-app" in res["records"], text[:900])

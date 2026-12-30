@@ -1,0 +1,16 @@
+field_name,type,configuration
+№,text,
+Гіпотеза,text,
+Статус,tag,
+Чому такий статус,text,
+Причина,tag,
+Хто вирішив,text,
+Повернутись,date,
+
+view_name,layout,filters,sorts,hidden_fields,is_default,is_current
+All entries,table,,,,true,true
+
+_id,№,Гіпотеза,Статус,Чому такий статус,Причина,Хто вирішив,Повернутись
+1,H-001,Show the delivery date on the product card,Беремо,,,Pat Moss,
+2,H-002,Keep the Buy button pinned on mobile,Не беремо,"the test lost",тест,Pat Moss,
+3,H-003,Let shoppers filter reviews by rating,Відкладено,after the reviews redesign,,Pat Moss,2027-02-01

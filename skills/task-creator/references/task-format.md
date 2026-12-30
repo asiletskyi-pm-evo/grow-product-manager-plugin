@@ -65,3 +65,16 @@ When Step 1 finds the spec AI-driven (`references/spec-readiness.md`), the Step 
   - *Definition of Done* — the eval criterion cited by id (`AC-eval` in `requirements/ai-feature`; else the spec's own criterion, or its Acceptable error rate section by name); every `draft` case accepted or removed; a pointer to the spec's Kill criteria section, not a copy;
   - *Requirements* — the page link.
 - **Links:** every selected BE, FE, Android and iOS task blocks it (Step 10).
+
+## Hypothesis — the task names where it came from (since v4.30.0)
+
+When the caller is `hypothesis-bank` (mode `promote`), or the requirements page names a hypothesis id in its origin line, every task of the batch ends its `## Why` section with one line:
+
+```markdown
+Hypothesis: [H-014](https://example.com/wiki/spaces/SPACE/pages/123456) — {its title}
+```
+
+- The id is the bank's, as given (`references/hypothesis-bank-protocol.md` §1); the link is the hypothesis's page when it has one, otherwise the id alone. The title is copied, never reworded.
+- Nothing else of the hypothesis goes into the task: the evidence and the decision stay in the bank and on the page.
+- The Step 11 report hands the created keys back to the caller — `hypothesis-bank` records them as the hypothesis's `tasks`, and its `sync` then derives the status from them. A task of a batch that the dupes check left uncreated (`exists`) goes back too: it is the hypothesis's task all the same.
+- No id from the caller and none on the page → no line, and nothing is asked.

@@ -1,7 +1,7 @@
 ---
 name: cjm-research
-version: 0.22.0
-description: CJM funnel research — anomalies → enrichment → hypothesis backlog — and the journey map (stages × evidence lanes). Not data-only dashboards (product-analysis), not ideation alone (brainstorm-features). UA — «CJM-дослідження», «знайди аномалії у воронці», «карта шляху», «health-check воронки з гіпотезами».
+version: 0.22.1
+description: CJM funnel research — anomalies → enrichment → hypothesis backlog — and the journey map (stages × evidence lanes). Not data-only dashboards (product-analysis), not ideation (brainstorm-features). UA — «CJM-дослідження», «знайди аномалії у воронці», «карта шляху», «health-check воронки з гіпотезами».
 ---
 
 # CJM Research
@@ -301,7 +301,7 @@ IF vault_level > L0 AND vault sync_mode != "off":
      type: determined_type,
      product: active_product,
      skill: "cjm-research",
-     skill_version: "0.22.0",
+     skill_version: "0.22.1",
      tags: [detected funnel stages, anomaly types, platforms analyzed],
      content: full_report_markdown,
      related: [previous health checks used, related hypotheses, source data references],
@@ -335,6 +335,7 @@ After report assembly, offer the user next actions based on the mode:
 - → **Product Landscape** — "Run the same stage on the landscape products" (`product-landscape` research mode; the user picks the products)
 
 **From `hypotheses` and `full` modes:**
+- → **Hypothesis Bank** — "Keep the run's hypotheses in the bank" (`hypothesis-bank` intake: statement, ICE, stage, evidence, this report as the source — `references/hypothesis-bank-protocol.md` §3)
 - → **Requirements Creator** — "Write detailed requirements for the top hypothesis"
 - → **Task Creator** — "Create Jira tasks for the prioritized backlog"
 

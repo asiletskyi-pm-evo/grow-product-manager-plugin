@@ -70,6 +70,7 @@ These need FS. On a host without it, the skill says so in one line and stops ins
 
 - `focus-advisor` → Focus Board (`~/.grow-pm/focus/`)
 - `experiment-tracker` → `registry.yaml`
+- `hypothesis-bank` (since v4.30.0) → the bank `~/.grow-pm/hypotheses/{product_slug}.json`, written by `scripts/hypothesis_bank.py` alone — FS and SHELL; without them the skill reads a pasted list and prepares a decision session's agenda, and says the result is not kept
 - the whole People contour (`one-on-one`, `performance-review`, `delegation-coach`, `offboarding-guide`, `hiring-designer`) → person profiles are strictly local by `people-context-protocol.md`
 - `template-library`, `knowledge-library` → local library and glossary
 - `ctx entity apply` (`context-navigator`, since v3.20.0) → writes bridges into the user's notes with a snapshot and `ctx undo`; it needs FS and SHELL — never written by hand in its place

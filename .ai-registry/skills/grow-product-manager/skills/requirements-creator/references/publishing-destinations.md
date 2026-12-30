@@ -48,6 +48,8 @@ Use Confluence-native elements:
 
 Publish via Confluence MCP (`createConfluenceContent`, `contentType: "page"`, the space's numeric `spaceId` — `references/integration-strategy.md` 1c). If unavailable — follow integration fallback chain.
 
+**From a hypothesis (since v4.30.0, `references/hypothesis-bank-protocol.md` §8).** When the brief is a hypothesis of the bank, the requirements open with one origin line — the hypothesis's id, its title and the link to its page — and the page's link goes back to `hypothesis-bank` as `feature_page`. By default the requirements are a page of their own (6b, 6c). Only when the user asks for the hypothesis page itself to become the requirements: publish into that page — its body replaced after the usual preview, the hypothesis kept on top as the origin, the title changed to the 6c template — and offer the move under the epic's folder; the rename and the move are not measured by a live write, so a refusal leaves the page where it is and the user is told what to rename or move.
+
 **6e. Publishing to Notion:**
 
 Adapt structure to Notion elements:
