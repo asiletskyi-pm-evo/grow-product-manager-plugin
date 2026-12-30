@@ -1,7 +1,7 @@
 ---
 name: brainstorm-features
-version: 0.15.3
-description: Brainstorm features and hypotheses with ICE, or run a role debate (Debate mode). Not the CJM pipeline (cjm-research), not meeting transcripts (meeting-processor). UA — «брейншторм фіч», «згенеруй гіпотези», «проведи дебати», «red team цю ідею», «круглий стіл ролей». EN — "brainstorm features".
+version: 0.15.4
+description: Brainstorm features and hypotheses with ICE, or run a role debate (Debate mode). Not the CJM pipeline (cjm-research), not meeting transcripts (meeting-processor). UA — «брейншторм фіч», «згенеруй гіпотези», «проведи дебати», «red team цю ідею», «круглий стіл ролей».
 ---
 
 # Brainstorm Features and Hypotheses
@@ -321,6 +321,7 @@ Always propose:
 - Recommend which specific ideas from the final list to take into work first — based on ICE score ranking
 - If no concept exists yet — suggest creating one via **Write Concept / PRD** before moving to requirements
 - If CJM Hypotheses mode was used → also offer: "Run full **CJM Research** to verify these hypotheses, assess risks, and build a prioritized backlog"
+- Offer first, so the session's ideas are not lost with the chat: "Keep these in the **hypothesis bank**?" → invoke `hypothesis-bank` (intake), passing per hypothesis: title, the statement as if / then / because, ICE with its scale, funnel stage as the area, the evidence and this session as the source. The bank answers which ones it already holds — a rejected one with its reason (`references/hypothesis-bank-protocol.md` §3).
 - For the top-ranked hypotheses → offer: "Register these in the **experiment tracker** so they're tracked from proposed → running → decided?" → invoke `experiment-tracker` (register mode), passing per hypothesis: statement, ICE/ROI score, funnel stage, primary metric, and the validation method chosen in Step 3A/3B. The tracker takes them to state `proposed`.
 
 ### Step 8 — Design Bridge handoff (Optional)
@@ -356,10 +357,10 @@ Fallback: if `design-bridge` is not installed — display: "Install `grow-produc
 IF vault_level > L0 AND vault sync_mode != "off":
 
 1. For **each finalized hypothesis** (Step 5), save a separate artifact:
-   `vault_save({ type: "hypothesis", product: active_product, skill: "brainstorm-features", skill_version: "0.15.3", tags: [funnel stage, platform, topic keywords], content: hypothesis with ICE + PRO/ROI scores and rationale, related: [source CJM analysis, source research, sibling hypotheses], extra_frontmatter: { ice_score, pro_roi, hypothesis_status: "proposed" } })`
+   `vault_save({ type: "hypothesis", product: active_product, skill: "brainstorm-features", skill_version: "0.15.4", tags: [funnel stage, platform, topic keywords], content: hypothesis with ICE + PRO/ROI scores and rationale, related: [source CJM analysis, source research, sibling hypotheses], extra_frontmatter: { ice_score, pro_roi, hypothesis_status: "proposed" } })`
 2. Display: "Saved to Vault: Hypotheses/{product}/… (N hypotheses)"
 3. For **debate sessions** (Step 3D), additionally save the debate itself:
-   `vault_save({ type: "debate", product: active_product, skill: "brainstorm-features", skill_version: "0.15.3", tags: [debate topic, role names], content: «Debates» section (rounds + verdict + minority report), related: [affected hypotheses], extra_frontmatter: { debate_question, roles, verdict, confidence, minority_report, rounds, inline_simulation } })`
+   `vault_save({ type: "debate", product: active_product, skill: "brainstorm-features", skill_version: "0.15.4", tags: [debate topic, role names], content: «Debates» section (rounds + verdict + minority report), related: [affected hypotheses], extra_frontmatter: { debate_question, roles, verdict, confidence, minority_report, rounds, inline_simulation } })`
    Display: "Saved to Vault: Debates/{product}/…"
 
 ## Quality standards

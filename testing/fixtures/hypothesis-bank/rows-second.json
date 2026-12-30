@@ -1,0 +1,9 @@
+[
+  {"title": "show the delivery date on the product card", "because": "seen again in the support tickets",
+   "source": "Zorg support tickets, 2026-12"},
+  {"title": "Show the delivery date on the product card for every seller", "because": "asked for by sellers",
+   "source": "Zorg seller survey, 2026-12"},
+  {"title": "Answer simple questions automatically", "if": "simple questions get an automatic answer",
+   "then": "shoppers get an answer in minutes", "because": "40% of questions are about stock and delivery",
+   "source": "Zorg Q&A review, 2026-12", "ice": 2000, "ice_scale": 1000, "tasks": ["PROJ-1301", "not a key"]}
+]

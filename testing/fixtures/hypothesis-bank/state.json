@@ -1,0 +1,12 @@
+{
+  "read": "2026-12-30",
+  "tasks": [
+    {"key": "PROJ-1201", "status_category": "Done"},
+    {"key": "PROJ-1301", "status_category": "In Progress"},
+    {"key": "PROJ-1302", "status_category": "To Do"},
+    {"key": "PROJ-1303", "status_category": "Done"},
+    {"key": "PROJ-1304", "status_category": "To Do"},
+    {"key": "PROJ-1305", "status_category": "Done", "dropped": true},
+    {"key": "PROJ-1306", "status_category": "In Progress"}
+  ]
+}

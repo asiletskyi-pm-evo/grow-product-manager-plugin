@@ -66,6 +66,7 @@ Both modes use the **same** `Templates/` layout (registry + partials + scopes), 
 │   ├── _roster.md
 │   └── <slug>.md
 ├── experiments/                  # experiment-tracker registry
+├── hypotheses/                   # hypothesis-bank: <product_slug>.json — one bank per product, <product_slug>.json.prev the version before the last write
 ├── decisions/                    # decision-log records (L0 fallback)
 ├── focus/                        # focus-advisor journal + board.html
 ├── walkthroughs/                 # flow-walkthrough evidence packs: <date>-<product>-<flow>/ (run.yaml, steps.yaml, steps/NN.png, findings.md)
@@ -406,6 +407,7 @@ When Obsidian Vault is configured, `~/.grow-pm/` data MUST be mirrored to the va
 | `~/.grow-pm/knowledge-library/sources/*` | `{vault}/{plugin_folder}/Knowledge/sources/*` |
 | `~/.grow-pm/knowledge-library/glossary/*`, `style/*` | `{vault}/{plugin_folder}/Knowledge/glossary/*`, `Knowledge/style/*` |
 | `~/.grow-pm/experiments/registry.yaml` | `{vault}/{plugin_folder}/_System/experiments-registry.yaml` |
+| `~/.grow-pm/hypotheses/*.json` (hypothesis-bank, since v4.30.0; not the `.prev` files) | `{vault}/{plugin_folder}/_System/hypotheses/*.json` |
 
 `people/` and `decisions/` under `~/.grow-pm/` are fallbacks used only without a vault (with one, those records live in the vault's `People/` and `Decisions/`). `landscape/` and `walkthroughs/` stay local by design — the vault receives their map and report notes, not the registry or the screenshots.
 
@@ -467,7 +469,7 @@ Options:
 4. Copy `Knowledge/library.md` → `~/.grow-pm/knowledge-library/library.md`
 5. Copy `Knowledge/categories.md` → `~/.grow-pm/knowledge-library/categories.md`
 6. Copy `Knowledge/trust-scores.yaml` → `~/.grow-pm/knowledge-library/trust-scores.yaml`
-7. Copy `Knowledge/sources/*` → `~/.grow-pm/knowledge-library/sources/`; `Knowledge/glossary/*` and `Knowledge/style/*` → `~/.grow-pm/knowledge-library/glossary/`, `style/`; `_System/experiments-registry.yaml` → `~/.grow-pm/experiments/registry.yaml`
+7. Copy `Knowledge/sources/*` → `~/.grow-pm/knowledge-library/sources/`; `Knowledge/glossary/*` and `Knowledge/style/*` → `~/.grow-pm/knowledge-library/glossary/`, `style/`; `_System/experiments-registry.yaml` → `~/.grow-pm/experiments/registry.yaml`; `_System/hypotheses/*.json` → `~/.grow-pm/hypotheses/`
 8. Run schema compatibility check (Step M-3 from Migration Protocol)
 9. Validate restored data
 10. Inform user: "Data restored successfully from Obsidian Vault."

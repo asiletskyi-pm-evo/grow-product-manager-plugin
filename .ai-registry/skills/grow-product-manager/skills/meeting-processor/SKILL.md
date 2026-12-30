@@ -1,7 +1,7 @@
 ---
 name: meeting-processor
-version: 0.20.1
-description: Turn meeting transcripts, recordings or notes into decisions, ARCV action items and MoM. Not a 1-1 (one-on-one, redirected automatically), not a role debate (brainstorm-features). UA — «підсумуй зустріч», «розбери транскрипт зустрічі», «action items». EN — "summarize meeting".
+version: 0.20.2
+description: Turn meeting transcripts, recordings or notes into decisions, ARCV action items and MoM. Not a 1-1 (one-on-one, redirected automatically), not a role debate (brainstorm-features). UA — «підсумуй зустріч», «розбери транскрипт зустрічі», «action items».
 ---
 
 # Meeting Processor
@@ -320,7 +320,7 @@ After publishing (or if the user decided not to save), offer the next step **bas
 | **Grooming / Planning** | Changes to a feature that already has a requirements page (since v4.20.0) | «Синхронізувати вимоги {feature} і її задачі з цими змінами?» → invoke `requirements-creator` mode Sync with this summary as the source (`references/change-sync-protocol.md`) |
 | **Discovery / Interview** | User insights and quotes extracted | "Would you like to synthesize these interview insights into a research report? I'll pass the context to Product Research." → invoke `product-research` |
 | **Discovery / Interview** | Feature ideas or requirements discussed | "Would you like to write requirements based on the discussed feature? I'll pass the context to Requirements Creator." → invoke `requirements-creator` |
-| **Brainstorm** | Ideas and hypotheses extracted | "Would you like to score and prioritize these ideas? I'll pass the context to Brainstorm Features." → invoke `brainstorm-features` |
+| **Brainstorm** | Ideas and hypotheses extracted | "Would you like to score and prioritize these ideas? I'll pass the context to Brainstorm Features." → invoke `brainstorm-features`; ideas to keep as they are → `hypothesis-bank` (intake) |
 | **Status / Agreements** | Agreements with deadlines | "Would you like to create Jira tasks for the agreed action items?" → invoke `task-creator` |
 | **Demo / Retro** | Improvement proposals extracted | "Would you like to brainstorm solutions for the identified improvements?" → invoke `brainstorm-features` |
 | **1-1** | Detected as a 1-1 (see M3) | "Analyze this as a 1-1 (signals + ARCV follow-up + profile update)?" → invoke `one-on-one` (analyze mode); keep output local |
@@ -330,7 +330,7 @@ After publishing (or if the user decided not to save), offer the next step **bas
 
 **Context to pass when invoking another skill:** every invocation carries the full participant context (name, email, role, attendance status), meeting metadata, the meeting source link, attached materials, and the extracted content the target skill needs.
 
-The full procedure — the context-element table and the per-target-skill content table (task-creator, requirements-creator, product-research, brainstorm-features, diagram-prototyper, decision-log, quarterly-planning) — lives in `references/chaining.md` (skill-local). Read it before invoking any skill from the table above.
+The full procedure — the context-element table and the per-target-skill content table (task-creator, requirements-creator, product-research, brainstorm-features, hypothesis-bank, diagram-prototyper, decision-log, quarterly-planning) — lives in `references/chaining.md` (skill-local). Read it before invoking any skill from the table above.
 
 If no chaining is relevant or the user declines — end the workflow gracefully.
 
@@ -340,7 +340,7 @@ If no chaining is relevant or the user declines — end the workflow gracefully.
 
 IF vault_level > L0 AND vault sync_mode != "off":
 
-1. `vault_save({ type: "meeting-notes", product: active_product, skill: "meeting-processor", skill_version: "0.20.1", tags: [meeting type (grooming/discovery/demo/status/brainstorm), topic keywords], content: structured notes or MoM from M6, related: [artifacts created via M9 chaining], extra_frontmatter: { meeting_date, participants, source (fireflies/upload/paste) } })`
+1. `vault_save({ type: "meeting-notes", product: active_product, skill: "meeting-processor", skill_version: "0.20.2", tags: [meeting type (grooming/discovery/demo/status/brainstorm), topic keywords], content: structured notes or MoM from M6, related: [artifacts created via M9 chaining], extra_frontmatter: { meeting_date, participants, source (fireflies/upload/paste) } })`
 2. Key decisions from the meeting may additionally be recorded as ADR-style records — offer, don't force: "The meeting produced N decisions. Log them in the decision log so the 'why' survives?" → invoke `decision-log` (log mode) once for the chosen decisions — one record per decision, and decision-log's own confidence question once for the whole batch (since v3.7.0) — passing per decision the decision-log row of `references/chaining.md`: what was decided, the context and options discussed, who decided, a link back to these notes, and the v3.7.0 fields only when said in the meeting, plus `evidence_classes` since v3.8.0. decision-log owns the `decision` artifact; do not hand-write `Decisions/` files here.
 3. Display: "Saved to Vault: Meetings/{product}/…"
 

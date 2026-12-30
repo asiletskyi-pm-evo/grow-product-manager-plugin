@@ -520,6 +520,24 @@ A change in a Figma frame carried into the requirements and the tasks (`referenc
 | AG7 | дизайнер змінив прототип в артефакті після грумінгу — онови вимоги | requirements-creator — NOT design-bridge (since v4.26.0) |
 | AG8 | порівняй прототип-артефакт з вимогами фічі і скажи, що відстає | requirements-creator — NOT design-bridge (since v4.26.0) |
 
+### Group AH — The hypothesis bank vs neighbours (added 2026-12-30, v4.30.0)
+
+The bank of hypotheses (`references/hypothesis-bank-protocol.md`): what the team holds, what it decided and why, what a hypothesis became — is `hypothesis-bank`; generating hypotheses and scoring them stays `brainstorm-features`, a running test `experiment-tracker`, the full record of one decision `decision-log`, the research itself `product-research`.
+
+| # | Prompt | Expected skill |
+|---|---|---|
+| AH1 | що в нас у банку гіпотез, які чекають рішення | hypothesis-bank |
+| AH2 | занеси гіпотези з цього дослідження в беклог гіпотез | hypothesis-bank — NOT brainstorm-features |
+| AH3 | пройдімось по гіпотезах: що беремо, що відкладаємо | hypothesis-bank — NOT decision-log |
+| AH4 | цю гіпотезу не беремо, бо тест уже показав нуль | hypothesis-bank — NOT experiment-tracker |
+| AH5 | чому ми відхилили гіпотезу про збережені картки | hypothesis-bank — NOT decision-log (the bank holds the reason; decision-log when the user names a decision record) |
+| AH6 | онови статуси гіпотез за задачами в Jira | hypothesis-bank — NOT product-reporter |
+| AH7 | запусти дослідження по гіпотезі H-014 | hypothesis-bank (chains the research skill) |
+| AH8 | згенеруй гіпотези для сторінки оплати | brainstorm-features — NOT hypothesis-bank |
+| AH9 | які A/B-тести зараз біжать | experiment-tracker — NOT hypothesis-bank |
+| AH10 | зафіксуй рішення: відмовляємось від власного платіжного шлюзу | decision-log — NOT hypothesis-bank |
+| AH11 | which hypotheses in the backlog still await a decision | hypothesis-bank |
+
 ## Results log
 
 | Date | Runner | Group accuracies | Failures → action |

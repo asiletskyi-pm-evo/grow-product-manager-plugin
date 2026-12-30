@@ -1,0 +1,12 @@
+{
+  "source": "Zorg idea list, 2025",
+  "rows": [
+    {"title": "Compare products by their specs", "status": "shipped", "tasks": ["PROJ-1201"], "area": "Catalogue"},
+    {"title": "A badge for official sellers", "status": "rejected", "reason": "the test showed no difference",
+     "reason_class": "test", "by": "Pat Moss", "decided": "2026-09-01", "area": "Seller page"},
+    {"title": "A loyalty programme", "status": "deferred", "reason": "waits for the payments team",
+     "revisit": "2027-03-01", "by": "Pat Moss", "decided": "2026-10-01"},
+    {"title": "Gift wrapping at checkout", "status": "rejected", "reason": "", "by": "Pat Moss"},
+    {"title": "Seasonal landing pages", "area": "Catalogue"}
+  ]
+}

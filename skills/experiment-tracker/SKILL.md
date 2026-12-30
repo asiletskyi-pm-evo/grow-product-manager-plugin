@@ -1,7 +1,7 @@
 ---
 name: experiment-tracker
-version: 0.6.3
-description: Experiment registry — proposed → specced → running → readout → decided, with stale-test reminders. Not analyzing results (product-analysis), not the A/B spec (requirements-creator). UA — «які тести зараз біжать», «зафіксуй запуск тесту», «завислі тести». EN — "what experiments are running".
+version: 0.7.0
+description: Experiment registry — proposed → specced → running → readout → decided, with stale-test reminders. Not analyzing results (product-analysis), not the A/B spec (requirements-creator). UA — «які тести зараз біжать», «зафіксуй запуск тесту», «завислі тести».
 ---
 
 # Experiment Tracker
@@ -92,7 +92,7 @@ Per `local-context-protocol.md`. Then **Step R** — load/create the registry.
 4. Offer per-item actions (start / readout / decide / archive).
 
 ### Mode: register
-1. Input: hypothesis (vault `[[Hypotheses/…]]` link, brainstorm-features output, or free text) + optional A/B spec URL.
+1. Input: hypothesis (vault `[[Hypotheses/…]]` link, brainstorm-features output, a hypothesis-bank id, or free text) + optional A/B spec URL. A bank id (since v4.30.0) is kept in `hypothesis_ref` as given, and the entry's id goes back to `hypothesis-bank` as that hypothesis's `experiment` (`references/hypothesis-bank-protocol.md` §8); when the product keeps a bank and the input names no hypothesis of it, offer once to add it there (intake) — a «ні» changes nothing here.
 2. Create entry (`status: proposed`, or `specced` if spec_ref given). **Gate: show the entry before saving.**
 3. If no spec exists → offer chaining to `requirements-creator` (A/B test spec).
 
@@ -119,6 +119,7 @@ Per `local-context-protocol.md`. Then **Step R** — load/create the registry.
 4. **Chain to `decision-log`** with full context (experiment, verdict, options considered, decision, rationale; since v3.7.0 also `owner` — the PM deciding — the options the PM named and did not choose with the reason given (left out when not given), the `prediction` for the record's Context, and as `base_rate` the registry's win rate: winners / other experiments with a verdict (this one excluded), with n, when n ≥ 5 — `references/judgment-points.md` §4) — the ADR record link comes back into `decision_ref`.
 4a. **Evidence classes (since v3.8.0).** The payload also carries `evidence_classes` (`references/judgment-points.md` §4): the classes the product-analysis readout's labels carry (its vault `evidence_classes` when saved since v3.8.0) — `measured` when it read the dashboard or the raw rows of an uploaded CSV itself, `reported` for results the PM pasted or a prepared report or screenshot the PM handed over — plus `measured` when step 4 passes a `base_rate` (a count from the registry), and `assumed` / `simulated` when the PM's stated rationale rests on such an input; never inferred, never asked, left out when none is stated. The board, the stale list and the registry entry carry no labels.
 5. Follow-ups: rollout → offer `task-creator` (cleanup/rollout tasks, «Випилити прапор …» convention); iterate → offer `brainstorm-features`/`requirements-creator`; extend → update planned_end.
+6. **Back to the bank (since v4.30.0).** When `hypothesis_ref` is a hypothesis-bank id, hand the verdict, the decision and `decision_ref` to `hypothesis-bank` as that hypothesis's `result` — one line, written there with its own gate. A rollback or a lost test puts the hypothesis on the bank's next decision session; the tracker never sets a bank status (`references/hypothesis-bank-protocol.md` §8).
 
 ### Step V — Vault Save
 Registry mirror after every write (see above). No separate artifact — experiments live as registry entries + linked `hypothesis`/`ab-test-results`/`decision` artifacts owned by their source skills.
@@ -134,7 +135,7 @@ Contract for scheduled runs (analogous to focus-advisor): `mode=stale headless=t
 - Language — `user.language`.
 
 ## Skill Chaining
-← `brainstorm-features` (Step 7: top hypotheses → `proposed`) · ← `requirements-creator` (Step 7: A/B spec → `specced`) · ← `focus-advisor` ("A/B test waiting for a decision" routes here, not straight to product-analysis) · ← `cjm-research` (mode `journey`, since 0.6.3: a test of a solution on the journey map — its registry id goes into the map's `experiment` row, `references/journey-protocol.md` §3) · → `product-analysis` A/B mode (readout) · → `decision-log` (decide) · → `task-creator` (rollout/cleanup tasks) · → `product-reporter` (flags report cross-check) · → a scheduled run (SCHEDULE `local`, weekly stale-check).
+← `brainstorm-features` (Step 7: top hypotheses → `proposed`) · ← `requirements-creator` (Step 7: A/B spec → `specced`) · ← `focus-advisor` ("A/B test waiting for a decision" routes here, not straight to product-analysis) · ← `hypothesis-bank` (since 0.7.0: a taken hypothesis that is tested first → `register` with its bank id) · → `hypothesis-bank` (`decide`: the result back to the bank) · ← `cjm-research` (mode `journey`, since 0.6.3: a test of a solution on the journey map — its registry id goes into the map's `experiment` row, `references/journey-protocol.md` §3) · → `product-analysis` A/B mode (readout) · → `decision-log` (decide) · → `task-creator` (rollout/cleanup tasks) · → `product-reporter` (flags report cross-check) · → a scheduled run (SCHEDULE `local`, weekly stale-check).
 
 **End of run — the inbox (since v3.21.0).** What this run learned about the user's context (a record of their store, never a person's profile or a note) goes to the inbox as deltas — urgent ones asked at once in one question, the rest one line `У скриньці +N`: `references/context-protocol.md` §5i.
 

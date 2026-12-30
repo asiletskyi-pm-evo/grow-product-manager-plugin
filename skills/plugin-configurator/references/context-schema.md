@@ -268,6 +268,7 @@ Users can add any additional sections with free-form markdown content. The confi
 | **Diagram Prototyper** | — | product.name, figma_workspace |
 | **Experiment Tracker** | — | experiments.stale.* (threshold overrides), product.name |
 | **Decision Log** | — | product.name |
+| **Hypothesis Bank** | product.name | jira_project_key (the linked tasks), confluence_space (the team's place and the hypothesis pages), product description |
 | **Feedback Triage** | — | feedback.* (sources, segments, default_period) |
 | **Roadmap Architect** | product.name | planning (goal map), product.current_okrs |
 | **Project Planning** | product.name, planning | jira_project_key, team |

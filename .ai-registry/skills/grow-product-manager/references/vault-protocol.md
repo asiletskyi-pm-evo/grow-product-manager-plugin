@@ -133,6 +133,7 @@ Defines which artifact types are relevant to each skill. `local-context-protocol
 | design-bridge | concept, requirements, competitive-analysis, presentation, prototype, handoff |
 | feedback-triage | feedback-triage, hypothesis, cjm-analysis |
 | experiment-tracker | hypothesis, ab-test-results, requirements, decision |
+| hypothesis-bank | hypothesis, decision, ab-test-results, cjm-analysis |
 | decision-log | decision, meeting-notes, hypothesis, debate |
 | roadmap-architect | roadmap, project-overview |
 | project-planning | roadmap, project-overview, ops-report |

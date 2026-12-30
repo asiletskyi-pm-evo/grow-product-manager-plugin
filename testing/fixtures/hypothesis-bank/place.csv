@@ -1,0 +1,23 @@
+field_name,type,configuration
+No,text,
+Hypothesis,text,
+Status,tag,
+Why this status,text,
+Reason class,tag,
+Decided by,text,
+Come back on,date,
+What is missing,text,
+Tasks,jira-work-item,
+Owner note,text,
+
+view_name,layout,filters,sorts,hidden_fields,is_default,is_current
+All entries,table,,,,true,true
+Board,board,,,,false,false
+
+_id,No,Hypothesis,Status,Why this status,Reason class,Decided by,Come back on,What is missing,Tasks,Owner note
+1,H-001,Show the delivery date on the product card,Taken,,,Pat Moss,,"Whether sellers keep delivery terms up to date, per category",,
+2,H-002,Keep the Buy button pinned on mobile,Not taken,"the test lost, see the readout",test,Pat Moss,,,,
+3,H-003,Let shoppers filter reviews by rating,Deferred,after the reviews redesign,,Pat Moss,,,,
+4,H-004,Answer simple questions automatically,Shipped,,,,,,PROJ-1301,
+5,,A new idea typed into the place,To decide,,,,,,,ask Dev
+6,H-777,A row the bank never had,To decide,,,,,,,

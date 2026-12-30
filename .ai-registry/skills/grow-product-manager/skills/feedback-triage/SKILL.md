@@ -1,7 +1,7 @@
 ---
 name: feedback-triage
-version: 0.7.2
-description: Triage a feedback stream — tickets, complaints, reviews, NPS — into themes with frequency, severity and trend. Not interview synthesis (product-research), not ideation (brainstorm-features). UA — «розбери скарги/відгуки», «кластеризуй тікети», «тренд тем скарг». EN — "triage feedback".
+version: 0.7.3
+description: Triage a feedback stream — tickets, complaints, reviews, NPS — into themes with frequency, severity and trend. Not interview synthesis (product-research), not ideation (brainstorm-features). UA — «розбери скарги/відгуки», «кластеризуй тікети», «тренд тем скарг».
 ---
 
 # Feedback Triage
@@ -66,13 +66,14 @@ Publishing: Confluence (default) / local — ask, naming the internal data the r
 
 ### Step 6 — Chains
 - → **`brainstorm-features`**: top pains as hypothesis input (the natural next step — offer first)
+- → **`hypothesis-bank`** (intake, since v4.30.0): the hypothesis candidates of step 6 that already have a «because» — the theme's count and trend as evidence, this triage as the source; a theme that matches a hypothesis the bank holds adds a source to it (`references/hypothesis-bank-protocol.md` §3)
 - → **design `research-synthesis`**: when themes need deep qualitative synthesis
 - → **`cjm-research`**: when pains map to funnel stages with metric impact (no `pm_first` is passed — funnel anomalies are not this run's material, `references/judgment-points.md` §9)
 - → **`decision-log`**: when triage triggers a priority decision
 - → **`task-creator`**: quick-fix themes straight to Jira (the SH-step formulations feed directly in)
 
 ### Step V — Save to Vault
-`vault_save({type: "feedback-triage", product, skill: "feedback-triage", skill_version: "0.7.2", tags: [segment, period, top theme slugs], content: full report, related: [previous triage artifact, spawned hypotheses], extra_frontmatter: {period, segment, sources_count, items_total, items_usable, top_pain_score}})` → Research/feedback/. This artifact is the baseline for the next run's trends.
+`vault_save({type: "feedback-triage", product, skill: "feedback-triage", skill_version: "0.7.3", tags: [segment, period, top theme slugs], content: full report, related: [previous triage artifact, spawned hypotheses], extra_frontmatter: {period, segment, sources_count, items_total, items_usable, top_pain_score}})` → Research/feedback/. This artifact is the baseline for the next run's trends.
 
 ## Quality Standards
 - Theme names in the users' language of pain, verbatims verbatim (PII stripped: names, emails, order numbers masked) — a masked `[name]` / `[order]`, a marked `[…]` or a `(translated)` verbatim stays `reported`; a paraphrase or a ticket summary is never shown in quote marks.
@@ -82,7 +83,7 @@ Publishing: Confluence (default) / local — ask, naming the internal data the r
 - Language — `user.language`.
 
 ## Skill Chaining
-← scheduled/manual intake · → brainstorm-features · → research-synthesis (design) · → cjm-research · → decision-log · → task-creator. Monthly scheduled triage — offer after the first successful run, as a recurring run where the host has SCHEDULE `local` (`references/native-surfaces.md` §4–§5).
+← scheduled/manual intake · ← `hypothesis-bank` (a research of kind `users` for one hypothesis) · → brainstorm-features · → `hypothesis-bank` · → research-synthesis (design) · → cjm-research · → decision-log · → task-creator. Monthly scheduled triage — offer after the first successful run, as a recurring run where the host has SCHEDULE `local` (`references/native-surfaces.md` §4–§5).
 
 **End of run — the inbox (since v3.21.0).** What this run learned about the user's context (a record of their store, never a person's profile or a note) goes to the inbox as deltas — urgent ones asked at once in one question, the rest one line `У скриньці +N`: `references/context-protocol.md` §5i.
 

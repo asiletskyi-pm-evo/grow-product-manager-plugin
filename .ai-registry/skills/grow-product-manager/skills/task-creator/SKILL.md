@@ -1,7 +1,7 @@
 ---
 name: task-creator
-version: 0.19.0
-description: Create Jira tasks from requirements (usually a Confluence page) — FE/BE/Android/iOS/Design/Analytics breakdown inside an Epic. Not writing the requirements (requirements-creator). UA — «створи задачі для фічі», «розбий вимоги на задачі». EN — "break this spec into Jira tasks".
+version: 0.19.1
+description: Create Jira tasks from requirements — FE/BE/Android/iOS/Design/Analytics breakdown inside an Epic. Not writing the requirements (requirements-creator). UA — «створи задачі для фічі», «розбий вимоги на задачі». EN — "break this spec into Jira tasks".
 ---
 
 # Task Creator
@@ -231,7 +231,7 @@ Apply the **task-formulation quality gate** (`references/communication-framework
 [{Feature page title}]({Confluence page URL}) — FR {n}, {m}
 ```
 
-> **The trace (since v4.20.0).** The `## Requirements` line names the functional requirements this task implements by their numbers on the page (`FR 3, 5`), and the Definition of Done cites the `AC-N` — the same numbers the screenshot markers carry. `requirements-creator` Sync finds the tasks a change touches by this line and nothing else (`references/change-sync-protocol.md` §3); a task with no numbers is asked about there, never matched by its words.
+> **The trace (since v4.20.0).** The `## Requirements` line names the functional requirements this task implements by their numbers on the page (`FR 3, 5`), and the Definition of Done cites the `AC-N` — the same numbers the screenshot markers carry. `requirements-creator` Sync finds the tasks a change touches by this line and nothing else (`references/change-sync-protocol.md` §3); a task with no numbers is asked about there, never matched by its words. When the caller passed a hypothesis id (`hypothesis-bank`, since v4.30.0), the `## Why` section ends with it — `references/task-format.md` → Hypothesis — and the created keys go back to the caller.
 
 > **"How" is built ONLY from the requirements and confirmed context** (`references/artifact-style-gate.md`, Gate 1). Do not invent engineering steps that are not in the requirements: no technology choices, no API/schema design, no architecture decisions. For a D1 checklist, keep the steps process-level ("read the spec section X", "sync the contract with BE", "cover states A/B/C"), not invented implementation detail. If the user explicitly asked for technical recommendations — put them in a separate "Технічні рекомендації (AI)" section at the end of the description, opened with the mandatory AI callout (never inside "How").
 
@@ -354,7 +354,7 @@ After presenting the results, proactively ask:
 
 IF vault_level > L0 AND vault sync_mode != "off":
 
-1. `vault_save({ type: "task-breakdown", product: active_product, skill: "task-creator", skill_version: "0.19.0", tags: [feature area, platforms], content: created task list (keys, titles, work types, assignees) + epic link + requirements source, related: [[requirements artifact]], extra_frontmatter: { epic_key, jira_keys: [...] } })`
+1. `vault_save({ type: "task-breakdown", product: active_product, skill: "task-creator", skill_version: "0.19.1", tags: [feature area, platforms], content: created task list (keys, titles, work types, assignees) + epic link + requirements source, related: [[requirements artifact]], extra_frontmatter: { epic_key, jira_keys: [...] } })`
 2. Display: "Saved to Vault: Projects/task-breakdowns/{product}/…"
 
 ## Dry Run Mode
